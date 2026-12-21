@@ -9,6 +9,7 @@ import { isLate } from '../select'
 import { removePost, setPost, setStage, today, useData } from '../store'
 import { PINK, useColors } from '../theme'
 import type { Format, Post, Stage } from '../types'
+import { AeBloco, AeCard, SugestaoBanner } from './autoedit'
 import { Btn, Chip, Cover, Field, IconBtn, Link, Pick, Row, Tag, Txt, useDrag } from './base'
 import { DateButton } from './dates'
 import { Icon } from './Icon'
@@ -54,6 +55,7 @@ export function PostCard({ p, row }: { p: Post; row?: boolean }) {
             <When p={p} />
             {p.stage === 'publicado' && p.yt && <Tag icon="play" label={`${compact(p.yt.views)} visualizações`} />}
           </Row>
+          <AeCard p={p} />
         </View>
       </Pressable>
     </View>
@@ -84,6 +86,7 @@ function Ficha({ p }: { p: Post }) {
         <View style={{ flex: 1 }} />
         <Btn kind="danger" icon="trash-2" label="Excluir" onPress={async () => { if (!v || await confirm('Excluir esta postagem?', 'Excluir', 'Ela some daqui, mas o vídeo continua no YouTube. Na próxima atualização ele volta como postagem nova.')) deletePost(p) }} />
       </>}>
+      <SugestaoBanner p={p} />
       <Field label="Título" value={p.title} onChangeText={(title) => set({ title: title.replace(/\n/g, ' ') })} multiline inputStyle={{ fontSize: 20, lineHeight: 28, minHeight: 56 }} placeholder="Do que é o vídeo?" />
       <Pick label="Etapa" value={p.stage} options={STAGES.map((s) => [s, STAGE[s]])} onChange={(s) => moveTo(p, s)} />
       <Pick label="Formato" value={p.format} options={[['short', 'Short'], ['longo', 'Longo']] as [Format, string][]} onChange={(format) => set({ format: p.format === format ? '' : format })} />
@@ -98,6 +101,7 @@ function Ficha({ p }: { p: Post }) {
         </View>
       )}
       {v && <YtBlock p={p} />}
+      <AeBloco p={p} />
       <Field label="Anotações" value={p.notes} onChangeText={(notes) => set({ notes })} multiline placeholder="Roteiro, legenda, hashtags, o que quiser" inputStyle={{ minHeight: 120 }} />
       <View style={{ gap: 4 }}>
         <Txt v="meta" bold>Links</Txt>

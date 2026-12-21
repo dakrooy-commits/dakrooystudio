@@ -7,6 +7,7 @@ import { dayOf } from './lib/date'
 import { desktop } from './lib/kv'
 import { refreshStatus, useYt } from './lib/youtube'
 import { canUpdate, checkUpdate, useUpdates } from './lib/updates'
+import { startPonte } from './lib/ponte'
 import { back, openPost, root, useNav, type RootName } from './nav'
 import { posts } from './select'
 import { stale, sync } from './sync'
@@ -16,6 +17,7 @@ import { Avatar, Btn, Row, Tag, Txt } from './ui/base'
 import { Icon, type IconName } from './ui/Icon'
 import { closeTop, Overlays, toast } from './ui/overlay'
 import { PostSheet } from './ui/post'
+import { sugerir } from './ui/autoedit'
 import { Calendario } from './screens/Calendario'
 import { Hoje } from './screens/Hoje'
 import { Ideias } from './screens/Ideias'
@@ -144,6 +146,12 @@ export function Shell() {
     return () => { clearInterval(t); clearTimeout(u); clearInterval(uu); s.remove(); b.remove() }
   }, [])
   useEffect(() => { if (connected && stale()) sync(true) }, [connected])
+  // Ponte com o AutoEdit: só no programa do PC (no celular e no navegador não faz nada)
+  useEffect(() => startPonte({
+    posts: () => (useStore.getState().ready ? get().posts : null),
+    onChange: (cb) => useStore.subscribe((s, prev) => { if (s.d.posts !== prev.d.posts || s.ready !== prev.ready) cb() }),
+    sugerir,
+  }), [])
   useEffect(() => {
     if (!web) return
     const key = (e: KeyboardEvent) => {

@@ -41,8 +41,18 @@ export interface Post {
   stats?: YtStats
   /** O criador desligou o vínculo: a sincronização não recria. */
   ytIgnored?: string
+  /** Título, descrição e capítulos que o AutoEdit mandou e o criador ainda não aceitou. */
+  sugestao?: Sugestao
   createdAt: string
   updatedAt: string
+}
+
+/** Sugestão de publicação que chega do AutoEdit. */
+export interface Sugestao {
+  titulos: string[]
+  descricao: string
+  capitulos: string
+  em: string
 }
 
 export interface Channel {
