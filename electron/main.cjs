@@ -88,6 +88,6 @@ app.whenReady().then(() => {
   ]))
   open()
   // Ponte com o AutoEdit (PONTE-DAKROOY.md): estudio.json, autoedit.json e pedidos
-  ponte.instalar({ ipcMain, appData: app.getPath('appData'), trusted, win: () => win, version: app.getVersion(), exe: process.execPath, args: app.isPackaged ? null : [path.join(__dirname, 'main.cjs')] })
+  ponte.instalar({ ipcMain, appData: app.getPath('appData'), trusted, win: () => win, version: require('../package.json').version, exe: process.execPath, args: app.isPackaged ? null : [path.join(__dirname, 'main.cjs')] })
 })
 app.on('window-all-closed', () => app.quit())
