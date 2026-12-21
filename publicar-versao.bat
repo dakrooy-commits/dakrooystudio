@@ -7,9 +7,12 @@ for /f "usebackq delims=" %%v in (`node -p "require('./package.json').version"`)
 echo Versao em package.json: %VERSAO%
 echo Escreva o que mudou em NOVIDADES.md antes de continuar.
 pause
+if exist "release\Estudio-do-canal-%VERSAO%.exe" goto subir
 call npm run windows:portatil
 if errorlevel 1 goto erro
-gh auth status >nul 2>nul || gh auth login --web
+:subir
+gh auth status >nul 2>nul || gh auth login --web --git-protocol https --hostname github.com
+if errorlevel 1 goto erro
 gh release create v%VERSAO% "release\Estudio-do-canal-%VERSAO%.exe" -R dakrooy-commits/dakrooystudio --title "Versao %VERSAO%" --notes-file NOVIDADES.md
 if errorlevel 1 goto erro
 echo.
