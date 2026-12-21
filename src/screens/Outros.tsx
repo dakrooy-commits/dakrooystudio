@@ -3,14 +3,14 @@ import { Pressable, View } from 'react-native'
 import { exportText, pickText } from '../lib/files'
 import { dayOf, deviceTz, shortDay, WDL } from '../lib/date'
 import { pickImage } from '../lib/media'
-import { plural } from '../lib/text'
+import { plain, plural } from '../lib/text'
 import { useYt, ytAvailable } from '../lib/youtube'
 import { canUpdate, checkUpdate, installUpdate, useUpdates } from '../lib/updates'
 import { openPost, root, useNav, type RootName } from '../nav'
 import { search } from '../select'
 import { connect, disconnect, sync } from '../sync'
-import { capture, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
-import { useColors, web } from '../theme'
+import { addPost, capture, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
+import { PINK, useColors, useWide, web } from '../theme'
 import type { Format, Settings } from '../types'
 import { Avatar, Btn, Field, IconBtn, Line, Link, Page, Pick, Row, Section, Switch, Tag, Txt } from '../ui/base'
 import { Icon, type IconName } from '../ui/Icon'
@@ -19,6 +19,8 @@ import { confirm, Sheet, toast } from '../ui/overlay'
 import { openUrl } from '../ui/post'
 import { CloudTag, SyncSection, WelcomeSync } from '../ui/nuvem'
 import { useDup } from '../ui/duplicadas'
+import { cloudSync } from '../cloud'
+import { STAGE } from '../lib/labels'
 import { useGoogle, webLogin } from '../lib/google'
 
 /* ---------- captura e busca ---------- */
@@ -41,22 +43,64 @@ export function Captura() {
     </Sheet>
   )
 }
+/** Ctrl+K: buscar fichas e fazer as ações mais comuns, tudo pelo teclado (setas e Enter). */
+interface Item { key: string; label: string; sub?: string; icon: IconName; run: () => void }
 export function Busca() {
   const d = useData()
   const c = useColors()
+  const g = useGoogle()
+  const yt = useYt((s) => s.connected)
   const [q, setQ] = useState('')
+  const [at, setAt] = useState(0)
+  // Dicas de teclado só onde há teclado (PC), não no celular.
+  const wide = useWide()
+  const keys = web && wide
   const close = () => useNav.setState({ searching: false })
-  const hits = search(d, q)
+  const go = (f: () => void) => () => { close(); f() }
+  const t = plain(q.trim())
+  const nav: Item[] = ([['hoje', 'Hoje', 'house'], ['ideias', 'Ideias', 'lightbulb'], ['postagens', 'Postagens', 'layout-grid'], ['calendario', 'Calendário', 'calendar'], ['numeros', 'Números', 'chart-line'], ['ajustes', 'Ajustes', 'settings']] as [RootName, string, IconName][])
+    .map(([k, l, i], n) => ({ key: 'ir-' + k, label: `Ir para ${l}`, sub: keys ? `Ctrl + ${n + 1}` : undefined, icon: i, run: go(() => root(k)) }))
+  const actions = ([
+    ...(q.trim() ? [{ key: 'nova', label: `Nova ideia: “${q.trim()}”`, sub: 'Enter salva', icon: 'plus' as IconName, run: go(() => { const id = capture(q.trim(), ''); toast('Ideia salva', 'Abrir', () => openPost(id)) }) }] : []),
+    { key: 'ideia', label: 'Nova ideia', icon: 'lightbulb', run: go(() => useNav.setState({ capture: true })) },
+    { key: 'postagem', label: 'Nova postagem', icon: 'plus', run: go(() => openPost(addPost({ stage: 'fazendo' }))) },
+    ...nav,
+    ...(g.drive === 'on' ? [{ key: 'sync', label: 'Sincronizar agora', icon: 'cloud' as IconName, run: go(() => cloudSync()) }] : []),
+    ...(yt ? [{ key: 'yt', label: 'Atualizar números do YouTube', icon: 'rotate-ccw' as IconName, run: go(() => sync(false)) }] : []),
+    { key: 'tema', label: d.settings.theme === 'escuro' || (d.settings.theme === 'sistema' && c.dark) ? 'Tema claro' : 'Tema escuro', icon: 'settings', run: go(() => setSettings({ theme: c.dark ? 'claro' : 'escuro' })) },
+    { key: 'dup', label: 'Procurar fichas duplicadas', icon: 'layers', run: go(() => useDup.setState({ list: true })) },
+  ] as Item[]).filter((x) => x.key === 'nova' || !t || plain(x.label).includes(t))
+  const recent = [...d.posts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)
+    .map((p) => ({ id: p.id, title: p.title, sub: p.stage === 'ideia' ? 'Ideia' : STAGE[p.stage] }))
+  const hits = (t ? search(d, q) : recent).map((h): Item => ({ key: h.id, label: h.title || 'Sem título', sub: h.sub, icon: 'list', run: go(() => openPost(h.id)) }))
+  // Com texto: fichas, depois ações que batem; "Nova ideia: texto" por último (é o Enter quando nada bate).
+  if (t) actions.sort((a, b) => Number(a.key === 'nova') - Number(b.key === 'nova'))
+  const items = t ? [...hits, ...actions] : [...actions.slice(0, 2), ...hits, ...actions.slice(2)]
+  const cur = Math.min(at, Math.max(0, items.length - 1))
+  const key = (e: any) => {
+    const k = e.nativeEvent?.key ?? e.key
+    if (k === 'ArrowDown') { e.preventDefault(); setAt((cur + 1) % Math.max(1, items.length)) }
+    else if (k === 'ArrowUp') { e.preventDefault(); setAt((cur - 1 + items.length) % Math.max(1, items.length)) }
+    else if (k === 'Enter') { e.preventDefault(); items[cur]?.run() }
+  }
+  const head = (s: string) => <Txt key={s} v="meta" bold sub style={{ marginTop: 8 }}>{s}</Txt>
+  const row = (x: Item, i: number) => (
+    <Pressable key={x.key} role="option" aria-selected={i === cur} nativeID={'cmd-' + i} onPress={x.run} onHoverIn={() => setAt(i)}
+      style={{ padding: 8, marginHorizontal: -8, borderRadius: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: i === cur ? c.sel : 'transparent' }}>
+      <Icon name={x.icon} color={i === cur ? PINK : c.sub} size={18} />
+      <View style={{ flex: 1 }}><Txt numberOfLines={1}>{x.label}</Txt>{x.sub ? <Txt v="meta" sub numberOfLines={1}>{x.sub}</Txt> : null}</View>
+    </Pressable>
+  )
+  const n0 = t ? hits.length : 2
   return (
-    <Sheet title="Buscar" onClose={close} width={600}>
-      <Field label="Buscar" hideLabel autoFocus value={q} onChangeText={setQ} placeholder="Título, anotação, tema ou link" />
-      <View>{hits.map((h) => (
-        <Pressable key={h.id} role="button" onPress={() => { close(); openPost(h.id) }} style={({ hovered }: any) => ({ padding: 8, marginHorizontal: -8, borderRadius: 12, minHeight: 48, backgroundColor: hovered ? c.sel : 'transparent' })}>
-          <Txt numberOfLines={2}>{h.title || 'Sem título'}</Txt><Txt v="meta" sub>{h.sub}</Txt>
-        </Pressable>
-      ))}</View>
-      {q.trim() && !hits.length ? <Txt sub>Nada encontrado para “{q.trim()}”.</Txt> : null}
-      {!q.trim() && <View style={{ height: 120 }} />}
+    <Sheet title="Buscar ou fazer" onClose={close} width={600}>
+      <Field label="Buscar" hideLabel autoFocus value={q} onChangeText={(v) => { setQ(v); setAt(0) }} onKeyPress={key} placeholder="Buscar fichas ou digitar uma ação" aria-activedescendant={'cmd-' + cur} />
+      <View role={'listbox' as any} aria-label="Resultados">
+        {t ? <>{hits.length > 0 && head('Fichas')}{hits.map((x, i) => row(x, i))}{actions.length > 0 && head('Ações')}{actions.map((x, i) => row(x, n0 + i))}</>
+          : <>{actions.slice(0, 2).map((x, i) => row(x, i))}{hits.length > 0 && head('Recentes')}{hits.map((x, i) => row(x, 2 + i))}{head('Ações')}{actions.slice(2).map((x, i) => row(x, 2 + hits.length + i))}</>}
+      </View>
+      {t && !hits.length ? <Txt v="meta" sub>Nenhuma ficha com “{q.trim()}”. Enter cria uma ideia com esse texto.</Txt> : null}
+      {keys && <Txt v="meta" sub>Setas para escolher, Enter para abrir, Esc para fechar.</Txt>}
     </Sheet>
   )
 }

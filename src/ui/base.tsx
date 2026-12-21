@@ -202,7 +202,7 @@ function PageIn({ k, children, max = 1120, pad = true, style }: PageProps) {
   const want = useRef(scrollPos[k] ?? 0)
   useEffect(() => { const t = setTimeout(() => { want.current = 0 }, 700); return () => clearTimeout(t) }, [])
   return (
-    <ScrollView ref={ref} keyboardShouldPersistTaps="handled" scrollEventThrottle={64} style={{ flex: 1 }}
+    <ScrollView ref={ref} dataSet={{ page: k }} keyboardShouldPersistTaps="handled" scrollEventThrottle={64} style={{ flex: 1 }}
       onScroll={(e) => { if (!want.current) scrollPos[k] = Math.round(e.nativeEvent.contentOffset.y) }}
       onContentSizeChange={(_, h) => {
         if (want.current && h > want.current) { const y = want.current; ref.current?.scrollTo({ y, animated: false }); setTimeout(() => { want.current = 0 }, 120) }
@@ -235,13 +235,24 @@ export function useDrag(data: string | null, onDrop?: (data: string) => void) {
   useEffect(() => {
     const el = ref.current as HTMLElement | null
     if (!web || !el) return
-    const start = (e: DragEvent) => { e.dataTransfer!.setData('text/plain', data!); e.dataTransfer!.effectAllowed = 'move'; e.stopPropagation() }
+    const start = (e: DragEvent) => {
+      e.dataTransfer!.setData('text/plain', data!); e.dataTransfer!.effectAllowed = 'move'; e.stopPropagation()
+      // Cartão "levantado": cópia inclinada com sombra segue o mouse; o original fica apagado no lugar.
+      const g = el.cloneNode(true) as HTMLElement
+      g.classList.add('e-fantasma'); g.style.width = el.offsetWidth + 'px'; g.style.background = getComputedStyle(el).backgroundColor
+      document.body.appendChild(g)
+      const r = el.getBoundingClientRect()
+      e.dataTransfer!.setDragImage(g, Math.min(e.clientX - r.left, r.width), Math.min(e.clientY - r.top, r.height))
+      setTimeout(() => g.remove(), 0)
+      el.classList.add('e-origem')
+    }
+    const end = () => el.classList.remove('e-origem')
     const ov = (e: DragEvent) => { e.preventDefault(); setOver(true) }
     const lv = (e: DragEvent) => { if (!el.contains(e.relatedTarget as Node)) setOver(false) }
     const dp = (e: DragEvent) => { e.preventDefault(); setOver(false); cb.current?.(e.dataTransfer!.getData('text/plain')) }
-    if (data) { el.draggable = true; el.addEventListener('dragstart', start) }
+    if (data) { el.draggable = true; el.addEventListener('dragstart', start); el.addEventListener('dragend', end) }
     if (onDrop) { el.addEventListener('dragover', ov); el.addEventListener('dragleave', lv); el.addEventListener('drop', dp) }
-    return () => { el.removeEventListener('dragstart', start); el.removeEventListener('dragover', ov); el.removeEventListener('dragleave', lv); el.removeEventListener('drop', dp) }
+    return () => { el.removeEventListener('dragstart', start); el.removeEventListener('dragend', end); el.removeEventListener('dragover', ov); el.removeEventListener('dragleave', lv); el.removeEventListener('drop', dp) }
   }, [data, !!onDrop])
   return { ref, over }
 }

@@ -12,6 +12,7 @@ import type { Format, Post, Stage } from '../types'
 import { Btn, Chip, Cover, Field, IconBtn, Link, Pick, Row, Tag, Txt, useDrag } from './base'
 import { ReadMode, ScriptTab } from './roteiro'
 import { startMerge } from './duplicadas'
+import { cardAnim } from './motion'
 import { DateButton } from './dates'
 import { Icon } from './Icon'
 import { confirm, Sheet, toast } from './overlay'
@@ -46,7 +47,7 @@ export function PostCard({ p, row }: { p: Post; row?: boolean }) {
   const drag = useDrag(p.id)
   const img = p.yt?.thumb
   return (
-    <View ref={drag.ref} style={{ borderRadius: 16, borderWidth: 1, borderColor: c.dark ? c.raised : c.line, backgroundColor: c.raised, overflow: 'hidden' }}>
+    <View ref={drag.ref} dataSet={{ card: '1', anim: cardAnim(p) }} style={{ borderRadius: 16, borderWidth: 1, borderColor: c.dark ? c.raised : c.line, backgroundColor: c.raised, overflow: 'hidden' }}>
       <Pressable role="button" aria-label={`Abrir ${p.title}`} onPress={() => openPost(p.id)} style={({ hovered }: any) => [{ padding: 10, gap: 8, backgroundColor: hovered ? c.soft : 'transparent' }, row && { flexDirection: 'row', alignItems: 'center' }]}>
         {(img || p.coverId) && <View style={row ? { width: 96 } : null}><Cover uri={img} id={p.coverId} title={p.title} ratio={16 / 9} bare /></View>}
         <View style={{ gap: 4, flex: row ? 1 : undefined }}>

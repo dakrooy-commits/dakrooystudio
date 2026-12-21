@@ -17,7 +17,7 @@ function Column({ s, xs, more }: { s: Stage; xs: Post[]; more?: number }) {
   const c = useColors()
   const { ref, over } = useDrag(null, (id) => { const p = get().posts.find((x) => x.id === id); if (p) moveTo(p, s) })
   return (
-    <View ref={ref} style={{ flex: 1, minWidth: 260, maxWidth: 380, borderRadius: 16, backgroundColor: over ? c.sel : 'transparent', padding: 4 }}>
+    <View ref={ref} dataSet={{ over: String(over) }} style={{ flex: 1, minWidth: 260, maxWidth: 380, borderRadius: 16, backgroundColor: over ? c.sel : 'transparent', padding: 4 }}>
       <Row style={{ gap: 8, height: 44, paddingHorizontal: 4 }}><Txt v="h3" role="heading">{STAGE[s]}</Txt><Txt v="meta" sub>{xs.length + (more ?? 0)}</Txt></Row>
       <View style={{ gap: 12 }}>
         {xs.map((p) => <PostCard key={p.id} p={p} />)}

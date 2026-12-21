@@ -7,6 +7,8 @@ import { useYt } from '../lib/youtube'
 import { root, useNav } from '../nav'
 import { connectDrive, disconnectDrive } from '../sync'
 import { Btn, Field, Row, Section, Tag, Txt } from './base'
+import { Icon } from './Icon'
+import { useColors } from '../theme'
 import { confirm, toast } from './overlay'
 
 const ago = (iso: string) => { const m = Math.round((Date.now() - +new Date(iso)) / 6e4); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} dias` }
@@ -20,11 +22,15 @@ export function cloudLabel(c: { state: string; at?: string }) {
 /** Linha de status na barra lateral. */
 export function CloudTag() {
   const c = useCloud()
+  const col = useColors()
   useTick()
   if (c.state === 'off') return null
   return (
     <Pressable role="link" aria-label={`${cloudLabel(c)}. Abrir ajustes de sincronização`} onPress={() => root('ajustes')} style={{ paddingHorizontal: 12, minHeight: 28, justifyContent: 'center' }}>
-      <Tag icon={c.state === 'error' ? 'cloud-off' : 'cloud'} label={cloudLabel(c)} strong={c.state === 'error'} />
+      <Row style={{ gap: 4 }}>
+        <View key={c.state} dataSet={{ anim: c.state === 'syncing' ? 'spin' : undefined }}><Icon name={c.state === 'error' ? 'cloud-off' : c.state === 'syncing' ? 'rotate-ccw' : 'cloud'} size={16} color={c.state === 'error' ? col.link : col.sub} /></View>
+        <Txt v="meta" bold={c.state === 'error'} color={c.state === 'error' ? col.link : col.sub}>{cloudLabel(c)}</Txt>
+      </Row>
     </Pressable>
   )
 }

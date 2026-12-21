@@ -26,12 +26,35 @@ async function retry(fn, secs = 30) {
     try { return fn() } catch (e) { if (i >= secs * 4) throw e; await wait(250) }
   }
 }
+const startMenu = () => path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')
+/**
+ * Atalhos velhos (de versões antigas, apontando para um .exe que não existe mais) com a mesma identidade do app
+ * fazem o Windows mostrar um ícone genérico na barra de tarefas. Apaga só esses.
+ */
+function cleanShortcuts() {
+  if (process.platform !== 'win32') return 0
+  const mine = path.join(target(), exe())
+  let n = 0
+  for (const dir of [app.getPath('desktop'), startMenu()]) {
+    let names = []
+    try { names = fs.readdirSync(dir).filter((f) => /\.lnk$/i.test(f)) } catch { continue }
+    for (const f of names) {
+      const file = path.join(dir, f)
+      try {
+        const l = shell.readShortcutLink(file)
+        const ours = l.appUserModelId === 'br.estudio.canal' || /[\\/]Estudio do canal\.exe$/i.test(l.target || '')
+        if (ours && !same(l.target || '', mine)) { fs.unlinkSync(file); n++ }
+      } catch {}
+    }
+  }
+  return n
+}
 function shortcuts() {
   if (process.platform !== 'win32') return
+  cleanShortcuts()
   const ico = path.join(target(), 'resources', 'icon.ico')
   const link = { target: path.join(target(), exe()), cwd: target(), description: 'Estúdio do canal', icon: fs.existsSync(ico) ? ico : path.join(target(), exe()), iconIndex: 0, appUserModelId: 'br.estudio.canal' }
-  const start = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')
-  for (const dir of [app.getPath('desktop'), start]) {
+  for (const dir of [app.getPath('desktop'), startMenu()]) {
     // 'create' substitui o atalho existente: atualizar já conserta ícone e caminho.
     try { shell.writeShortcutLink(path.join(dir, 'Estúdio do canal.lnk'), 'create', link) } catch {}
   }

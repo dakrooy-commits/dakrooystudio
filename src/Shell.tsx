@@ -155,6 +155,7 @@ export function Shell() {
       if (!get().settings.onboarded) return
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); useNav.setState({ searching: true }) }
+      else if (mod && /^[1-6]$/.test(e.key)) { e.preventDefault(); root((['hoje', 'ideias', 'postagens', 'calendario', 'numeros', 'ajustes'] as const)[+e.key - 1]) }
       else if (mod && e.key === 'Enter' && useNav.getState().capture) {
         e.preventDefault()
         const dr = get().ui.draft
@@ -169,8 +170,9 @@ export function Shell() {
   useEffect(() => {
     if (!web) return
     document.documentElement.style.colorScheme = c.dark ? 'dark' : 'light'
+    document.documentElement.classList.toggle('reduz', d.settings.reduceMotion)
     document.body.style.backgroundColor = c.bg
-  }, [c.dark])
+  }, [c.dark, d.settings.reduceMotion])
   if (!d.settings.onboarded) return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top, paddingBottom: inset.bottom }}><BoasVindas /><Overlays /></View>
   const Screen = SCREENS[at]
   return (

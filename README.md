@@ -65,6 +65,13 @@ No IndexedDB do navegador, banco `estudio`, tabela `kv`. Os dados ficam presos �
 
 Nada mais é enviado.
 
+## Atalhos de teclado (PC)
+
+- **Ctrl+K**: buscar fichas ou fazer uma ação (setas para escolher, Enter para fazer; sem resultado, Enter salva o texto como ideia)
+- **Ctrl+1** a **Ctrl+6**: Hoje, Ideias, Postagens, Calendário, Números e Ajustes
+- **Ctrl+Enter** na captura: salvar a ideia
+- **Esc**: fechar o painel aberto
+
 ## Usar
 
 Precisa do [Node.js LTS](https://nodejs.org). Na primeira vez, rode `npm install` na pasta.
@@ -126,3 +133,4 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `tests/youtube-electron.py` e `tests/atualizacao-electron.py`: programa do Windows contra um Google e um GitHub simulados (`tests/google-mock.cjs`)
 - `tests/sincronizar.py`: programa do PC e app do iPhone sincronizando pelo Drive simulado
 - `tests/duplicadas.py`: confirmar vídeo em dúvida, procurar duplicadas e mesclar fichas
+- `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e Reduzir animações
