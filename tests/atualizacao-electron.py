@@ -19,22 +19,22 @@ with sync_playwright() as p:
     shot = lambda n: g.screenshot(path=f'{OUT}/{n}.png'); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
     try:
         g.get_by_label('Como se chama').fill('Canal'); btn('Começar').click()
-        link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 2.1.0.')).to_be_visible()
+        link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 2.2.0.')).to_be_visible()
         btn('Procurar atualização').click(); expect(g.get_by_text('Ainda não há versões publicadas.')).to_be_visible(); ok('sem versões publicadas')
-        ctl(release={'tag_name': 'v2.1.0', 'html_url': 'https://github.com/x/y/releases/tag/v2.1.0', 'assets': []})
+        ctl(release={'tag_name': 'v2.2.0', 'html_url': 'https://github.com/x/y/releases/tag/v2.2.0', 'assets': []})
         btn('Procurar atualização').click(); expect(g.get_by_text('Você está na versão mais recente.')).to_be_visible()
-        assert btn('Atualizar para a versão 2.1.0').count() == 0; ok('mesma versão não avisa')
-        ctl(release={'tag_name': 'v2.2.0', 'body': 'Corrige as postagens duplicadas.', 'html_url': 'https://github.com/x/y/releases/tag/v2.2.0', 'published_at': '2026-12-22T12:00:00Z',
-                     'assets': [{'name': 'Estudio-do-canal-2.2.0.exe', 'size': len(BLOB), 'digest': 'sha256:' + SHA, 'browser_download_url': 'http://127.0.0.1:4401/arquivo.exe'}]})
+        assert btn('Atualizar para a versão 2.2.0').count() == 0; ok('mesma versão não avisa')
+        ctl(release={'tag_name': 'v2.3.0', 'body': 'Corrige as postagens duplicadas.', 'html_url': 'https://github.com/x/y/releases/tag/v2.3.0', 'published_at': '2026-12-22T12:00:00Z',
+                     'assets': [{'name': 'Estudio-do-canal-2.3.0.exe', 'size': len(BLOB), 'digest': 'sha256:' + SHA, 'browser_download_url': 'http://127.0.0.1:4401/arquivo.exe'}]})
         open('/tmp/t/blob.bin', 'wb').write(BLOB)
         g.evaluate('setTimeout(()=>window.close(),200)'); q.wait(20)
         q = start(); b = conn(); g = b.contexts[0].pages[0]; g.set_default_timeout(15000); g.set_viewport_size({'width': 1440, 'height': 900})
-        btn('Atualizar para a versão 2.2.0').click(); expect(g.get_by_text('Corrige as postagens duplicadas.')).to_be_visible(); shot('u1-painel')
+        btn('Atualizar para a versão 2.3.0').click(); expect(g.get_by_text('Corrige as postagens duplicadas.')).to_be_visible(); shot('u1-painel')
         btn('Atualizar agora').click(); expect(g.get_by_text('A versão nova vai abrir em instantes', exact=False)).to_be_visible(); shot('u3-instalado')
-        got = open(PDIR + '/Estudio-do-canal-2.2.0.exe', 'rb').read(); assert got == BLOB, 'arquivo diferente'
+        got = open(PDIR + '/Estudio-do-canal-2.3.0.exe', 'rb').read(); assert got == BLOB, 'arquivo diferente'
         assert not [f for f in os.listdir(PDIR) if f.endswith('.baixando')]
         ok('Atualizar agora baixa o .exe novo para a pasta do programa e confere o arquivo')
-        g.keyboard.press('Escape'); link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 2.1.0. A 2.2.0 está disponível.')).to_be_visible(); shot('u2-ajustes')
+        g.keyboard.press('Escape'); link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 2.2.0. A 2.3.0 está disponível.')).to_be_visible(); shot('u2-ajustes')
         ok('versão nova aparece sozinha na barra lateral e em Ajustes')
         print('erros', errs); assert not errs
         g.evaluate('setTimeout(()=>window.close(),200)'); q.wait(20)

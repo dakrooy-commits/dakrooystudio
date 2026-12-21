@@ -46,6 +46,10 @@ No IndexedDB do navegador, banco `estudio`, tabela `kv`. Os dados ficam presos �
 
 Nada mais é enviado.
 
+## AutoEdit
+
+No programa do Windows, o Estúdio conversa com o AutoEdit (o editor de vídeo do canal) por arquivos na pasta `%APPDATA%\dakrooy\ponte\` (contrato em `PONTE-DAKROOY.md`; código em `electron/ponte.cjs`, `src/lib/ponte.ts` e `src/ui/autoedit.tsx`). Nada sai do PC. No celular e no navegador essa parte não aparece.
+
 ## Usar
 
 Precisa do [Node.js LTS](https://nodejs.org). Na primeira vez, rode `npm install` na pasta.
@@ -75,6 +79,6 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 
 ## Testes
 
-- `npm test`: regras de datas, links e junção com o YouTube
+- `npm test`: regras de datas, links, junção com o YouTube e a ponte com o AutoEdit (`tests/ponte.test.ts`)
 - `tests/fluxo.py`: interface no navegador
 - `tests/youtube-electron.py` e `tests/atualizacao-electron.py`: programa do Windows contra um Google e um GitHub simulados (`tests/google-mock.cjs`)
