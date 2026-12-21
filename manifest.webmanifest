@@ -1,0 +1,22 @@
+{
+  "name": "Estúdio do canal",
+  "short_name": "Estúdio",
+  "lang": "pt-BR",
+  "start_url": "/dakrooystudio/",
+  "scope": "/dakrooystudio/",
+  "display": "standalone",
+  "background_color": "#FB3C79",
+  "theme_color": "#FB3C79",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
