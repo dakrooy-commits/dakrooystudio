@@ -5,7 +5,7 @@ import { dayOf, deviceTz, shortDay, WDL } from '../lib/date'
 import { pickImage } from '../lib/media'
 import { plural } from '../lib/text'
 import { useYt, ytAvailable } from '../lib/youtube'
-import { canUpdate, checkUpdate, useUpdates } from '../lib/updates'
+import { canUpdate, checkUpdate, installUpdate, useUpdates } from '../lib/updates'
 import { openPost, root, useNav, type RootName } from '../nav'
 import { search } from '../select'
 import { connect, disconnect, sync } from '../sync'
@@ -122,22 +122,29 @@ declare global { interface Window { estudio?: import('../lib/kv').Desktop } }
 
 /* ---------- atualização ---------- */
 export function UpdateSheet() {
-  const { open, info } = useUpdates()
+  const { open, info, installing, installError, installed } = useUpdates()
   if (!open || !info?.available) return null
-  const close = () => useUpdates.setState({ open: false })
+  const busy = installing != null
+  const close = () => { if (!busy) useUpdates.setState({ open: false, installError: undefined }) }
+  const browser = () => openUrl(info.download ?? info.page!)
   return (
     <Sheet title={`Versão ${info.latest} disponível`} onClose={close} width={520}
-      footer={<><Btn kind="pink" icon="download" label="Baixar a versão nova" onPress={() => openUrl(info.download ?? info.page!)} /><Btn label="Depois" onPress={close} /></>}>
+      footer={info.canInstall
+        ? <><Btn kind="pink" icon="download" label={installed ? 'Abrindo a versão nova' : busy ? `Baixando ${installing}%` : 'Atualizar agora'} disabled={busy || installed} onPress={installUpdate} />{!busy && !installed && <Btn label="Depois" onPress={close} />}</>
+        : <><Btn kind="pink" icon="download" label="Baixar a versão nova" onPress={browser} /><Btn label="Depois" onPress={close} /></>}>
       <Txt sub>Você está na versão {info.current}.</Txt>
       {info.notes ? <View style={{ gap: 4 }}><Txt v="meta" bold>O que mudou</Txt><Txt>{info.notes}</Txt></View> : null}
-      <View style={{ gap: 4 }}>
-        <Txt v="meta" bold>Como atualizar</Txt>
-        <Txt v="meta">1. Baixe o arquivo novo.</Txt>
-        <Txt v="meta">2. Feche este programa.</Txt>
-        <Txt v="meta">3. Abra o arquivo novo. Pode apagar o antigo depois.</Txt>
-        <Txt v="meta" sub>Suas postagens, ajustes e a conexão com o YouTube continuam: eles ficam guardados fora do programa.</Txt>
-      </View>
-      {info.page && info.download ? <Link label="Ver a página da versão no GitHub" onPress={() => openUrl(info.page!)} /> : null}
+      {busy && <View role="progressbar" aria-valuenow={installing} aria-valuemax={100} aria-label="Download da atualização" style={{ height: 6, borderRadius: 3, backgroundColor: '#E3DDE6', overflow: 'hidden' }}><View style={{ width: `${installing}%`, height: 6, backgroundColor: '#FB3C79' }} /></View>}
+      {installed ? <Txt>A versão nova vai abrir em instantes e esta janela fecha sozinha.</Txt>
+        : info.canInstall ? <Txt v="meta" sub>O programa baixa a versão nova para a mesma pasta, abre ela e fecha esta. Suas postagens, ajustes e a conexão com o YouTube continuam. Depois, pode apagar o arquivo da versão antiga.</Txt>
+          : <View style={{ gap: 4 }}>
+            <Txt v="meta" bold>Como atualizar</Txt>
+            <Txt v="meta">1. Baixe o arquivo novo.</Txt>
+            <Txt v="meta">2. Feche este programa.</Txt>
+            <Txt v="meta">3. Abra o arquivo novo. Pode apagar o antigo depois.</Txt>
+            <Txt v="meta" sub>Suas postagens, ajustes e a conexão com o YouTube continuam: eles ficam guardados fora do programa.</Txt>
+          </View>}
+      {installError ? <View style={{ gap: 4 }}><Txt v="meta" color="#B51950" role="alert">{installError}</Txt><Link label="Baixar pelo navegador" onPress={browser} /></View> : null}
     </Sheet>
   )
 }
@@ -156,7 +163,7 @@ function VersionSection() {
     <Section title="Versão">
       <Txt sub>Você está na versão {info?.current ?? '…'}.{info?.available ? ` A ${info.latest} está disponível.` : ''}</Txt>
       <Row wrap style={{ gap: 8 }}>
-        {info?.available ? <Btn kind="pink" icon="download" label="Ver atualização" onPress={() => useUpdates.setState({ open: true })} /> : null}
+        {info?.available ? <Btn kind="pink" icon="download" label={`Atualizar para ${info.latest}`} onPress={() => useUpdates.setState({ open: true })} /> : null}
         <Btn icon="rotate-ccw" label={checking ? 'Procurando' : 'Procurar atualização'} disabled={checking} onPress={ask} />
       </Row>
     </Section>

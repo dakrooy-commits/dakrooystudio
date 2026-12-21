@@ -2,4 +2,4 @@
 
 - App enxuto: Hoje, Ideias, Postagens, Calendário e Números.
 - Conexão com o YouTube: publicações, agendamentos e números de cada vídeo.
-- Aviso de atualização no programa do PC.
+- Botão Atualizar: o programa avisa quando sai uma versão nova e se atualiza com um clique.

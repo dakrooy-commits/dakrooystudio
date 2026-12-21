@@ -13,5 +13,7 @@ contextBridge.exposeInMainWorld('estudio', {
     disconnect: () => ipcRenderer.invoke('yt:disconnect'),
   },
   checkUpdate: () => ipcRenderer.invoke('upd:check'),
+  installUpdate: () => ipcRenderer.invoke('upd:install'),
+  onUpdateProgress: (cb) => { const f = (_, p) => cb(p); ipcRenderer.on('upd:progress', f); return () => ipcRenderer.removeListener('upd:progress', f) },
   notify: (t, b) => ipcRenderer.send('notify', t, b),
 })

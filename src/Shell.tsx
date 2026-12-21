@@ -60,10 +60,10 @@ function UpdateButton() {
   const c = useColors()
   if (!info?.available) return null
   return (
-    <Pressable role="button" aria-label={`Atualização disponível: versão ${info.latest}`} onPress={() => useUpdates.setState({ open: true })}
+    <Pressable role="button" aria-label={`Atualizar para a versão ${info.latest}`} onPress={() => useUpdates.setState({ open: true })}
       style={({ hovered }: any) => ({ minHeight: 56, borderRadius: 12, borderWidth: 2, borderColor: PINK, padding: 10, gap: 2, marginBottom: 8, backgroundColor: hovered ? c.sel : 'transparent' })}>
-      <Row style={{ gap: 8 }}><Icon name="download" size={18} color={PINK} /><Txt bold>Atualização disponível</Txt></Row>
-      <Txt v="meta" sub>Versão {info.latest}</Txt>
+      <Row style={{ gap: 8 }}><Icon name="download" size={18} color={PINK} /><Txt bold>Atualizar</Txt></Row>
+      <Txt v="meta" sub>Versão {info.latest} disponível</Txt>
     </Pressable>
   )
 }

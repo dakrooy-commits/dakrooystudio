@@ -26,6 +26,7 @@ http.createServer((req, res) => {
     }); return
   }
   if (u.pathname === '/releases/latest') return state.release ? json(res, 200, state.release) : json(res, 404, { message: 'Not Found' })
+  if (u.pathname === '/arquivo.exe') { const b = require('node:fs').readFileSync('/tmp/t/blob.bin'); res.writeHead(200, { 'content-length': b.length }); return res.end(b) }
   if (u.pathname === '/revoke') return json(res, 200, {})
   if (!/^Bearer tok/.test(req.headers.authorization || '')) return json(res, 401, { error: { message: 'no auth' } })
   if (u.pathname === '/youtube/v3/channels') return json(res, 200, { items: [{ id: 'UC1', snippet: { title: 'Canal do Jota', thumbnails: { medium: { url: '' } } }, contentDetails: { relatedPlaylists: { uploads: 'UU1' } }, statistics: { subscriberCount: '12850', viewCount: '901000', videoCount: '5' } }] })

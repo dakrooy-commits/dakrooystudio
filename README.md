@@ -63,7 +63,7 @@ Em **Ajustes → Conectar o YouTube**, o app mostra o passo a passo do Google Cl
 2. Escreva o que mudou em `NOVIDADES.md`.
 3. Rode `publicar-versao.bat`. Ele gera o `.exe` e cria a versão no GitHub com o GitHub CLI.
 
-O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mostra **Atualização disponível** na barra lateral, com o que mudou e o botão para baixar. Também dá para procurar na hora em **Ajustes → Versão**.
+O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mostra **Atualizar** na barra lateral, com o que mudou. **Atualizar agora** baixa o `.exe` novo para a mesma pasta do atual, confere o tamanho e o hash do arquivo, abre a versão nova e fecha a antiga. Os dados continuam, porque ficam fora do programa. O arquivo da versão antiga pode ser apagado depois. Também dá para procurar na hora em **Ajustes → Versão**.
 
 ## Código
 

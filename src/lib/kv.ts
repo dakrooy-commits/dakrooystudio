@@ -7,6 +7,8 @@ export interface Desktop {
   saveFile(name: string, content: string): Promise<boolean>
   notify(title: string, body: string): void
   checkUpdate(): Promise<UpdateInfo>
+  installUpdate(): Promise<{ ok: boolean; error?: string; path?: string }>
+  onUpdateProgress(cb: (pct: number) => void): () => void
   yt: {
     connect(id: string, secret: string): Promise<{ ok: boolean; error?: string; missing?: boolean }>
     cancel(): Promise<void>
@@ -51,6 +53,7 @@ export interface UpdateInfo {
   notes?: string
   page?: string
   download?: string
+  canInstall?: boolean
   date?: string
   error?: string
 }
