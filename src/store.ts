@@ -18,6 +18,8 @@ export const get = () => useStore.getState().d
 
 let timer: ReturnType<typeof setTimeout> | undefined
 let seq = 0
+/** Há mudança ainda não gravada. Ao fechar, só grava se houver (não sobrescreve o arquivo à toa). */
+let dirty = false
 export async function flush() {
   clearTimeout(timer)
   timer = undefined
@@ -25,19 +27,20 @@ export async function flush() {
   useStore.setState({ save: 'salvando' })
   try {
     await kv.set('dados', JSON.stringify(get()))
-    if (mine === seq && !timer) useStore.setState({ save: 'salvo' })
+    if (mine === seq && !timer) { dirty = false; useStore.setState({ save: 'salvo' }) }
   } catch {
     if (mine === seq) useStore.setState({ save: 'falha' })
   }
 }
 export function flushNow() {
-  if (!useStore.getState().ready) return
+  if (!useStore.getState().ready || !dirty) return
   clearTimeout(timer)
   timer = undefined
-  try { kv.setNow('dados', JSON.stringify(get())) } catch { useStore.setState({ save: 'falha' }) }
+  try { kv.setNow('dados', JSON.stringify(get())); dirty = false } catch { useStore.setState({ save: 'falha' }) }
 }
 export function mut(fn: (d: Data) => void) {
   useStore.setState((s) => ({ d: produce(s.d, (x) => { fn(x as Data) }), save: 'salvando' }))
+  dirty = true
   clearTimeout(timer)
   timer = setTimeout(flush, 400)
 }

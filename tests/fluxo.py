@@ -47,7 +47,7 @@ with sync_playwright() as p:
         import datetime; y = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=-3))) - datetime.timedelta(hours=1)
         dl = g.get_by_role('dialog', name='Marcar data'); dl.get_by_role('button', name=re.compile(f', {y.day} de ')).first.click(); dl.get_by_label('Horário (opcional)').fill(y.strftime('%H%M')); btn('Salvar data').click(); btn('Pronto', exact=True).click()
         link('Hoje', exact=True).click(); expect(g.get_by_text('Já saiu?')).to_be_visible(); shot('07-atrasado')
-        btn('Marcar como publicado').click(); expect(g.get_by_text('1 de 2')).to_be_visible(); ok('atrasado vira publicado e conta na meta')
+        btn('Marcar como publicado').click(); expect(g.get_by_text('1/2', exact=True)).to_be_visible(); ok('atrasado vira publicado e conta na meta')
         link('Números', exact=True).click(); shot('08-numeros-web')
         g.keyboard.press('Control+k'); g.get_by_label('Buscar').last.fill('molodoy'); expect(g.get_by_role('dialog').get_by_text('Quanto custa', exact=False)).to_be_visible(); g.keyboard.press('Escape')
         link('Ajustes', exact=True).click(); btn('Escuro').click(); link('Hoje', exact=True).click(); g.wait_for_timeout(300); shot('09-escuro')

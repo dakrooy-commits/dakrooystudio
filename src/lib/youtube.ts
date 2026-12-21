@@ -203,7 +203,14 @@ export function merge(d: Data, p: Pulled, mk: (x: Partial<Post>) => Post) {
     if (post.stage === 'publicado' && was !== 'publicado' && !fresh) published++
   }
   dedupe(d, t)
-  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning, pending }
+  // Histórico de visualizações: uma anotação por dia por vídeo, últimos 40 dias.
+  const day = dayOf(new Date(t), d.settings.timezone)
+  const hist: Record<string, [string, number][]> = { ...d.youtube.hist }
+  for (const v of p.videos) {
+    const xs = (hist[v.id] ?? []).filter(([x]) => x !== day && x >= addDays(day, -40))
+    hist[v.id] = [...xs, [day, p.stats[v.id]?.views ?? v.views]]
+  }
+  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning, pending, hist }
   return { created, published, pending: pending.length }
 }
 /** O que o criador edita, sem os números do YouTube. */

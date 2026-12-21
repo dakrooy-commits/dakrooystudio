@@ -15,6 +15,7 @@ export function emptyData(): Data {
       agenda: { view: 'semana' },
       draft: { text: '', format: '' },
       read: { size: 40 },
+      meta: { celebrated: '' },
     },
     deleted: {},
     settingsAt: '',

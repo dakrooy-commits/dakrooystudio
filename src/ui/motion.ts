@@ -26,6 +26,16 @@ export const MOTION_CSS = `
   html:not(.reduz) [data-card]:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(28,24,31,.10) }
   html:not(.reduz) [data-over="true"] { transition: background-color 120ms ease-out }
 }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduz) [data-confetti] [data-bit] { animation: e-cai 1.3s cubic-bezier(.2,.6,.4,1) forwards }
+  html:not(.reduz) [data-confetti] [data-bit="1"] { animation-duration: 1.1s; animation-delay: 60ms }
+  html:not(.reduz) [data-confetti] [data-bit="2"] { animation-duration: 1.45s; animation-delay: 120ms }
+  html:not(.reduz) [data-confetti] [data-bit="3"] { animation-duration: 1.2s; animation-delay: 30ms }
+  html:not(.reduz) [data-bar] { transition: width 400ms cubic-bezier(.2,.8,.2,1) }
+}
+html.reduz [data-confetti] { display: none }
+@media (prefers-reduced-motion: reduce) { [data-confetti] { display: none } }
+@keyframes e-cai { 0% { opacity: 1; transform: translateY(0) rotate(0) } 100% { opacity: 0; transform: translateY(160px) rotate(260deg) } }
 @keyframes e-in { from { opacity: 0; transform: translateY(8px) } }
 @keyframes e-up { from { opacity: 0; transform: translateY(12px) scale(.985) } }
 @keyframes e-fade { from { opacity: 0 } }

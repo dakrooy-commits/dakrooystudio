@@ -1,6 +1,6 @@
 {
   "name": "estudio-do-canal",
-  "version": "2.7.0",
+  "version": "2.8.0",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/barlow-condensed": "^0.4.1",

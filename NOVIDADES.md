@@ -1,9 +1,9 @@
-# Versão 2.7.0
+# Versão 2.8.0
 
-- Famílias de conteúdo: na ficha do vídeo longo, a seção "Shorts deste vídeo" mostra os cortes ligados a ele, com "2 de 4 publicados", etapa e data de cada um. Dá para criar um Short ali (ele herda tema e referências, nunca o roteiro), ligar um Short que já existe (inclusive os que vieram do YouTube) e desligar.
-- Na ficha do Short aparece de qual vídeo ele saiu.
-- Passos de produção opcionais: Roteiro, Gravação, Edição, Thumbnail e Envio para vídeos longos; Produção, Preparação e Envio para Shorts. "Pronto para publicar" vale mesmo sem marcar todos.
-- Cartões com a próxima ação e uma barra de progresso ("Próximo: gravar · 1/5"), quantos Shorts o longo tem e, nos Shorts, de qual vídeo saíram. Cada família tem uma cor discreta.
-- Postagens: "Agrupar por vídeo" junta os Shorts com o longo de origem (opcional).
-- Calendário: S e L antes do título, a cor da família e "Destacar família" para apagar o resto.
-- Excluir um vídeo longo com Shorts pergunta se é só ele (os Shorts ficam, soltos) ou com os Shorts. Dá para desfazer.
+- Estoque de Shorts em Hoje: quantos estão agendados, prontos sem data e em produção (cada um conta uma vez), quantas semanas isso cobre pela sua meta e um aviso quando há dias de postar vazios ou o estoque está acabando.
+- Preencher dias vazios: os próximos dias de postar sem Short, cada um com as melhores opções (prontos primeiro). Um toque marca, e dá para desfazer.
+- Distribuir Shorts: na ficha do vídeo longo, sugere datas para os Shorts sem data (próximos dias livres, em 1 ou em 2 semanas, com espaço mínimo), sem repetir dia e sem cair no dia de um longo. Mostra a prévia, você ajusta e aplica. Só organiza aqui: nada muda no YouTube.
+- Ritmo da semana: barra por formato, quanto da meta já foi (Shorts a mais não cobrem o longo) e as últimas 6 semanas. Bater a meta solta um confete rosa, uma vez por semana.
+- Resumo da semana passada em Hoje: publicados, meta, melhor conteúdo, inscritos, estoque, próximos e o que fazer nesta semana.
+- Oportunidade e "Para reaproveitar" (em Números): vídeos longos sem Shorts, com poucos Shorts ou que voltaram a crescer (o app guarda as visualizações de cada vídeo a cada atualização para comparar semanas).
+- Calendário: num dia vazio, "Dá para colocar aqui" sugere o que está pronto.

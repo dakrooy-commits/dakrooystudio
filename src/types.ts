@@ -70,6 +70,8 @@ export interface DayStat { day: string; views: number; subs: number; minutes: nu
 export interface YtPending { video: YtVideo; stats?: YtStats; candidates: string[] }
 export interface YoutubeState {
   pending?: YtPending[]
+  /** Visualizações de cada vídeo por dia (uma anotação por atualização, até 40 dias), para ver quem voltou a crescer. */
+  hist?: Record<string, [string, number][]>
   channel?: Channel
   daily: DayStat[]
   syncedAt?: string
@@ -95,6 +97,8 @@ export interface UiPrefs {
   agenda: { view: 'semana' | 'mes' }
   draft: { text: string; format: Format }
   read: { size: number }
+  /** Semana (segunda) em que a meta já foi comemorada neste aparelho. */
+  meta: { celebrated: string }
 }
 export interface Data {
   version: 2

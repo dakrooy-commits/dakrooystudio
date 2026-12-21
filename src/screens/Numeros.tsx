@@ -6,6 +6,7 @@ import { FORMAT } from '../lib/labels'
 import { useYt, ytAvailable } from '../lib/youtube'
 import { openPost, useNav } from '../nav'
 import { sync } from '../sync'
+import { ReuseSection } from '../ui/constancia'
 import { openYoutube } from './Outros'
 import { useData } from '../store'
 import { PINK, useColors, useWide } from '../theme'
@@ -68,6 +69,7 @@ export function Numeros() {
       <Row wrap style={{ gap: 8 }}>
         {tiles.map(([l, n]) => <View key={l} style={{ flexGrow: 1, flexBasis: wide ? 200 : 150, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: c.line }}><Txt v="h1">{n}</Txt><Txt v="meta" sub>{l}</Txt></View>)}
       </Row>
+      <ReuseSection />
       {days.length > 1 && <Section title="Visualizações por dia"><Chart days={days} /><Txt v="meta" sub>O YouTube costuma fechar os números de um dia só depois de 2 ou 3 dias.</Txt></Section>}
       <Section title="Seus vídeos" right={<Row style={{ gap: 6 }}>{[['', 'Todos'], ['short', 'Shorts'], ['longo', 'Longos']].map(([k, l]) => <Chip key={k} label={l} on={fmt === k} onPress={() => setFmt(k as any)} />)}</Row>}>
         {med != null && fmt && <Txt v="meta" sub>Mediana dos {fmt === 'short' ? 'Shorts' : 'longos'}: {compact(med)} visualizações</Txt>}

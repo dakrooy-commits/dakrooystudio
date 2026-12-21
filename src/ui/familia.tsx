@@ -12,6 +12,7 @@ import { Btn, Field, IconBtn, Row, Switch, Txt } from './base'
 import { DateButton } from './dates'
 import { Icon } from './Icon'
 import { ask, toast } from './overlay'
+import { DistribuirSheet } from './constancia'
 
 export const Dot = ({ color, size = 8 }: { color: string; size?: number }) => <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color }} />
 
@@ -96,6 +97,7 @@ function ChildRow({ k }: { k: Post }) {
 export function ShortsSection({ p }: { p: Post }) {
   const d = useData()
   const [title, setTitle] = useState('')
+  const [dist, setDist] = useState(false)
   if (!canBeParent(p)) return null
   const kids = childrenOf(d, p.id).sort((a, b) => (a.date ?? '9').localeCompare(b.date ?? '9'))
   if (p.format !== 'longo' && !kids.length) return null
@@ -117,7 +119,11 @@ export function ShortsSection({ p }: { p: Post }) {
         <Field label="Novo Short deste vídeo" hideLabel placeholder="Título do Short e Enter" value={title} onChangeText={setTitle} onSubmitEditing={add} style={{ flex: 1 }} />
         <Btn label="Criar Short" disabled={!title.trim()} onPress={add} />
       </Row>
-      <Btn small kind="ghost" icon="link" label="Ligar Short que já existe" onPress={link} style={{ alignSelf: 'flex-start' }} />
+      <Row wrap style={{ gap: 8 }}>
+        <Btn small kind="ghost" icon="link" label="Ligar Short que já existe" onPress={link} />
+        {kids.some((k) => !k.date && k.stage !== 'publicado' && !k.yt) && <Btn small icon="calendar" label="Distribuir Shorts" onPress={() => setDist(true)} />}
+      </Row>
+      {dist && <DistribuirSheet parent={p} onClose={() => setDist(false)} />}
     </View>
   )
 }

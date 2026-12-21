@@ -13,6 +13,7 @@ import { PostCard } from '../ui/post'
 import { WeekStrip } from './Hoje'
 import { familyColor, familyId } from '../lib/familia'
 import { Dot } from '../ui/familia'
+import { DaySuggestions } from '../ui/constancia'
 
 let remembered: string | undefined
 export function Calendario() {
@@ -79,7 +80,7 @@ export function Calendario() {
             <Row wrap style={{ gap: 6 }}>{[...new Set(items.map((p) => familyId(d, p)).filter((x): x is string => !!x))].map((f) => (
               <Chip key={f} icon="layers" label={fam === f ? 'Mostrar tudo' : `Destacar família: ${d.posts.find((x) => x.id === f)?.title ?? ''}`} on={fam === f} onPress={() => setFam(fam === f ? undefined : f)} />
             ))}</Row>
-            {items.map((p) => <PostCard key={p.id} p={p} row />)}</View> : <Txt sub>{d.settings.days.includes(new Date(day + 'T00:00Z').getUTCDay()) ? 'Dia de postar, ainda sem nada marcado.' : 'Nada marcado.'}</Txt>}
+            {items.map((p) => <PostCard key={p.id} p={p} row />)}</View> : <View style={{ gap: 12 }}><Txt sub>{d.settings.days.includes(new Date(day + 'T00:00Z').getUTCDay()) ? 'Dia de postar, ainda sem nada marcado.' : 'Nada marcado.'}</Txt>{day >= t && <DaySuggestions day={day} />}</View>}
         </Section>
       </View>
       {plan && (

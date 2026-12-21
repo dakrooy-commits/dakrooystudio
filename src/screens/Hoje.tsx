@@ -5,6 +5,7 @@ import { FORMAT } from '../lib/labels'
 import { plural } from '../lib/text'
 import { useYt } from '../lib/youtube'
 import { PendingCard } from '../ui/duplicadas'
+import { EstoqueCard, OportunidadeCard, RecapCard, RitmoCard } from '../ui/constancia'
 import { openPost, root, useNav } from '../nav'
 import { focus, isLate, onDay, posts, weekPublished } from '../select'
 import { setStage, today, useData } from '../store'
@@ -83,12 +84,10 @@ export function Hoje() {
   const wide = useWide()
   const z = d.settings.timezone
   const yt = useYt((s) => s.connected)
-  const [goal, setGoal] = useState<Format | null>(null)
   const open = posts(d).filter((p) => p.stage !== 'publicado')
   const late = open.filter(isLate)
   const next = open.filter((p) => p.date && !isLate(p)).sort((a, b) => a.date!.localeCompare(b.date!)).slice(0, 6)
   const loose = open.filter((p) => !p.date)
-  const goals = ([['short', d.settings.goalShort, 'Shorts publicados'], ['longo', d.settings.goalLongo, 'longos publicados']] as [Format, number, string][]).filter(([f, n]) => n > 0 && (d.settings.formats === 'ambos' || d.settings.formats === f))
   const days = d.youtube.daily
   const lists = (
     <>
@@ -102,19 +101,18 @@ export function Hoje() {
   const week = (
     <Section title="Sua semana">
       <WeekStrip onPick={() => root('calendario')} />
-      <Row wrap style={{ gap: 8, marginTop: 8 }}>
-        {goals.map(([f, n, label]) => (
-          <Pressable key={f} role="button" onPress={() => setGoal(f)} style={({ hovered }: any) => ({ flexGrow: 1, flexBasis: 150, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: hovered ? c.soft : 'transparent' })}>
-            <Txt v="h1">{weekPublished(d, f).length} de {n}</Txt><Txt v="meta" sub>{label}</Txt>
+      <View style={{ gap: 8, marginTop: 8 }}>
+        <RitmoCard />
+        <EstoqueCard />
+        <OportunidadeCard />
+        {yt && days.length > 0 && (
+          <Pressable role="link" onPress={() => root('numeros')} style={({ hovered }: any) => ({ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: hovered ? c.soft : 'transparent' })}>
+            <Txt v="meta" sub>Últimos 28 dias no YouTube</Txt>
+            <Txt bold>{compact(days.reduce((s, x) => s + x.views, 0))} visualizações, {days.reduce((s, x) => s + x.subs, 0) >= 0 ? '+' : ''}{nf0(days.reduce((s, x) => s + x.subs, 0))} inscritos</Txt>
           </Pressable>
-        ))}
-      </Row>
-      {yt && days.length > 0 && (
-        <Pressable role="link" onPress={() => root('numeros')} style={({ hovered }: any) => ({ marginTop: 8, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: hovered ? c.soft : 'transparent' })}>
-          <Txt v="meta" sub>Últimos 28 dias no YouTube</Txt>
-          <Txt bold>{compact(days.reduce((s, x) => s + x.views, 0))} visualizações, {days.reduce((s, x) => s + x.subs, 0) >= 0 ? '+' : ''}{nf0(days.reduce((s, x) => s + x.subs, 0))} inscritos</Txt>
-        </Pressable>
-      )}
+        )}
+        <RecapCard />
+      </View>
     </Section>
   )
   return (
@@ -127,12 +125,6 @@ export function Hoje() {
       <PendingCard />
       <Poster />
       {wide ? <Row style={{ alignItems: 'flex-start', gap: 48 }}><View style={{ flex: 1.2, gap: 20 }}>{lists}</View><View style={{ flex: 1 }}>{week}</View></Row> : <>{week}{lists}</>}
-      {goal && (
-        <Sheet title={`${goal === 'short' ? 'Shorts' : 'Longos'} publicados nesta semana`} onClose={() => setGoal(null)}>
-          {weekPublished(d, goal).map((p) => <Link key={p.id} label={`${p.title}, ${when(p.date!, z)}`} onPress={() => { setGoal(null); openPost(p.id) }} />)}
-          {!weekPublished(d, goal).length && <Txt sub>Contam as postagens marcadas como publicadas entre segunda e domingo{yt ? '. O YouTube marca sozinho.' : '.'}</Txt>}
-        </Sheet>
-      )}
     </Page>
   )
 }
