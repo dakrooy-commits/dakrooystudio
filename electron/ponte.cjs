@@ -129,7 +129,8 @@ function validarAtualizar(d) {
   return out.titulos.length || out.descricao || out.capitulos ? out : null
 }
 
-/** Pede para o AutoEdit abrir o post e abre o programa se ele estiver fechado. */
+/** Pede para o AutoEdit abrir o post e abre o programa se ele estiver fechado.
+ *  cwd na pasta do AutoEdit: herdando a do Estúdio, o Windows não deixa renomear/apagar a pasta do Estúdio. */
 function abrirNoAutoEdit(dir, post, ae, { spawnFn = spawn, plataforma = process.platform } = {}) {
   if (!post || typeof post.id !== 'string') return { ok: false, erro: 'Postagem inválida.' }
   if (!ae.instalado) return { ok: false, erro: 'Abra o AutoEdit uma vez neste PC para ligar os dois.' }
@@ -138,7 +139,7 @@ function abrirNoAutoEdit(dir, post, ae, { spawnFn = spawn, plataforma = process.
   const exe = ae.exe
   const valido = !!exe && path.isAbsolute(exe) && (plataforma !== 'win32' || /\.exe$/i.test(exe)) && fs.existsSync(exe)
   if (!valido) return { ok: true, abriu: false, erro: 'Não achei o AutoEdit. Abra ele: o pedido fica esperando.' }
-  try { spawnFn(exe, ae.args || [], { detached: true, stdio: 'ignore' }).unref() } catch (e) { return { ok: true, abriu: false, erro: 'Não consegui abrir o AutoEdit: ' + e.message } }
+  try { spawnFn(exe, ae.args || [], { detached: true, stdio: 'ignore', cwd: path.dirname(exe) }).unref() } catch (e) { return { ok: true, abriu: false, erro: 'Não consegui abrir o AutoEdit: ' + e.message } }
   return { ok: true, abriu: true }
 }
 
