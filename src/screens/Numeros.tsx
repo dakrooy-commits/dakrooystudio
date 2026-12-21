@@ -6,6 +6,7 @@ import { FORMAT } from '../lib/labels'
 import { useYt, ytAvailable } from '../lib/youtube'
 import { openPost, useNav } from '../nav'
 import { sync } from '../sync'
+import { openYoutube } from './Outros'
 import { useData } from '../store'
 import { PINK, useColors, useWide } from '../theme'
 import type { Post } from '../types'
@@ -39,7 +40,7 @@ export function Numeros() {
   if (!ytAvailable) return <Page k="numeros"><Txt v="h1" role="heading">Números</Txt><Empty title="Os números do YouTube ficam no programa do PC" body="Conecte o seu canal no Estúdio do canal para Windows, em Ajustes." /></Page>
   if (!connected) return (
     <Page k="numeros"><Txt v="h1" role="heading">Números</Txt>
-      <Empty title="Conecte o seu canal" body="O app passa a marcar sozinho o que foi publicado e mostra visualizações, retenção e inscritos de cada vídeo." cta="Conectar o YouTube" onPress={() => useNav.setState({ youtube: true })} />
+      <Empty title="Conecte o seu canal" body="O app passa a marcar sozinho o que foi publicado e mostra visualizações, retenção e inscritos de cada vídeo." cta="Conectar o YouTube" onPress={() => openYoutube()} />
       {y.error && <Txt sub style={{ textAlign: 'center' }}>{y.error}</Txt>}
     </Page>
   )

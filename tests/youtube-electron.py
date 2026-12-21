@@ -45,7 +45,7 @@ with sync_playwright() as p:
         g.evaluate('setTimeout(()=>window.close(),300)'); q.wait(20)
         q = start(); b = conn(); g = b.contexts[0].pages[0]; g.set_default_timeout(8000); g.wait_for_timeout(2000)
         g.set_viewport_size({'width': 1440, 'height': 900})
-        link('Números', exact=True).click(); btn('Atualizar').click(); expect(btn('Conectar o YouTube')).to_be_visible(); expect(g.get_by_text(re.compile('expirou')).first).to_be_visible(); shot('y8-expirou'); ok('acesso revogado pede para conectar de novo')
+        g.wait_for_timeout(1500); link('Ajustes', exact=True).click(); expect(btn('Conectar o YouTube').first).to_be_visible(); expect(g.get_by_text(re.compile('expirou')).first).to_be_visible(); shot('y8-expirou'); ok('acesso revogado pede para conectar de novo')
         assert 'tok' not in g.evaluate('document.documentElement.outerHTML'), 'token vazou para a tela'
         print('erros', errs); assert not errs
         g.evaluate('setTimeout(()=>window.close(),300)'); q.wait(20)

@@ -69,7 +69,13 @@ export function capture(text: string, format: Format) {
   try { host = url ? new URL(url).hostname.replace(/^www\./, '') : '' } catch {}
   return addPost({ title: t || `Ideia de ${host || 'link'}`, links: url ? [url] : [], format })
 }
-export const setPost = (id: string, p: Partial<Post>) => mut((d) => { const x = d.posts.find((k) => k.id === id); if (x) Object.assign(x, p, { updatedAt: now() }) })
+export const setPost = (id: string, p: Partial<Post>) => mut((d) => {
+  const x = d.posts.find((k) => k.id === id)
+  if (!x) return
+  const t = now()
+  Object.assign(x, p, { updatedAt: t })
+  if ('yt' in p || 'stats' in p) x.ytAt = t
+})
 export function setStage(id: string, stage: Stage) {
   mut((d) => {
     const x = d.posts.find((k) => k.id === id)
@@ -82,10 +88,10 @@ export function setStage(id: string, stage: Stage) {
 }
 export function removePost(id: string) {
   const x = get().posts.find((k) => k.id === id)
-  mut((d) => { d.posts = d.posts.filter((k) => k.id !== id) })
-  return () => { if (x) mut((d) => { d.posts.push(x) }) }
+  mut((d) => { d.posts = d.posts.filter((k) => k.id !== id); d.deleted[id] = now() })
+  return () => { if (x) mut((d) => { d.posts.push({ ...x, updatedAt: now() }); delete d.deleted[id] }) }
 }
-export const setSettings = (p: Partial<Settings>) => mut((d) => { Object.assign(d.settings, p) })
+export const setSettings = (p: Partial<Settings>) => mut((d) => { Object.assign(d.settings, p); d.settingsAt = now() })
 export const setUi = <K extends keyof Data['ui']>(k: K, p: Partial<Data['ui'][K]>) => mut((d) => { Object.assign(d.ui[k], p) })
 
 /* ---------- backup ---------- */
@@ -117,6 +123,7 @@ export async function restoreBackup(b: Backup, prefer: 'backup' | 'atual') {
       if (n < 0) d.posts.push(x)
       else if (prefer === 'backup') d.posts[n] = x
     }
-    if (fresh || prefer === 'backup') d.settings = { ...b.data.settings, onboarded: true }
+    if (fresh || prefer === 'backup') { d.settings = { ...b.data.settings, onboarded: true }; d.settingsAt = now() }
+    for (const x of d.posts) if (b.data.posts.some((y) => y.id === x.id)) { x.updatedAt = now(); delete d.deleted[x.id] }
   })
 }

@@ -1,12 +1,14 @@
 import { desktop } from './lib/kv'
-import { merge, pull, refreshStatus, useYt, YtError } from './lib/youtube'
+import { useGoogle, webDisconnect, webLogin } from './lib/google'
+import { merge, pull, refreshStatus, useYt, ytReady, YtError } from './lib/youtube'
 import { plural } from './lib/text'
 import { get, mut, newPost, tz } from './store'
 import { toast } from './ui/overlay'
 
 /** Atualiza do YouTube. `quiet` não avisa quando nada mudou (sincronização automática). */
 export async function sync(quiet = false) {
-  if (!desktop?.yt || useYt.getState().busy || !useYt.getState().connected) return
+  if (useYt.getState().busy || !useYt.getState().connected) return
+  if (!ytReady()) { if (!quiet) toast('Entre de novo no Google para atualizar.', 'Entrar', () => webLogin(false)); return }
   useYt.setState({ busy: 'atualizando' })
   try {
     const p = await pull(tz())
@@ -20,6 +22,20 @@ export async function sync(quiet = false) {
     mut((d) => { d.youtube.error = m })
     if (e instanceof YtError && e.reconnect) await refreshStatus()
     if (!quiet) toast(m)
+  } finally {
+    useYt.setState({ busy: '' })
+  }
+}
+/** No PC, conecta de novo com as chaves já guardadas, para dar a permissão de sincronizar. */
+export async function reconnect() {
+  useYt.setState({ busy: 'conectando' })
+  try {
+    const r = await desktop!.yt.reconnect()
+    await refreshStatus()
+    if (!r.ok) return r.error
+    useYt.setState({ busy: '' })
+    await sync(true)
+    return undefined
   } finally {
     useYt.setState({ busy: '' })
   }
@@ -39,7 +55,8 @@ export async function connect(id: string, secret: string) {
   }
 }
 export async function disconnect() {
-  await desktop!.yt.disconnect()
+  if (useGoogle.getState().kind === 'web') webDisconnect()
+  else await desktop!.yt.disconnect()
   await refreshStatus()
   mut((d) => { d.youtube = { daily: [] } })
 }

@@ -1,20 +1,27 @@
 import { create } from 'zustand'
 import type { Channel, Data, DayStat, Post, YtStats, YtVideo } from '../types'
 import { addDays, dayOf } from './date'
-import { desktop } from './kv'
+import { canYt, gfetch, refreshGoogle, useGoogle, YT_SCOPES } from './google'
 import { plain } from './text'
 
 const DATA = 'https://www.googleapis.com/youtube/v3/'
 const ANALYTICS = 'https://youtubeanalytics.googleapis.com/v2/'
-export const ytAvailable = !!desktop?.yt
+/** No PC e na versão web. No Expo Go, não. */
+export const ytAvailable = typeof document !== 'undefined'
 
 interface YtUi { connected: boolean; clientId: string; busy: '' | 'conectando' | 'atualizando' }
 export const useYt = create<YtUi>(() => ({ connected: false, clientId: '', busy: '' }))
-export async function refreshStatus() {
-  if (!desktop?.yt) return
-  const s = await desktop.yt.status()
-  useYt.setState({ connected: s.connected, clientId: s.clientId })
+/** YouTube "conectado" = a conta do Google autorizou as permissões do YouTube neste aparelho. */
+function fromGoogle() {
+  const g = useGoogle.getState()
+  useYt.setState({ connected: g.connected && YT_SCOPES.every((x) => g.scopes.includes(x)), clientId: g.clientId })
 }
+useGoogle.subscribe(fromGoogle)
+export async function refreshStatus() {
+  await refreshGoogle()
+  fromGoogle()
+}
+export const ytReady = canYt
 
 export class YtError extends Error {
   constructor(message: string, public reconnect = false) { super(message) }
@@ -33,7 +40,7 @@ function explain(status: number, body: any, api: 'dados' | 'analytics'): YtError
   return new YtError(`O YouTube respondeu com erro ${status}. Tente de novo em alguns minutos.`)
 }
 async function call(base: string, path: string, q: Record<string, string | number>, api: 'dados' | 'analytics') {
-  const r = await desktop!.yt.get(base + path + '?' + new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])))
+  const r = await gfetch('GET', base + path + '?' + new URLSearchParams(Object.entries(q).map(([k, v]) => [k, String(v)])))
   if (r.status !== 200) throw explain(r.status, r.body, api)
   return r.body
 }
@@ -106,6 +113,7 @@ export function merge(d: Data, p: Pulled, mk: (x: Partial<Post>) => Post) {
   const byId = new Map(d.posts.filter((x) => x.yt).map((x) => [x.yt!.id, x]))
   const loose = d.posts.filter((x) => !x.yt && x.stage !== 'publicado')
   let created = 0, published = 0
+  const t = new Date().toISOString()
   for (const v of p.videos) {
     let post = byId.get(v.id)
     let fresh = false
@@ -116,12 +124,18 @@ export function merge(d: Data, p: Pulled, mk: (x: Partial<Post>) => Post) {
     }
     if (!post) {
       if (!isOut(v) && !isScheduled(v)) continue
-      post = mk({ title: v.title, format: v.seconds <= 180 ? 'short' : 'longo', stage: 'fazendo', createdAt: v.publishedAt ?? v.publishAt })
-      d.posts.push(post)
-      post = d.posts[d.posts.length - 1]
-      created++
-      fresh = true
+      // ID fixo por vídeo: PC e celular criam a mesma postagem, sem duplicar na sincronização.
+      const id = 'yt-' + v.id
+      const old = d.posts.find((x) => x.id === id)
+      if (old) post = old
+      else {
+        d.posts.push(mk({ id, title: v.title, format: v.seconds <= 180 ? 'short' : 'longo', stage: 'fazendo', createdAt: v.publishedAt ?? v.publishAt }))
+        post = d.posts[d.posts.length - 1]
+        created++
+        fresh = true
+      }
     }
+    const mine = own(post), theirs = JSON.stringify([post.yt, post.stats])
     post.yt = v
     if (!post.format) post.format = v.seconds <= 180 ? 'short' : 'longo'
     if (p.stats[v.id]) post.stats = p.stats[v.id]
@@ -133,7 +147,11 @@ export function merge(d: Data, p: Pulled, mk: (x: Partial<Post>) => Post) {
       post.stage = 'agendado'
       post.date = v.publishAt
     }
+    if (own(post) !== mine) post.updatedAt = t
+    if (JSON.stringify([post.yt, post.stats]) !== theirs) post.ytAt = t
   }
-  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: new Date().toISOString(), warning: p.warning }
+  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning }
   return { created, published }
 }
+/** O que o criador edita, sem os números do YouTube. */
+const own = (x: Post) => JSON.stringify({ ...x, yt: 0, stats: 0, ytAt: 0, updatedAt: 0 })

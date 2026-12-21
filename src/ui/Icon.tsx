@@ -45,6 +45,8 @@ import CircleAlert from 'lucide-react-native/icons/circle-alert'
 import Send from 'lucide-react-native/icons/send'
 import Layers from 'lucide-react-native/icons/layers'
 import Flag from 'lucide-react-native/icons/flag'
+import Cloud from 'lucide-react-native/icons/cloud'
+import CloudOff from 'lucide-react-native/icons/cloud-off'
 
 const ICONS = {
   'house': House,
@@ -93,6 +95,8 @@ const ICONS = {
   'send': Send,
   'layers': Layers,
   'flag': Flag,
+  'cloud': Cloud,
+  'cloud-off': CloudOff,
 }
 export type IconName = keyof typeof ICONS
 export function Icon({ name, size = 20, color, fill }: { name: IconName; size?: number; color: string; fill?: boolean }) {

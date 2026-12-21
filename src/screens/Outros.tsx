@@ -17,6 +17,8 @@ import { Icon, type IconName } from '../ui/Icon'
 import { Mascot } from '../ui/Mascot'
 import { confirm, Sheet, toast } from '../ui/overlay'
 import { openUrl } from '../ui/post'
+import { CloudTag, SyncSection, WelcomeSync } from '../ui/nuvem'
+import { useGoogle, webLogin } from '../lib/google'
 
 /* ---------- captura e busca ---------- */
 export function Captura() {
@@ -67,11 +69,14 @@ export function Mais() {
     <Page k="mais">
       <Row style={{ gap: 12 }}><IconBtn icon="chevron-left" label="Voltar" onPress={() => root('hoje')} /><Avatar id={d.settings.avatarId} name={d.settings.channel} size={44} /><Txt v="h2">{d.settings.channel || 'Seu canal'}</Txt></Row>
       <View>{EXTRA.map(([k, l, i]) => <Pressable key={k} role="link" onPress={() => root(k)} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 16, borderBottomWidth: 1, borderColor: c.line }}><Icon name={i} color={c.ink} size={22} /><Txt style={{ flex: 1 }}>{l}</Txt><Icon name="chevron-right" color={c.sub} /></Pressable>)}</View>
+      <View style={{ marginHorizontal: -12 }}><CloudTag /></View>
     </Page>
   )
 }
 
 /* ---------- YouTube ---------- */
+/** No PC abre o passo a passo; na versão web, o login do Google já cobre o YouTube. */
+export const openYoutube = () => (useGoogle.getState().kind === 'web' ? webLogin(false) : useNav.setState({ youtube: true }))
 const STEPS: [string, string][] = [
   ['Crie um projeto', 'Abra o Google Cloud com a conta do canal e crie um projeto. O nome pode ser qualquer um.'],
   ['Ative as duas APIs', 'Em APIs e serviços, Biblioteca, procure e ative a YouTube Data API v3 e a YouTube Analytics API.'],
@@ -196,16 +201,18 @@ export function Ajustes() {
   return (
     <Page k="ajustes" max={720}>
       <Txt v="h1" role="heading">Ajustes</Txt>
+      <SyncSection />
+      <Line />
       <Section title="YouTube">
-        {!ytAvailable ? <Txt sub>A conexão com o YouTube fica no programa do PC.</Txt> : connected ? (
+        {!ytAvailable ? <Txt sub>A conexão com o YouTube fica no programa do PC e no app instalado pelo Safari.</Txt> : connected ? (
           <>
             <Tag icon="check" label={d.youtube.channel ? `Conectado a ${d.youtube.channel.title}` : 'Conectado'} />
-            <Row wrap style={{ gap: 8 }}><Btn icon="rotate-ccw" label={busy ? 'Atualizando' : 'Atualizar agora'} disabled={!!busy} onPress={() => sync(false)} /><Btn label="Gerenciar conexão" onPress={() => useNav.setState({ youtube: true })} /></Row>
+            <Row wrap style={{ gap: 8 }}><Btn icon="rotate-ccw" label={busy ? 'Atualizando' : 'Atualizar agora'} disabled={!!busy} onPress={() => sync(false)} />{useGoogle.getState().kind === 'desktop' && <Btn label="Gerenciar conexão" onPress={() => openYoutube()} />}</Row>
           </>
         ) : (
           <>
             <Txt sub>Marca sozinho o que foi publicado ou agendado e traz os números de cada vídeo.</Txt>
-            <Btn kind="pink" label="Conectar o YouTube" onPress={() => useNav.setState({ youtube: true })} style={{ alignSelf: 'flex-start' }} />
+            <Btn kind="pink" label="Conectar o YouTube" onPress={() => openYoutube()} style={{ alignSelf: 'flex-start' }} />
             {d.youtube.error && <Txt v="meta" sub>{d.youtube.error}</Txt>}
           </>
         )}
@@ -222,7 +229,7 @@ export function Ajustes() {
       <Line />
       {canUpdate && <><VersionSection /><Line /></>}
       <Section title="Dados">
-        <Txt sub>Tudo fica neste aparelho, sem nuvem. Use o backup para levar os dados do PC para o celular, ou o contrário.</Txt>
+        <Txt sub>Os dados ficam neste aparelho. Com a sincronização ligada, uma cópia vai para uma pasta escondida do seu Google Drive. O backup é um arquivo com tudo, para guardar onde quiser.</Txt>
         <Row wrap style={{ gap: 8 }}><Btn icon="download" label="Exportar backup" onPress={save} /><Btn icon="upload" label="Restaurar backup" onPress={open} /></Row>
       </Section>
       {bk && (
@@ -243,6 +250,7 @@ export function BoasVindas() {
   return (
     <Page k="inicio" max={560} style={{ alignSelf: 'center', paddingTop: 48 }}>
       <View style={{ alignItems: 'center' }}><Mascot mood="ideia" size={170} /></View>
+      <WelcomeSync />
       <Field label="Como se chama seu canal?" value={s.channel} onChangeText={(channel) => setSettings({ channel })} autoFocus={web} inputStyle={{ fontSize: 20 }} />
       <Formats s={s} /><Goals s={s} /><Theme s={s} />
       <Txt v="meta" sub>Dá para mudar tudo depois em Ajustes.</Txt>

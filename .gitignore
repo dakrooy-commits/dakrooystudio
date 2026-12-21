@@ -10,3 +10,4 @@ ios/
 estudio-do-canal-*.json
 dados/
 .env*
+dist-web/

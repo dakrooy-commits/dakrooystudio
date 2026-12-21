@@ -13,9 +13,11 @@ const MOCK = process.env.ESTUDIO_GOOGLE_MOCK
 const AUTH = MOCK ? MOCK + '/auth' : 'https://accounts.google.com/o/oauth2/v2/auth'
 const TOKEN = MOCK ? MOCK + '/token' : 'https://oauth2.googleapis.com/token'
 const REVOKE = MOCK ? MOCK + '/revoke' : 'https://oauth2.googleapis.com/revoke'
-const APIS = ['https://www.googleapis.com/youtube/v3/', 'https://youtubeanalytics.googleapis.com/v2/']
+const APIS = ['https://www.googleapis.com/youtube/v3/', 'https://youtubeanalytics.googleapis.com/v2/', 'https://www.googleapis.com/drive/v3/files', 'https://www.googleapis.com/upload/drive/v3/files']
 const real = (url) => (MOCK ? url.replace('https://www.googleapis.com', MOCK).replace('https://youtubeanalytics.googleapis.com', MOCK) : url)
-const SCOPES = ['https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/yt-analytics.readonly']
+const YT = ['https://www.googleapis.com/auth/youtube.readonly', 'https://www.googleapis.com/auth/yt-analytics.readonly']
+// drive.appdata: uma pasta escondida do Drive que só este app enxerga, usada para sincronizar com o iPhone.
+const SCOPES = [...YT, 'https://www.googleapis.com/auth/drive.appdata']
 
 const file = () => path.join(app.getPath('userData'), 'dados', 'youtube.bin')
 function save(v) {
@@ -77,7 +79,7 @@ async function connect(clientId, clientSecret) {
     const t = await tokenRequest({ code: c, client_id: clientId, client_secret: clientSecret, code_verifier: verifier, grant_type: 'authorization_code', redirect_uri: redirect })
     if (!t.refresh_token) return { ok: false, error: 'O Google não devolveu a autorização permanente. Tente conectar de novo.' }
     const granted = String(t.scope || '').split(' ')
-    save({ clientId, clientSecret, refresh: t.refresh_token })
+    save({ clientId, clientSecret, refresh: t.refresh_token, scopes: granted.filter((x) => SCOPES.includes(x)) })
     access = { token: t.access_token, until: Date.now() + (t.expires_in - 60) * 1000 }
     return { ok: true, missing: SCOPES.filter((s) => !granted.includes(s)).length > 0 }
   } catch (e) {
@@ -97,27 +99,33 @@ async function token(force) {
     access = { token: t.access_token, until: Date.now() + (t.expires_in - 60) * 1000 }
     return access.token
   } catch (e) {
-    if (e.code === 'invalid_grant') { save({ clientId: s.clientId, clientSecret: s.clientSecret }); access = { token: '', until: 0 } }
+    if (e.code === 'invalid_grant') { save({ clientId: s.clientId, clientSecret: s.clientSecret, scopes: s.scopes }); access = { token: '', until: 0 } }
     throw e
   }
 }
-/** Faz um GET autenticado. Só aceita os endereços das duas APIs do YouTube. */
-async function get(url) {
+const METHODS = ['GET', 'POST', 'PATCH', 'DELETE']
+/** Faz uma chamada autenticada. Só aceita os endereços do YouTube e da pasta do app no Drive. */
+async function request(method, url, type, body) {
   url = String(url)
-  if (!APIS.some((a) => url.startsWith(a))) return { status: 400, body: { error: { message: 'endereço não permitido' } } }
+  method = String(method || 'GET').toUpperCase()
+  if (!APIS.some((a) => url.startsWith(a)) || !METHODS.includes(method)) return { status: 400, body: { error: { message: 'endereço não permitido' } } }
+  if (body != null && (typeof body !== 'string' || body.length > 30e6)) return { status: 400, body: { error: { message: 'conteúdo inválido' } } }
   let t
   try { t = await token(false) } catch (e) { return { status: 401, body: { error: { message: e.code === 'invalid_grant' ? 'reconectar' : e.message } } } }
   if (!t) return { status: 401, body: { error: { message: 'desconectado' } } }
   for (let i = 0; i < 2; i++) {
     let r
-    try { r = await fetch(real(url), { headers: { authorization: 'Bearer ' + t } }) } catch { return { status: 0, body: { error: { message: 'sem conexão' } } } }
+    try { r = await fetch(real(url), { method, headers: { authorization: 'Bearer ' + t, ...(type ? { 'content-type': String(type) } : {}) }, body: body ?? undefined }) } catch { return { status: 0, body: { error: { message: 'sem conexão' } } } }
     if (r.status === 401 && i === 0) { try { t = await token(true) } catch { return { status: 401, body: { error: { message: 'reconectar' } } } } continue }
-    return { status: r.status, body: await r.json().catch(() => ({})) }
+    const text = await r.text()
+    try { return { status: r.status, body: JSON.parse(text) } } catch { return { status: r.status, body: text } }
   }
 }
+const get = (url) => request('GET', url)
 function status() {
   const s = read()
-  return { clientId: s.clientId || '', connected: !!s.refresh }
+  // Conexões antigas não guardavam as permissões: eram só as duas do YouTube.
+  return { clientId: s.clientId || '', connected: !!s.refresh, scopes: s.scopes || YT }
 }
 async function disconnect() {
   const s = read()
@@ -125,4 +133,10 @@ async function disconnect() {
   access = { token: '', until: 0 }
   save({ clientId: s.clientId, clientSecret: s.clientSecret })
 }
-module.exports = { connect, get, status, disconnect, cancel: () => pending?.cancel() }
+/** Conecta de novo com o ID e a chave já guardados (para dar a permissão nova). */
+function reconnect() {
+  const s = read()
+  if (!s.clientId || !s.clientSecret) return Promise.resolve({ ok: false, error: 'sem-chave' })
+  return connect(s.clientId, s.clientSecret)
+}
+module.exports = { connect, reconnect, get, request, status, disconnect, cancel: () => pending?.cancel() }

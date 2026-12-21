@@ -1,6 +1,6 @@
 # Estúdio do canal
 
-Organizador de ideias, postagens e lançamentos para um canal do YouTube. Um só código em Expo e React Native: roda no celular pelo Expo Go e no Windows como programa (Electron).
+Organizador de ideias, postagens e lançamentos para um canal do YouTube. Um só código em Expo e React Native: roda no Windows como programa (Electron), no iPhone como app instalado pelo Safari e no celular pelo Expo Go.
 
 ## Telas
 
@@ -8,11 +8,13 @@ Organizador de ideias, postagens e lançamentos para um canal do YouTube. Um só
 - **Ideias:** escreva uma frase ou cole um link e aperte Enter. "Fazer" leva a ideia para Postagens.
 - **Postagens:** Fazendo, Agendado e Publicado. No PC, arraste entre as colunas. Cada postagem tem a aba **Roteiro**: cole o texto inteiro e use **Ler para gravar** para ver em tela cheia, com letra grande (`+` e `-` mudam o tamanho, `Esc` fecha).
 - **Calendário:** semana e mês.
-- **Números:** visualizações, retenção e inscritos do YouTube (só no programa do PC).
+- **Números:** visualizações, retenção e inscritos do YouTube (no PC e no app do iPhone).
 
 ## Onde ficam os seus dados
 
-Tudo fica no aparelho onde você usa o app. **Não há nuvem do app**, não há conta e nada dos seus dados vai para este repositório. Cada aparelho tem os próprios dados; para passar de um para o outro, use **Ajustes → Exportar backup** e **Restaurar backup**.
+Os dados ficam no aparelho onde você usa o app. Nada dos seus dados vai para este repositório. Não existe servidor do app.
+
+Com a **sincronização** ligada (ver abaixo), uma cópia também fica no **seu** Google Drive, numa pasta escondida que só este app enxerga (`appDataFolder`). Ela não aparece na lista de arquivos do Drive e ocupa o seu espaço do Google. Sem a sincronização, cada aparelho tem os próprios dados; para passar de um para o outro, use **Ajustes → Exportar backup** e **Restaurar backup**.
 
 ### Programa do Windows
 
@@ -23,12 +25,27 @@ Arquivos na pasta `%APPDATA%\Estúdio do canal\dados\` (cole esse endereço na b
 | `dados.txt` | Ideias, postagens, ajustes e o último resumo do YouTube, em JSON |
 | `dados.bak` | A versão anterior de `dados.txt`, para o caso de o arquivo se corromper |
 | `img-*.txt` | Capas e avatar que você escolheu, como imagem embutida no texto |
-| `youtube.bin` | ID e chave secreta do cliente do Google e a autorização do YouTube, **criptografados pelo Windows** para a sua conta de usuário |
+| `youtube.bin` | ID e chave secreta do cliente do Google e a autorização (YouTube e Drive), **criptografados pelo Windows** para a sua conta de usuário |
 | `dados-versao-1.txt` | Só existe se você usou a primeira versão: cópia dos dados antigos antes da conversão |
 
 Cada gravação vai primeiro para um arquivo temporário e só então substitui o anterior, então uma queda de energia não corrompe os dados. O programa salva sozinho, cerca de meio segundo depois de cada mudança.
 
 Apagar o `.exe` não apaga os dados. Para começar do zero, feche o programa e apague a pasta `Estúdio do canal` dentro de `%APPDATA%`.
+
+### App do iPhone (pelo Safari)
+
+No armazenamento do próprio app (IndexedDB, banco `estudio`), separado do Safari. O acesso ao Google fica guardado ali também e dura cerca de 1 hora; ao abrir o app depois disso, ele renova sozinho, sem pedir nada. Apagar o app da Tela de Início apaga essa cópia; com a sincronização ligada, basta instalar de novo e entrar no Google.
+
+### Na nuvem (só com a sincronização ligada)
+
+Na pasta escondida do app no seu Google Drive:
+
+| Arquivo | O que guarda |
+|---|---|
+| `dados.json` | Postagens, ideias, roteiros, ajustes, o último resumo do YouTube e a lista do que foi apagado (por 120 dias) |
+| `img-*.txt` | Capas e avatar |
+
+Filtros e rascunhos de cada tela não vão para a nuvem. A chave secreta e a autorização do Google nunca vão.
 
 ### Celular (Expo Go)
 
@@ -40,7 +57,8 @@ No IndexedDB do navegador, banco `estudio`, tabela `kv`. Os dados ficam presos �
 
 ### O que sai do aparelho
 
-- **YouTube:** o programa do PC conversa direto com as APIs do Google, só para leitura. A chave nunca chega à tela do app nem a outro servidor.
+- **YouTube:** o app conversa direto com as APIs do Google, só para leitura. No PC, a chave nunca chega à tela do app nem a outro servidor.
+- **Sincronização:** só com ela ligada, a cópia descrita acima vai para o seu Google Drive.
 - **Aviso de atualização:** o programa do PC consulta as versões publicadas deste repositório no GitHub. Não envia nenhum dado seu.
 - **Miniaturas:** as imagens dos vídeos vêm de `i.ytimg.com`.
 
@@ -52,6 +70,24 @@ Precisa do [Node.js LTS](https://nodejs.org). Na primeira vez, rode `npm install
 
 - **Celular:** `abrir-no-celular.bat` abre o servidor; leia o código QR com o Expo Go. Se o Expo pedir login, use `entrar-no-expo.bat`.
 - **Windows:** `npm run windows` abre o programa; `npm run windows:portatil` gera o `.exe` em `release/`.
+
+## Sincronizar com o iPhone
+
+Cada postagem guarda quando foi editada. Ao sincronizar, vale a versão mais recente de cada uma; os números do YouTube são juntados à parte, para uma atualização automática não desfazer o que você escreveu. Apagar vale só se foi depois da última edição. O app sincroniza ao abrir, ao voltar para ele, uns segundos depois de cada mudança e a cada minuto.
+
+**No PC:** em **Ajustes → Sincronizar com o iPhone**, toque em **Ligar a sincronização**. O Google abre de novo: marque todas as caixas, inclusive a do Drive. Se aparecer o aviso de ativar a API, ative a **Google Drive API** no mesmo projeto do Google Cloud.
+
+**Uma vez, no Google Cloud** (mesmo projeto do YouTube), para o app do iPhone:
+
+1. Em **APIs e serviços → Biblioteca**, ative a **Google Drive API**.
+2. Em **Google Auth Platform → Clientes**, crie um cliente do tipo **Aplicativo da Web**.
+3. Em **Origens JavaScript autorizadas**, adicione `https://dakrooy-commits.github.io`.
+4. Em **URIs de redirecionamento autorizados**, adicione `https://dakrooy-commits.github.io/dakrooystudio/`.
+5. Coloque o **ID do cliente** em `web-config.json` (`googleWebClient`). O ID do cliente web não é segredo; a chave secreta não é usada e não deve ir para o repositório.
+
+**No iPhone:** abra https://dakrooy-commits.github.io/dakrooystudio/ no Safari, toque em **Compartilhar → Adicionar à Tela de Início**, abra o app pela Tela de Início e toque em **Entrar com o Google**, com a mesma conta.
+
+**Publicar a versão do iPhone:** `node scripts/pagina-web.mjs` gera `dist-web/`; o conteúdo vai para a branch `gh-pages` (em **Settings → Pages**, a origem é essa branch). O app do iPhone se atualiza sozinho na próxima vez que abrir com internet.
 
 ## Conectar o YouTube
 
@@ -70,11 +106,15 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `src/screens/`: as telas
 - `src/store.ts` e `src/model.ts`: dados, salvamento, backup e conversão da versão 1
 - `src/lib/youtube.ts`: leitura do YouTube e junção com as postagens
+- `src/lib/google.ts`: login do Google (no PC, pelo programa; na web, por redirecionamento)
+- `src/cloud.ts` e `src/cloudMerge.ts`: sincronização pelo Drive e as regras de junção
+- `scripts/pagina-web.mjs`: versão para iPhone (manifesto, ícones e funcionamento sem internet)
 - `electron/`: janela do Windows, login do Google (`youtube.cjs`) e aviso de versão (`updates.cjs`)
 - `src/theme.ts` e `src/ui/Mascot.tsx`: cores e mascote
 
 ## Testes
 
-- `npm test`: regras de datas, links e junção com o YouTube
+- `npm test`: regras de datas, links, junção com o YouTube e sincronização
 - `tests/fluxo.py`: interface no navegador
 - `tests/youtube-electron.py` e `tests/atualizacao-electron.py`: programa do Windows contra um Google e um GitHub simulados (`tests/google-mock.cjs`)
+- `tests/sincronizar.py`: programa do PC e app do iPhone sincronizando pelo Drive simulado

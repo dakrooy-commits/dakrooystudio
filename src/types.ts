@@ -43,6 +43,8 @@ export interface Post {
   stats?: YtStats
   /** O criador desligou o vínculo: a sincronização não recria. */
   ytIgnored?: string
+  /** Quando yt ou stats mudaram pela última vez (separado das edições do criador). */
+  ytAt?: string
   createdAt: string
   updatedAt: string
 }
@@ -89,4 +91,8 @@ export interface Data {
   settings: Settings
   youtube: YoutubeState
   ui: UiPrefs
+  /** Postagens apagadas (id → quando), para a sincronização não trazê-las de volta. */
+  deleted: Record<string, string>
+  /** Quando os ajustes mudaram pela última vez. */
+  settingsAt: string
 }

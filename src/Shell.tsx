@@ -10,6 +10,8 @@ import { canUpdate, checkUpdate, useUpdates } from './lib/updates'
 import { back, openPost, root, useNav, type RootName } from './nav'
 import { posts } from './select'
 import { stale, sync } from './sync'
+import { startCloud } from './cloud'
+import { CloudBanner, CloudTag } from './ui/nuvem'
 import { capture, flush, flushNow, get, setUi, today, useData, useStore } from './store'
 import { ON_PINK, PINK, useColors, useWide, web } from './theme'
 import { Avatar, Btn, Row, Tag, Txt } from './ui/base'
@@ -51,6 +53,7 @@ function Side() {
       {EXTRA.map(item)}
       <View style={{ flex: 1 }} />
       <UpdateButton />
+      <CloudTag />
       <View style={{ paddingHorizontal: 12 }} role="status"><Tag icon={save === 'salvo' ? 'check' : undefined} label={save === 'salvo' ? 'Salvo' : save === 'falha' ? 'Falha ao salvar' : 'Salvando'} strong={save === 'falha'} /></View>
     </View>
   )
@@ -136,7 +139,7 @@ export function Shell() {
   const connected = useYt((s) => s.connected)
   const [, tick] = useState(0)
   useEffect(() => {
-    refreshStatus().catch(() => {})
+    refreshStatus().catch(() => {}).finally(startCloud)
     const u = canUpdate ? setTimeout(() => checkUpdate(), 8000) : undefined
     const uu = canUpdate ? setInterval(() => checkUpdate(), 6 * 3600e3) : undefined
     const t = setInterval(() => { tick((n) => n + 1); remind(); if (stale()) sync(true) }, 60000)
@@ -172,6 +175,7 @@ export function Shell() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top }}>
       <SaveBanner />
+      <CloudBanner />
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {wide && <Side />}
         <View style={{ flex: 1, minWidth: 0 }} role="main">

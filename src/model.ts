@@ -16,6 +16,8 @@ export function emptyData(): Data {
       draft: { text: '', format: '' },
       read: { size: 40 },
     },
+    deleted: {},
+    settingsAt: '',
   }
 }
 
@@ -54,7 +56,7 @@ export function hydrate(raw: any): Data {
   const e = emptyData()
   const ui: any = { ...e.ui }
   for (const k of Object.keys(ui)) ui[k] = { ...ui[k], ...raw.ui?.[k] }
-  return { ...e, ...raw, settings: { ...e.settings, ...raw.settings }, youtube: { ...e.youtube, ...raw.youtube }, ui }
+  return { ...e, ...raw, deleted: { ...raw.deleted }, settingsAt: raw.settingsAt ?? '', settings: { ...e.settings, ...raw.settings }, youtube: { ...e.youtube, ...raw.youtube }, ui }
 }
 
 export function newPost(p: Partial<Post>): Post {

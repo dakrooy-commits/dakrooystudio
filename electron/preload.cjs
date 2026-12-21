@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('estudio', {
     connect: (id, secret) => ipcRenderer.invoke('yt:connect', id, secret),
     cancel: () => ipcRenderer.invoke('yt:cancel'),
     get: (url) => ipcRenderer.invoke('yt:get', url),
+    request: (m, url, type, body) => ipcRenderer.invoke('yt:request', m, url, type, body),
+    reconnect: () => ipcRenderer.invoke('yt:reconnect'),
     status: () => ipcRenderer.invoke('yt:status'),
     disconnect: () => ipcRenderer.invoke('yt:disconnect'),
   },

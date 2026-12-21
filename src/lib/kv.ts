@@ -13,7 +13,9 @@ export interface Desktop {
     connect(id: string, secret: string): Promise<{ ok: boolean; error?: string; missing?: boolean }>
     cancel(): Promise<void>
     get(url: string): Promise<{ status: number; body: any }>
-    status(): Promise<{ clientId: string; connected: boolean }>
+    request(method: string, url: string, type?: string, body?: string): Promise<{ status: number; body: any }>
+    reconnect(): Promise<{ ok: boolean; error?: string; missing?: boolean }>
+    status(): Promise<{ clientId: string; connected: boolean; scopes?: string[] }>
     disconnect(): Promise<void>
   }
 }

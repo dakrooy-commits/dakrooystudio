@@ -53,6 +53,8 @@ ipcMain.handle('saveFile', async (e, name, content) => {
 ipcMain.handle('yt:connect', (e, id, secret) => { trusted(e); return yt.connect(id, secret) })
 ipcMain.handle('yt:cancel', (e) => { trusted(e); yt.cancel() })
 ipcMain.handle('yt:get', (e, url) => { trusted(e); return yt.get(url) })
+ipcMain.handle('yt:request', (e, m, url, type, body) => { trusted(e); return yt.request(m, url, type, body) })
+ipcMain.handle('yt:reconnect', (e) => { trusted(e); return yt.reconnect() })
 ipcMain.handle('yt:status', (e) => { trusted(e); return yt.status() })
 ipcMain.handle('upd:check', (e) => { trusted(e); return updates.check() })
 ipcMain.handle('upd:install', (e) => { trusted(e); return updates.install((pct) => { if (!e.sender.isDestroyed()) e.sender.send('upd:progress', pct) }) })
