@@ -86,13 +86,20 @@ export function startPonte(o: { posts: () => Post[] | null; onChange: (cb: () =>
     const s = usePonte.getState()
     if (s.instalado !== r.instalado || s.online !== r.online || JSON.stringify(s.videos) !== JSON.stringify(r.videos)) usePonte.setState(r)
   }, () => {})
+  // só escuta os pedidos depois que as postagens carregaram: antes disso sugerir() não acha o post
+  // e a sugestão que esperava o Estúdio abrir seria apagada sem aparecer
+  let offP: (() => void) | undefined
+  const ouvir = () => {
+    if (offP || !o.posts()) return
+    offP = api.onPedido((p) => {
+      if (p.acao === 'atualizarPost' && p.dados) o.sugerir(p.dados.postId, sugestaoDe(p.dados))
+      api.feito(p.arquivo).catch(() => {})
+    })
+  }
   publicar()
   ler()
-  const off = o.onChange(publicar)
+  ouvir()
+  const off = o.onChange(() => { publicar(); ouvir() })
   const i = setInterval(ler, 5000)
-  const offP = api.onPedido((p) => {
-    if (p.acao === 'atualizarPost' && p.dados) o.sugerir(p.dados.postId, sugestaoDe(p.dados))
-    api.feito(p.arquivo).catch(() => {})
-  })
-  return () => { off(); offP(); clearInterval(i); clearTimeout(t) }
+  return () => { off(); offP?.(); clearInterval(i); clearTimeout(t) }
 }
