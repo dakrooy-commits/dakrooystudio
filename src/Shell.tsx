@@ -18,6 +18,7 @@ import { Avatar, Btn, Row, Tag, Txt } from './ui/base'
 import { Icon, type IconName } from './ui/Icon'
 import { closeTop, Overlays, toast } from './ui/overlay'
 import { PostSheet } from './ui/post'
+import { DupesSheet, MergeSheet, PendingSheet } from './ui/duplicadas'
 import { reading } from './ui/roteiro'
 import { Calendario } from './screens/Calendario'
 import { Hoje } from './screens/Hoje'
@@ -185,6 +186,9 @@ export function Shell() {
       </View>
       {!wide && <Tabs />}
       <PostSheet />
+      <MergeSheet />
+      <DupesSheet />
+      <PendingSheet />
       {cap && <Captura />}
       {searching && <Busca />}
       <YoutubeSheet />

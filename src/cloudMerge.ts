@@ -1,3 +1,4 @@
+import { FIELDS } from './model'
 import type { Data, Post, Settings, YoutubeState } from './types'
 
 /** O que vai para a nuvem. Preferências de tela (filtros, rascunho) ficam em cada aparelho. */
@@ -8,6 +9,7 @@ export interface Synced {
   deleted: Record<string, string>
   settings: Settings
   settingsAt: string
+  sAt?: Record<string, string>
   youtube: YoutubeState
 }
 
@@ -15,7 +17,7 @@ const KEEP_DELETED = 120 * 864e5
 
 export function pick(d: Data): Synced {
   const { error, ...youtube } = d.youtube
-  return { app: 'estudio-do-canal', v: 1, posts: d.posts, deleted: d.deleted, settings: d.settings, settingsAt: d.settingsAt, youtube }
+  return { app: 'estudio-do-canal', v: 1, posts: d.posts, deleted: d.deleted, settings: d.settings, settingsAt: d.settingsAt, sAt: d.sAt, youtube }
 }
 
 /** Texto estável para comparar duas versões: mesma ordem de postagens e de chaves. */
@@ -29,13 +31,54 @@ const newer = <T,>(a: T, b: T, at: (x: T) => string) => {
   if (x !== y) return x > y ? a : b
   return JSON.stringify(a) >= JSON.stringify(b) ? a : b
 }
-/** Edições do criador vêm da versão mais recente; números do YouTube, da que atualizou por último. */
+/**
+ * Quando um campo foi editado. Sem registro do campo: se a ficha mudou depois do último registro
+ * (editada por uma versão antiga do app), vale updatedAt; senão o campo não mudou desde a 2.5.
+ */
+function when(at: Record<string, string> | undefined, k: string, updated: string) {
+  if (!at) return updated
+  if (at[k]) return at[k]
+  const last = Object.values(at).reduce((m, x) => (x > m ? x : m), '')
+  return updated > last ? updated : ''
+}
+const same = (x: unknown, y: unknown) => JSON.stringify(x ?? null) === JSON.stringify(y ?? null)
+/**
+ * Campo a campo: cada campo vem da versão em que foi editado por último. Assim, roteiro editado no PC
+ * e anotação editada no iPhone ficam os dois. Números do YouTube vêm da versão que atualizou por último.
+ */
 function mergePost(a: Post, b: Post): Post {
   const base = newer(a, b, (x) => x.updatedAt)
+  const out: any = { ...base }
+  const at: Record<string, string> = {}
+  for (const k of FIELDS) {
+    const ta = when(a.at, k, a.updatedAt), tb = when(b.at, k, b.updatedAt)
+    const va = (a as any)[k], vb = (b as any)[k]
+    const pickA = same(va, vb) ? true : ta !== tb ? ta > tb : JSON.stringify(va ?? null) >= JSON.stringify(vb ?? null)
+    out[k] = pickA ? va : vb
+    if (out[k] === undefined) delete out[k]
+    const t = ta > tb ? ta : tb
+    if (a.at?.[k] || b.at?.[k]) at[k] = t
+  }
+  if (Object.keys(at).length) out.at = at
+  else delete out.at
+  out.updatedAt = a.updatedAt > b.updatedAt ? a.updatedAt : b.updatedAt
+  out.createdAt = a.createdAt < b.createdAt ? a.createdAt : b.createdAt
   const yt = newer(a, b, (x) => x.ytAt ?? '')
-  const out: Post = { ...base, yt: yt.yt, stats: yt.stats, ytAt: yt.ytAt }
+  out.yt = yt.yt; out.stats = yt.stats; out.ytAt = yt.ytAt
   for (const k of ['yt', 'stats', 'ytAt'] as const) if (out[k] === undefined) delete out[k]
-  return out
+  return out as Post
+}
+/** Ajustes campo a campo, como as fichas. */
+function mergeSettings(l: Synced, r: Synced) {
+  const out: any = {}
+  const sAt: Record<string, string> = {}
+  for (const k of new Set([...Object.keys(l.settings), ...Object.keys(r.settings)])) {
+    const ta = when(l.sAt && Object.keys(l.sAt).length ? l.sAt : undefined, k, l.settingsAt ?? ''), tb = when(r.sAt && Object.keys(r.sAt).length ? r.sAt : undefined, k, r.settingsAt ?? '')
+    const va = (l.settings as any)[k], vb = (r.settings as any)[k]
+    out[k] = same(va, vb) || ta > tb || (ta === tb && JSON.stringify(va ?? null) >= JSON.stringify(vb ?? null)) ? va : vb
+    if (l.sAt?.[k] || r.sAt?.[k]) sAt[k] = ta > tb ? ta : tb
+  }
+  return { settings: out as Settings, sAt, settingsAt: l.settingsAt > r.settingsAt ? l.settingsAt : r.settingsAt }
 }
 
 /**
@@ -64,9 +107,11 @@ export function mergeCloud(local: Synced, remote: Synced, now = Date.now()): Syn
     posts.push(x)
   }
   // Ajustes de quem já passou pelas boas-vindas valem mais que os padrões de um aparelho novo.
-  const s = local.settings.onboarded !== remote.settings.onboarded ? (local.settings.onboarded ? local : remote) : newer(local, remote, (x) => x.settingsAt)
+  const s = local.settings.onboarded !== remote.settings.onboarded
+    ? (({ settings, settingsAt, sAt }) => ({ settings, settingsAt, sAt: sAt ?? {} }))(local.settings.onboarded ? local : remote)
+    : mergeSettings(local, remote)
   const y = newer(local, remote, (x) => x.youtube?.syncedAt ?? '')
-  return { app: 'estudio-do-canal', v: 1, posts, deleted, settings: s.settings, settingsAt: s.settingsAt, youtube: y.youtube }
+  return { app: 'estudio-do-canal', v: 1, posts, deleted, settings: s.settings, settingsAt: s.settingsAt, sAt: s.sAt, youtube: y.youtube }
 }
 
 /** Escreve o resultado no estado do app, sem mexer nas preferências de tela. */
@@ -75,12 +120,13 @@ export function apply(d: Data, m: Synced) {
   d.deleted = m.deleted
   d.settings = m.settings
   d.settingsAt = m.settingsAt
+  d.sAt = m.sAt ?? {}
   d.youtube = { ...m.youtube, error: d.youtube.error }
 }
 
 export function readSynced(raw: any): Synced {
   if (raw?.app !== 'estudio-do-canal' || raw.v !== 1 || !Array.isArray(raw.posts)) throw new Error('formato')
-  return { ...raw, deleted: raw.deleted ?? {}, settingsAt: raw.settingsAt ?? '', youtube: raw.youtube ?? { daily: [] } }
+  return { ...raw, deleted: raw.deleted ?? {}, settingsAt: raw.settingsAt ?? '', sAt: raw.sAt ?? {}, youtube: raw.youtube ?? { daily: [] } }
 }
 
 /** Imagens usadas pelas postagens e pelo avatar. */

@@ -3,7 +3,7 @@ import { create } from 'zustand'
 const now = () => new Date().toISOString()
 import type { Data, Format, Post, Settings, Stage } from './types'
 import { dayOf } from './lib/date'
-import { emptyData, hydrate, newPost } from './model'
+import { combine, emptyData, FIELDS, hydrate, newPost, touch, type MergeChoice } from './model'
 export { emptyData, hydrate, newPost }
 import { kv } from './lib/kv'
 import { getMedia, putMedia } from './lib/media'
@@ -45,6 +45,8 @@ export async function load() {
     const t = await kv.get('dados')
     const d = t ? hydrate(JSON.parse(t)) : emptyData()
     if (t && JSON.parse(t).version === 1) await kv.set('dados-versao-1', t)
+    // Cópia antes da mudança de formato da 2.5 (datas por campo), uma vez só.
+    if (t && !JSON.parse(t).rev && !(await kv.get('dados-antes-2-5'))) await kv.set('dados-antes-2-5', t)
     useStore.setState({ d, ready: true, loadError: false })
   } catch {
     // Não seguir com dados vazios: o próximo salvamento apagaria o arquivo existente.
@@ -73,7 +75,8 @@ export const setPost = (id: string, p: Partial<Post>) => mut((d) => {
   const x = d.posts.find((k) => k.id === id)
   if (!x) return
   const t = now()
-  Object.assign(x, p, { updatedAt: t })
+  Object.assign(x, p)
+  touch(x, Object.keys(p), t)
   if ('yt' in p || 'stats' in p) x.ytAt = t
 })
 export function setStage(id: string, stage: Stage) {
@@ -81,17 +84,41 @@ export function setStage(id: string, stage: Stage) {
     const x = d.posts.find((k) => k.id === id)
     if (!x || x.stage === stage) return
     // Publicado sem data ganha a data de agora; voltar atrás mantém a data como previsão.
-    if (stage === 'publicado' && (!x.date || +new Date(x.date) > Date.now())) x.date = now()
+    const keys = ['stage']
+    if (stage === 'publicado' && (!x.date || +new Date(x.date) > Date.now())) { x.date = now(); keys.push('date') }
     x.stage = stage
-    x.updatedAt = now()
+    touch(x, keys)
   })
 }
 export function removePost(id: string) {
   const x = get().posts.find((k) => k.id === id)
   mut((d) => { d.posts = d.posts.filter((k) => k.id !== id); d.deleted[id] = now() })
-  return () => { if (x) mut((d) => { d.posts.push({ ...x, updatedAt: now() }); delete d.deleted[id] }) }
+  return () => { if (x) mut((d) => { const y = { ...x }; touch(y, [...FIELDS]); d.posts.push(y); delete d.deleted[id] }) }
 }
-export const setSettings = (p: Partial<Settings>) => mut((d) => { Object.assign(d.settings, p); d.settingsAt = now() })
+/** Mescla a ficha `dropId` em `keepId`. Devolve uma função para desfazer. */
+export function mergePosts(keepId: string, dropId: string, choice: MergeChoice) {
+  const d0 = get()
+  const a = d0.posts.find((x) => x.id === keepId), b = d0.posts.find((x) => x.id === dropId)
+  if (!a || !b || a === b) return () => {}
+  mut((d) => {
+    const i = d.posts.findIndex((x) => x.id === keepId)
+    d.posts[i] = combine(a, b, choice)
+    d.posts = d.posts.filter((x) => x.id !== dropId)
+    d.deleted[dropId] = now()
+  })
+  return () => mut((d) => {
+    const t = now()
+    const back = [a, b].map((x) => { const y = { ...x }; touch(y, [...FIELDS], t); return y })
+    d.posts = [...d.posts.filter((x) => x.id !== keepId && x.id !== dropId), ...back]
+    delete d.deleted[dropId]
+  })
+}
+export const setSettings = (p: Partial<Settings>) => mut((d) => {
+  const t = now()
+  Object.assign(d.settings, p)
+  d.settingsAt = t
+  for (const k of Object.keys(p)) d.sAt[k] = t
+})
 export const setUi = <K extends keyof Data['ui']>(k: K, p: Partial<Data['ui'][K]>) => mut((d) => { Object.assign(d.ui[k], p) })
 
 /* ---------- backup ---------- */
@@ -123,7 +150,7 @@ export async function restoreBackup(b: Backup, prefer: 'backup' | 'atual') {
       if (n < 0) d.posts.push(x)
       else if (prefer === 'backup') d.posts[n] = x
     }
-    if (fresh || prefer === 'backup') { d.settings = { ...b.data.settings, onboarded: true }; d.settingsAt = now() }
-    for (const x of d.posts) if (b.data.posts.some((y) => y.id === x.id)) { x.updatedAt = now(); delete d.deleted[x.id] }
+    if (fresh || prefer === 'backup') { d.settings = { ...b.data.settings, onboarded: true }; d.settingsAt = now(); for (const k of Object.keys(d.settings)) d.sAt[k] = d.settingsAt }
+    for (const x of d.posts) if (b.data.posts.some((y) => y.id === x.id)) { touch(x, [...FIELDS]); delete d.deleted[x.id] }
   })
 }

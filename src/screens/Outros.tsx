@@ -18,6 +18,7 @@ import { Mascot } from '../ui/Mascot'
 import { confirm, Sheet, toast } from '../ui/overlay'
 import { openUrl } from '../ui/post'
 import { CloudTag, SyncSection, WelcomeSync } from '../ui/nuvem'
+import { useDup } from '../ui/duplicadas'
 import { useGoogle, webLogin } from '../lib/google'
 
 /* ---------- captura e busca ---------- */
@@ -230,7 +231,7 @@ export function Ajustes() {
       {canUpdate && <><VersionSection /><Line /></>}
       <Section title="Dados">
         <Txt sub>Os dados ficam neste aparelho. Com a sincronização ligada, uma cópia vai para uma pasta escondida do seu Google Drive. O backup é um arquivo com tudo, para guardar onde quiser.</Txt>
-        <Row wrap style={{ gap: 8 }}><Btn icon="download" label="Exportar backup" onPress={save} /><Btn icon="upload" label="Restaurar backup" onPress={open} /></Row>
+        <Row wrap style={{ gap: 8 }}><Btn icon="download" label="Exportar backup" onPress={save} /><Btn icon="upload" label="Restaurar backup" onPress={open} /><Btn icon="layers" label="Procurar fichas duplicadas" onPress={() => useDup.setState({ list: true })} /></Row>
       </Section>
       {bk && (
         <Sheet title="Restaurar backup" onClose={() => setBk(null)} footer={<>

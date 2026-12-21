@@ -27,6 +27,7 @@ Arquivos na pasta `%APPDATA%\Estúdio do canal\dados\` (cole esse endereço na b
 | `img-*.txt` | Capas e avatar que você escolheu, como imagem embutida no texto |
 | `youtube.bin` | ID e chave secreta do cliente do Google e as duas autorizações (YouTube e Drive), **criptografados pelo Windows** para a sua conta de usuário |
 | `dados-versao-1.txt` | Só existe se você usou a primeira versão: cópia dos dados antigos antes da conversão |
+| `dados-antes-2-5.txt` | Cópia dos dados antes da mudança de formato da 2.5 (datas por campo) |
 
 Cada gravação vai primeiro para um arquivo temporário e só então substitui o anterior, então uma queda de energia não corrompe os dados. O programa salva sozinho, cerca de meio segundo depois de cada mudança.
 
@@ -73,7 +74,7 @@ Precisa do [Node.js LTS](https://nodejs.org). Na primeira vez, rode `npm install
 
 ## Sincronizar com o iPhone
 
-Cada postagem guarda quando foi editada. Ao sincronizar, vale a versão mais recente de cada uma; os números do YouTube são juntados à parte, para uma atualização automática não desfazer o que você escreveu. Apagar vale só se foi depois da última edição. O app sincroniza ao abrir, ao voltar para ele, uns segundos depois de cada mudança e a cada minuto.
+Cada campo de cada postagem (título, roteiro, anotações, data…) guarda quando foi editado. Ao sincronizar, vale a edição mais recente **de cada campo**, então mudar o roteiro no PC e a anotação no iPhone mantém as duas; os números do YouTube são juntados à parte, para uma atualização automática não desfazer o que você escreveu. Apagar vale só se foi depois da última edição. O app sincroniza ao abrir, ao voltar para ele, uns segundos depois de cada mudança e a cada minuto.
 
 São dois logins do Google, separados: o **YouTube** usa a conta do canal (que pode ser uma Conta de Marca) e a **sincronização** usa a sua **conta pessoal** (a do Gmail), porque Contas de Marca não têm Google Drive.
 
@@ -90,6 +91,10 @@ São dois logins do Google, separados: o **YouTube** usa a conta do canal (que p
 **No iPhone:** abra https://dakrooy-commits.github.io/dakrooystudio/ no Safari, toque em **Compartilhar → Adicionar à Tela de Início**, abra o app pela Tela de Início e toque em **Entrar com o Google**, com a mesma conta pessoal. Para ver os números no iPhone, conecte também o YouTube em Ajustes, escolhendo o canal.
 
 **Publicar a versão do iPhone:** `node scripts/pagina-web.mjs` gera `dist-web/`; o conteúdo vai para a branch `gh-pages` (em **Settings → Pages**, a origem é essa branch). O app do iPhone se atualiza sozinho na próxima vez que abrir com internet.
+
+## Vídeos do YouTube e fichas repetidas
+
+O vínculo entre ficha e vídeo é pelo ID do vídeo; depois de ligado, mudar o título no YouTube não cria outra ficha. Para ligar um vídeo novo a uma ficha ainda sem vínculo, o app compara título (igual ou parecido), formato e data. Com um candidato claro, liga sozinho; com dúvida, mostra **"vídeo do YouTube precisa de você"** em Hoje para você escolher a ficha ou criar uma nova. **Mesclar** (na ficha, ou em Ajustes → Procurar fichas duplicadas) junta duas fichas e pode ser desfeito.
 
 ## Conectar o YouTube
 
@@ -116,7 +121,8 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 
 ## Testes
 
-- `npm test`: regras de datas, links, junção com o YouTube e sincronização
+- `npm test`: regras de datas, links, junção com o YouTube, duplicatas, mesclar e sincronização campo a campo
 - `tests/fluxo.py`: interface no navegador
 - `tests/youtube-electron.py` e `tests/atualizacao-electron.py`: programa do Windows contra um Google e um GitHub simulados (`tests/google-mock.cjs`)
 - `tests/sincronizar.py`: programa do PC e app do iPhone sincronizando pelo Drive simulado
+- `tests/duplicadas.py`: confirmar vídeo em dúvida, procurar duplicadas e mesclar fichas

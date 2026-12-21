@@ -102,6 +102,17 @@ with sync_playwright() as p:
         ctl(driveOn=False); g.bring_to_front(); link('Ajustes', exact=True).click(); btn('Sincronizar agora').click()
         expect(g.get_by_text('Ative a Google Drive API no Google Cloud para sincronizar.')).to_be_visible(); expect(g.get_by_text('Sem sincronizar').first).to_be_visible(); g.screenshot(path=f'{OUT}/s9-pc-drive-desligado.png')
         ok('Drive desligado vira aviso claro')
+        # campo a campo: sem nuvem, PC muda a anotação e o iPhone muda o roteiro da mesma ficha
+        link('Postagens', exact=True).click(); btn('Abrir Vídeo do PC').click(); g.get_by_role('tab', name='Postagem').click(); g.get_by_label('Anotações').fill('anotação do PC'); btn('Pronto', exact=True).click()
+        w.bring_to_front(); w.get_by_role('tab', name='Postagens').click(); wb('Abrir Vídeo do PC').click(); w.get_by_role('tab', name='Roteiro', exact=True).click()
+        w.get_by_label('Roteiro', exact=True).fill('roteiro do iPhone'); wb('Pronto', exact=True).click(); w.wait_for_timeout(4500)
+        ctl(driveOn=True); g.bring_to_front(); link('Ajustes', exact=True).click(); btn('Sincronizar agora').click(); g.wait_for_timeout(2000)
+        w.bring_to_front(); w.reload(); w.wait_for_timeout(3000)
+        g.bring_to_front(); btn('Sincronizar agora').click(); g.wait_for_timeout(2000)
+        link('Postagens', exact=True).click(); btn('Abrir Vídeo do PC').click(); g.get_by_role('tab', name='Postagem').click(); expect(g.get_by_label('Anotações')).to_have_value('anotação do PC')
+        g.get_by_role('tab', name='Roteiro', exact=True).click(); expect(g.get_by_label('Roteiro', exact=True)).to_have_value('roteiro do iPhone'); btn('Pronto', exact=True).click()
+        c = [f for f in ctl()['files'].values() if f['name'] == 'dados.json'][0]['content']; assert 'anotação do PC' in c and 'roteiro do iPhone' in c
+        ok('campo a campo: anotação do PC e roteiro do iPhone, editados ao mesmo tempo, ficam os dois')
         print('erros', errs); assert not errs
         g.evaluate('setTimeout(()=>window.close(),300)'); q.wait(20)
     except Exception:

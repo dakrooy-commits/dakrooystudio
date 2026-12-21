@@ -1,5 +1,6 @@
 import { create } from 'zustand'
-import type { Channel, Data, DayStat, Post, YtStats, YtVideo } from '../types'
+import type { Channel, Data, DayStat, Post, YtPending, YtStats, YtVideo } from '../types'
+import { touch } from '../model'
 import { addDays, dayOf } from './date'
 import { canYt, gfetch, refreshGoogle, useGoogle } from './google'
 import { plain } from './text'
@@ -104,54 +105,106 @@ export async function pull(tz: string): Promise<Pulled> {
   return { channel, videos, stats, daily, warning }
 }
 
-const norm = (s: string) => plain(s).replace(/[^a-z0-9]+/g, ' ').trim()
+export const norm = (s: string) => plain(s).replace(/[^a-z0-9]+/g, ' ').trim()
+/** Parecença entre dois títulos (0 a 1): palavras em comum sobre o total. */
+export function similar(a: string, b: string) {
+  const x = new Set(norm(a).split(' ').filter((w) => w.length > 1)), y = new Set(norm(b).split(' ').filter((w) => w.length > 1))
+  if (!x.size || !y.size) return 0
+  let both = 0
+  for (const w of x) if (y.has(w)) both++
+  return both / (x.size + y.size - both)
+}
+const fmtOf = (v: YtVideo) => (v.seconds <= 180 ? 'short' : 'longo')
+const DAY = 864e5
 /**
- * Junta o que veio do YouTube às postagens. Liga por ID; sem ID, por título igual.
- * Vídeos novos no canal viram postagens. Nada que o criador escreveu é apagado.
+ * Fichas que podem ser este vídeo. `sure` só quando há um candidato claro;
+ * `maybe` quando há dúvida (o criador confirma); nenhum dos dois: vídeo novo.
+ */
+export function match(v: YtVideo, loose: Post[]): { sure?: Post; maybe: Post[] } {
+  const when = +new Date(v.publishAt ?? v.publishedAt ?? 0)
+  const fit = loose.filter((p) => !p.format || p.format === fmtOf(v))
+  const near = (p: Post) => !!p.date && !!when && Math.abs(+new Date(p.date) - when) <= 3 * DAY
+  const scored = fit.map((p) => ({ p, s: similar(p.title, v.title), near: near(p) }))
+  const strong = scored.filter((x) => x.s >= 0.6)
+  if (strong.length === 1 && !scored.some((x) => x !== strong[0] && x.s >= 0.45)) return { sure: strong[0].p, maybe: [] }
+  const dated = scored.filter((x) => x.near && x.s >= 0.3)
+  if (!strong.length && dated.length === 1) return { sure: dated[0].p, maybe: [] }
+  const maybe = scored.filter((x) => x.s >= 0.3 || (x.near && x.p.stage === 'agendado')).sort((a, b) => b.s - a.s).slice(0, 4).map((x) => x.p)
+  return { maybe }
+}
+
+/** Aplica os dados do vídeo à ficha. Marca o que mudou (campos do criador e números, separados). */
+export function linkVideo(post: Post, v: YtVideo, st: YtStats | undefined, t: string) {
+  const before = own(post), nums = JSON.stringify([post.yt, post.stats])
+  const keys: string[] = []
+  const set = <K extends keyof Post>(k: K, x: Post[K]) => { if (JSON.stringify(post[k]) !== JSON.stringify(x)) { post[k] = x; keys.push(k) } }
+  post.yt = v
+  if (!post.format) set('format', fmtOf(v))
+  if (st) post.stats = st
+  if (isOut(v)) { set('stage', 'publicado'); set('date', v.publishedAt) }
+  else if (isScheduled(v)) { set('stage', 'agendado'); set('date', v.publishAt) }
+  if (own(post) !== before) touch(post, keys, t)
+  if (JSON.stringify([post.yt, post.stats]) !== nums) post.ytAt = t
+}
+
+/**
+ * Ficha criada sozinha pelo YouTube que ficou repetida (o outro aparelho ligou o mesmo vídeo a uma ficha sua).
+ * Se ninguém escreveu nada nela, some; se escreveu, fica para mesclar.
+ */
+const untouched = (p: Post) => p.id.startsWith('yt-') && !p.notes && !p.script && !p.links.length && !p.tema && !p.coverId && !p.fav
+export function dedupe(d: Data, t = new Date().toISOString()) {
+  const by = new Map<string, Post[]>()
+  for (const p of d.posts) if (p.yt) by.set(p.yt.id, [...(by.get(p.yt.id) ?? []), p])
+  let removed = 0
+  for (const xs of by.values()) {
+    if (xs.length < 2) continue
+    const keep = xs.find((p) => !untouched(p)) ? xs.filter((p) => !untouched(p)) : xs.slice(0, 1)
+    for (const p of xs) if (!keep.includes(p)) { d.posts = d.posts.filter((x) => x !== p); d.deleted[p.id] = t; removed++ }
+  }
+  return removed
+}
+
+/**
+ * Junta o que veio do YouTube às postagens. Liga pelo ID do vídeo; sem ID, por título igual ou parecido
+ * (com formato e data ajudando). Na dúvida, não cria nada: pergunta. Nada que o criador escreveu é apagado.
  */
 export function merge(d: Data, p: Pulled, mk: (x: Partial<Post>) => Post) {
   const byId = new Map(d.posts.filter((x) => x.yt).map((x) => [x.yt!.id, x]))
   const loose = d.posts.filter((x) => !x.yt && x.stage !== 'publicado')
   let created = 0, published = 0
+  const pending: YtPending[] = []
   const t = new Date().toISOString()
   for (const v of p.videos) {
     let post = byId.get(v.id)
     let fresh = false
     if (!post) {
       if (d.posts.some((x) => x.ytIgnored === v.id)) continue
-      const i = loose.findIndex((x) => norm(x.title) && norm(x.title) === norm(v.title))
-      if (i >= 0) post = loose.splice(i, 1)[0]
+      post = d.posts.find((x) => x.id === 'yt-' + v.id)
+      if (!post) {
+        const i = loose.findIndex((x) => norm(x.title) && norm(x.title) === norm(v.title))
+        if (i >= 0) post = loose.splice(i, 1)[0]
+      }
     }
     if (!post) {
       if (!isOut(v) && !isScheduled(v)) continue
+      const m = match(v, loose)
+      if (m.sure) { post = m.sure; loose.splice(loose.indexOf(m.sure), 1) }
+      else if (m.maybe.length) { pending.push({ video: v, stats: p.stats[v.id], candidates: m.maybe.map((x) => x.id) }); continue }
+    }
+    if (!post) {
       // ID fixo por vídeo: PC e celular criam a mesma postagem, sem duplicar na sincronização.
-      const id = 'yt-' + v.id
-      const old = d.posts.find((x) => x.id === id)
-      if (old) post = old
-      else {
-        d.posts.push(mk({ id, title: v.title, format: v.seconds <= 180 ? 'short' : 'longo', stage: 'fazendo', createdAt: v.publishedAt ?? v.publishAt }))
-        post = d.posts[d.posts.length - 1]
-        created++
-        fresh = true
-      }
+      d.posts.push(mk({ id: 'yt-' + v.id, title: v.title, format: fmtOf(v), stage: 'fazendo', createdAt: v.publishedAt ?? v.publishAt }))
+      post = d.posts[d.posts.length - 1]
+      created++
+      fresh = true
     }
-    const mine = own(post), theirs = JSON.stringify([post.yt, post.stats])
-    post.yt = v
-    if (!post.format) post.format = v.seconds <= 180 ? 'short' : 'longo'
-    if (p.stats[v.id]) post.stats = p.stats[v.id]
-    if (isOut(v)) {
-      if (post.stage !== 'publicado' && !fresh) published++
-      post.stage = 'publicado'
-      post.date = v.publishedAt
-    } else if (isScheduled(v)) {
-      post.stage = 'agendado'
-      post.date = v.publishAt
-    }
-    if (own(post) !== mine) post.updatedAt = t
-    if (JSON.stringify([post.yt, post.stats]) !== theirs) post.ytAt = t
+    const was = post.stage
+    linkVideo(post, v, p.stats[v.id], t)
+    if (post.stage === 'publicado' && was !== 'publicado' && !fresh) published++
   }
-  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning }
-  return { created, published }
+  dedupe(d, t)
+  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning, pending }
+  return { created, published, pending: pending.length }
 }
 /** O que o criador edita, sem os números do YouTube. */
-const own = (x: Post) => JSON.stringify({ ...x, yt: 0, stats: 0, ytAt: 0, updatedAt: 0 })
+const own = (x: Post) => JSON.stringify({ ...x, yt: 0, stats: 0, ytAt: 0, updatedAt: 0, at: 0 })

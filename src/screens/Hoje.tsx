@@ -4,6 +4,7 @@ import { dayOf, longDay, WD, weekDays, when } from '../lib/date'
 import { FORMAT } from '../lib/labels'
 import { plural } from '../lib/text'
 import { useYt } from '../lib/youtube'
+import { PendingCard } from '../ui/duplicadas'
 import { openPost, root, useNav } from '../nav'
 import { focus, isLate, onDay, posts, weekPublished } from '../select'
 import { setStage, today, useData } from '../store'
@@ -123,6 +124,7 @@ export function Hoje() {
         <Txt v={wide ? 'h1' : 'h3'} style={{ flex: 1 }}>{longDay(today()).replace(/^./, (x) => x.toUpperCase())}</Txt>
         {!wide && <IconBtn icon="search" label="Buscar" onPress={() => useNav.setState({ searching: true })} />}
       </Row>
+      <PendingCard />
       <Poster />
       {wide ? <Row style={{ alignItems: 'flex-start', gap: 48 }}><View style={{ flex: 1.2, gap: 20 }}>{lists}</View><View style={{ flex: 1 }}>{week}</View></Row> : <>{week}{lists}</>}
       {goal && (

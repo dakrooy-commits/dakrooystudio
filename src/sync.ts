@@ -1,6 +1,6 @@
 import { desktop } from './lib/kv'
 import { useGoogle, webDisconnect, webLogin } from './lib/google'
-import { merge, pull, refreshStatus, useYt, ytReady, YtError } from './lib/youtube'
+import { linkVideo, merge, pull, refreshStatus, useYt, ytReady, YtError } from './lib/youtube'
 import { plural } from './lib/text'
 import { get, mut, newPost, tz } from './store'
 import { toast } from './ui/overlay'
@@ -12,9 +12,12 @@ export async function sync(quiet = false) {
   useYt.setState({ busy: 'atualizando' })
   try {
     const p = await pull(tz())
-    let r = { created: 0, published: 0 }
+    let r = { created: 0, published: 0, pending: 0 }
+    const before = get().youtube.pending?.length ?? 0
     mut((d) => { r = merge(d, p, newPost); d.youtube.error = undefined })
     const parts = [r.published && plural(r.published, 'vídeo marcado como publicado', 'vídeos marcados como publicados'), r.created && plural(r.created, 'vídeo novo do canal', 'vídeos novos do canal')].filter(Boolean)
+    // Avisa de vídeos em dúvida só quando aparece um novo, não a cada atualização.
+    if (r.pending > before) parts.push(r.pending === 1 ? '1 vídeo precisa da sua confirmação em Hoje' : `${r.pending} vídeos precisam da sua confirmação em Hoje`)
     if (parts.length) toast(parts.join(' e ') + '.')
     else if (!quiet) toast(p.warning ?? 'Números atualizados')
   } catch (e) {
@@ -63,3 +66,20 @@ export async function disconnect() {
   mut((d) => { d.youtube = { daily: [] } })
 }
 export const stale = () => { const s = get().youtube.syncedAt; return !s || Date.now() - +new Date(s) > 30 * 60e3 }
+
+/** Vídeo em dúvida: liga à ficha escolhida, ou cria uma ficha nova (postId vazio). */
+export function resolvePending(videoId: string, postId?: string) {
+  mut((d) => {
+    const q = d.youtube.pending?.find((x) => x.video.id === videoId)
+    if (!q) return
+    const t = new Date().toISOString()
+    let post = postId ? d.posts.find((x) => x.id === postId && !x.yt) : undefined
+    if (!post) {
+      const v = q.video
+      post = d.posts.find((x) => x.id === 'yt-' + v.id)
+      if (!post) { d.posts.push(newPost({ id: 'yt-' + v.id, title: v.title, format: v.seconds <= 180 ? 'short' : 'longo', stage: 'fazendo', createdAt: v.publishedAt ?? v.publishAt })); post = d.posts[d.posts.length - 1] }
+    }
+    linkVideo(post, q.video, q.stats, t)
+    d.youtube.pending = d.youtube.pending!.filter((x) => x.video.id !== videoId)
+  })
+}

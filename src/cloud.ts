@@ -7,6 +7,7 @@ import { create } from 'zustand'
 import { apply, canonical, imageIds, mergeCloud, pick, readSynced, type Synced } from './cloudMerge'
 import { canDrive, gfetch, refreshGoogle, renewIfNeeded, useGoogle, type Res } from './lib/google'
 import { getMedia, putMedia } from './lib/media'
+import { dedupe } from './lib/youtube'
 import { flushNow, get, mut, useStore } from './store'
 
 const FILES = 'https://www.googleapis.com/drive/v3/files'
@@ -86,7 +87,7 @@ async function once() {
     if (m !== canonical(local)) {
       applying = true
       // Junta de novo dentro da mudança: o que a pessoa editou durante o download não se perde.
-      try { mut((d) => apply(d, mergeCloud(pick(current(d)), merged))) } finally { applying = false }
+      try { mut((d) => { apply(d, mergeCloud(pick(current(d)), merged)); dedupe(d) }) } finally { applying = false }
     }
     if (!remote || m !== canonical(remote.data)) {
       const text = JSON.stringify(merged)

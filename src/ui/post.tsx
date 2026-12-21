@@ -11,6 +11,7 @@ import { PINK, useColors } from '../theme'
 import type { Format, Post, Stage } from '../types'
 import { Btn, Chip, Cover, Field, IconBtn, Link, Pick, Row, Tag, Txt, useDrag } from './base'
 import { ReadMode, ScriptTab } from './roteiro'
+import { startMerge } from './duplicadas'
 import { DateButton } from './dates'
 import { Icon } from './Icon'
 import { confirm, Sheet, toast } from './overlay'
@@ -90,6 +91,7 @@ function FichaIn({ p }: { p: Post }) {
         <Btn kind="pink" label="Pronto" onPress={closePost} />
         {p.stage === 'ideia' && <Btn icon="play" label="Mover para Fazendo" onPress={() => moveTo(p, 'fazendo')} />}
         <View style={{ flex: 1 }} />
+        <Btn icon="layers" label="Mesclar" onPress={() => { closePost(); startMerge(p.id) }} />
         <Btn kind="danger" icon="trash-2" label="Excluir" onPress={async () => { if (!v || await confirm('Excluir esta postagem?', 'Excluir', 'Ela some daqui, mas o vídeo continua no YouTube. Na próxima atualização ele volta como postagem nova.')) deletePost(p) }} />
       </>}>
       {p.stage !== 'ideia' || p.script ? (

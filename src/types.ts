@@ -45,6 +45,8 @@ export interface Post {
   ytIgnored?: string
   /** Quando yt ou stats mudaram pela última vez (separado das edições do criador). */
   ytAt?: string
+  /** Quando cada campo foi editado (sincronização campo a campo). Sem a chave, vale updatedAt. */
+  at?: Record<string, string>
   createdAt: string
   updatedAt: string
 }
@@ -58,7 +60,10 @@ export interface Channel {
   videos: number
 }
 export interface DayStat { day: string; views: number; subs: number; minutes: number }
+/** Vídeo do YouTube que pode ser de uma ficha existente, mas não com certeza: o criador confirma. */
+export interface YtPending { video: YtVideo; stats?: YtStats; candidates: string[] }
 export interface YoutubeState {
+  pending?: YtPending[]
   channel?: Channel
   daily: DayStat[]
   syncedAt?: string
@@ -95,4 +100,8 @@ export interface Data {
   deleted: Record<string, string>
   /** Quando os ajustes mudaram pela última vez. */
   settingsAt: string
+  /** Quando cada ajuste mudou (sincronização campo a campo). */
+  sAt: Record<string, string>
+  /** Formato dos dados: 1 = com datas por campo (2.5). */
+  rev?: number
 }
