@@ -12,7 +12,6 @@ import { Btn, Chip, Cover, Row, Txt } from './base'
 import { startMerge } from './duplicadas'
 import { ask, Sheet, toast } from './overlay'
 import { deletePost, openUrl } from './post'
-import { play } from '../lib/som'
 
 export function postpone(p: Post, kind: Postpone) {
   const before = p.date
@@ -84,7 +83,7 @@ export async function contextMenu(p: Post) {
   const v = await ask(p.title || 'Sem título', opts)
   if (!v) return
   if (v === 'abrir') openPost(p.id)
-  else if (v.startsWith('etapa:')) { const s = v.slice(6) as Stage; setStage(p.id, s); if (s === 'publicado') play('publicado', get().settings.sounds); toast(`Movido para ${STAGE[s]}`, 'Desfazer', () => setPost(p.id, { stage: p.stage, date: p.date })) }
+  else if (v.startsWith('etapa:')) { const s = v.slice(6) as Stage; setStage(p.id, s); toast(`Movido para ${STAGE[s]}`, 'Desfazer', () => setPost(p.id, { stage: p.stage, date: p.date })) }
   else if (v.startsWith('adiar:')) postpone(p, v.slice(6) as Postpone)
   else if (v === 'fixar') togglePin(p)
   else if (v === 'continuar') continuation(p)

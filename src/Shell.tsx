@@ -20,6 +20,8 @@ import { closeTop, Overlays, toast } from './ui/overlay'
 import { PostSheet } from './ui/post'
 import { DupesSheet, MergeSheet, PendingSheet } from './ui/duplicadas'
 import { reading } from './ui/roteiro'
+import { flyTo, installJuice } from './ui/juice'
+import { play } from './lib/som'
 import { Calendario } from './screens/Calendario'
 import { Hoje } from './screens/Hoje'
 import { Ideias } from './screens/Ideias'
@@ -39,7 +41,7 @@ function Side() {
   const item = ([k, l, i]: [RootName, string, IconName]) => {
     const on = at === k
     return (
-      <Pressable key={k} role="link" aria-label={l} aria-current={on ? 'page' : undefined} onPress={() => root(k)}
+      <Pressable key={k} role="link" aria-label={l} aria-current={on ? 'page' : undefined} dataSet={{ nav: k }} onPress={() => root(k)}
         style={({ hovered }: any) => ({ minHeight: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, backgroundColor: on ? c.sel : hovered ? c.soft : 'transparent' })}>
         <Icon name={i} color={c.ink} fill={on} /><Txt bold={on}>{l}</Txt>
       </Pressable>
@@ -89,7 +91,7 @@ function Tabs() {
   const item = ([k, l, i]: [RootName, string, IconName]) => {
     const on = at === k
     return (
-      <Pressable key={k} role="tab" aria-selected={on} aria-label={l} onPress={() => root(k)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 60, gap: 2 }}>
+      <Pressable key={k} role="tab" aria-selected={on} aria-label={l} dataSet={{ nav: k }} onPress={() => root(k)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 60, gap: 2 }}>
         <View style={{ width: 60, height: 32, alignItems: 'center', justifyContent: 'center' }}>
           {on && <Svg width={60} height={34} viewBox="0 0 60 34" style={{ position: 'absolute' }}><Path d="M4 18 C2 5 16 -2 30 2 C42 5 58 2 58 16 C58 30 44 28 32 32 C18 36 6 31 4 18 Z" fill={c.dark ? '#6A3350' : '#FFC4D8'} /></Svg>}
           <Icon name={i} size={22} color={c.ink} fill={on} />
@@ -148,9 +150,10 @@ export function Shell() {
     const b = BackHandler.addEventListener('hardwareBackPress', () => closeTop() || back())
     return () => { clearInterval(t); clearTimeout(u); clearInterval(uu); s.remove(); b.remove() }
   }, [])
+  useEffect(() => installJuice(), [])
   useEffect(() => { if (connected && stale()) sync(true) }, [connected])
   // Atalho global (Windows): ideia digitada na janelinha chega aqui.
-  useEffect(() => desktop?.onQuickCapture?.((text) => { const id = capture(text, ''); toast('Ideia salva pelo atalho', 'Abrir', () => openPost(id)) }), [])
+  useEffect(() => desktop?.onQuickCapture?.((text) => { const id = capture(text, ''); play('pop'); flyTo('ideias'); toast('Ideia salva pelo atalho', 'Abrir', () => openPost(id)) }), [])
   useEffect(() => { desktop?.setHotkey?.(d.settings.hotkey ?? 'Control+Alt+I').then((ok) => { if (!ok && d.settings.hotkey !== '') toast('Esse atalho já é usado por outro programa. Escolha outro em Ajustes.') }) }, [d.settings.hotkey])
   // Link de captura (Atalho do iPhone): ...?nova=texto salva a ideia e limpa o endereço.
   useEffect(() => {

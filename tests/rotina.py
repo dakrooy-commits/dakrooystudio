@@ -54,7 +54,12 @@ with sync_playwright() as p:
         expect(g.get_by_text(re.compile('Parece um roteiro'))).to_be_visible(); shot('r5-roteiro'); btn('Salvar ideia').click(); g.wait_for_timeout(800)
         q = [q for q in dados()['posts'] if q['title'] == 'Abertura forte sobre skins'][0]; assert q['script'].startswith('Abertura') and len(q['script']) > 280, q
         ok('texto longo colado vira roteiro, com a primeira linha de título')
-        g.keyboard.press('Control+6'); g.get_by_text('Sons ao concluir').click(); g.wait_for_timeout(800); assert dados()['settings'].get('sounds') is True; ok('sons ao concluir liga em Ajustes')
+        g.keyboard.press('Control+6'); g.wait_for_timeout(300)
+        assert g.get_by_role('switch', name='Efeitos sonoros').get_attribute('aria-checked') == 'true'
+        btn('Alto', exact=True).click(); g.wait_for_timeout(800); assert dados()['settings'].get('volume') == 'alto'
+        btn('Ouvir um exemplo').click(); g.wait_for_timeout(100); shot('r6-sons')
+        g.get_by_role('switch', name='Efeitos sonoros').click(); g.wait_for_timeout(800); assert dados()['settings'].get('sounds') is False
+        expect(btn('Ouvir um exemplo')).to_have_count(0); ok('sons: ligados por padrão, volume, exemplo e desligar')
         g.set_viewport_size({'width': 390, 'height': 844}); g.keyboard.press('Control+1'); g.wait_for_timeout(400); shot('m-rotina')
         w = g.evaluate('document.documentElement.scrollWidth'); assert w == 390, w
         print('erros', errs); assert not errs

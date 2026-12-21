@@ -4,9 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { create } from 'zustand'
 import { useColors, useWide, web } from '../theme'
 import { Btn, IconBtn, Row, Txt } from './base'
+import { play } from '../lib/som'
+import { markUndo } from './juice'
 
 interface Layer { id: string; node: ReactNode; close: () => void }
 const useLayers = create<{ layers: Layer[] }>(() => ({ layers: [] }))
+// Abrir e fechar painel tem um sopro de ar.
+useLayers.subscribe((s, p) => { if (s.layers.length > p.layers.length) play('open'); else if (s.layers.length < p.layers.length) play('close') })
 /** Fecha o painel de cima. Devolve false se não havia nenhum. */
 export function closeTop() {
   const l = useLayers.getState().layers.at(-1)
@@ -116,7 +120,7 @@ export function Overlays() {
           <Row key={t.id} role="status" dataSet={{ toast: '1' }} style={{ backgroundColor: c.solid, borderRadius: 12, paddingLeft: 16, paddingRight: t.action ? 4 : 16, minHeight: 48, gap: 8, maxWidth: 520 }}>
             <Txt v="meta" color={c.onSolid} style={{ flexShrink: 1, paddingVertical: 8 }}>{t.text}</Txt>
             {t.action && (
-              <Pressable role="button" onPress={() => { useToast.setState({ t: undefined }); t.run?.() }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+              <Pressable role="button" onPress={() => { useToast.setState({ t: undefined }); if (/^desfazer/i.test(t.action ?? '')) markUndo(); t.run?.() }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
                 <Txt v="meta" bold color={c.dark ? '#B51950' : '#FF95B7'}>{t.action}</Txt>
               </Pressable>
             )}

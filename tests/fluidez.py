@@ -20,7 +20,7 @@ with sync_playwright() as p:
         # Ctrl+K
         g.keyboard.press('Control+k'); dl = g.get_by_role('dialog', name='Buscar ou fazer'); expect(dl).to_be_visible()
         expect(dl.get_by_text('Recentes')).to_be_visible(); shot('f1-paleta')
-        assert anim('[role="dialog"][aria-modal="true"]') == 'e-up'
+        assert anim('[role="dialog"][aria-modal="true"]') == 'e-sheet'
         g.keyboard.type('molodoy'); expect(dl.get_by_role('option', name=re.compile('Inventário do molodoy'))).to_have_attribute('aria-selected', 'true')
         g.keyboard.press('Enter'); expect(g.get_by_role('dialog', name='Postagem')).to_be_visible(); g.keyboard.press('Escape')
         ok('Ctrl+K: digita, a primeira ficha fica marcada e Enter abre')

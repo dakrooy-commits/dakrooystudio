@@ -26,6 +26,7 @@ import ArrowUp from 'lucide-react-native/icons/arrow-up'
 import ArrowDown from 'lucide-react-native/icons/arrow-down'
 import Ellipsis from 'lucide-react-native/icons/ellipsis'
 import Pin from 'lucide-react-native/icons/pin'
+import Volume2 from 'lucide-react-native/icons/volume-2'
 import Link from 'lucide-react-native/icons/link'
 import Undo2 from 'lucide-react-native/icons/undo-2'
 import Maximize2 from 'lucide-react-native/icons/maximize-2'
@@ -76,6 +77,7 @@ const ICONS = {
   'arrow-down': ArrowDown,
   'ellipsis': Ellipsis,
   'pin': Pin,
+  'volume-2': Volume2,
   'link': Link,
   'undo-2': Undo2,
   'maximize-2': Maximize2,

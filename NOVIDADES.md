@@ -1,3 +1,15 @@
+# Versão 3.1.0
+
+O app ficou mais gostoso de usar: cada coisa que você faz tem um som e uma resposta na tela.
+
+- Sons para tudo: um clique suave ao tocar nos botões, um estalo ao salvar ideia, um sopro ao abrir e fechar painéis, uma nota que sobe a cada passo feito (e um acorde quando termina), uma fanfarra ao publicar, uma festa ao bater a meta, e sons próprios para copiar, fixar, excluir, desfazer, levantar e soltar cartões. Todos combinam entre si e variam um pouquinho a cada toque para não cansar.
+- Botões afundam ao apertar e voltam com mola. Chips e caixinhas dão um estalo, o ✓ se desenha sozinho, e os interruptores deslizam.
+- Ideia salva vira uma bolinha que voa até Ideias no menu, e o ícone pula ao receber.
+- Faíscas ao concluir passos, confete ao publicar e chuva de confete na tela toda ao bater a meta da semana.
+- Painéis e avisos entram com mola, os cartões chegam em cascata, os ícones do menu pulam ao trocar de tela, e os números do canal sobem contando.
+- Ajustes → Sons e animações: ligar ou desligar os sons, volume (baixo, médio ou alto), clique dos botões, "Ouvir um exemplo" e Reduzir animações.
+- A sincronização com o YouTube e com o Drive não faz barulho: só o que você faz na hora toca.
+
 # Versão 3.0.0
 
 Esta versão junta a 2.9 (rotina) e a 3.0 (números).

@@ -5,6 +5,8 @@ import { dayOf, deviceTz, shortDay, WDL } from '../lib/date'
 import { pickImage } from '../lib/media'
 import { plain, plural } from '../lib/text'
 import { firstLine, looksLikeScript, youtubeTitle } from '../lib/colar'
+import { play } from '../lib/som'
+import { burst } from '../ui/juice'
 import { useYt, ytAvailable } from '../lib/youtube'
 import { canUpdate, checkUpdate, installUpdate, useUpdates } from '../lib/updates'
 import { openPost, root, useNav, type RootName } from '../nav'
@@ -279,7 +281,18 @@ export function Ajustes() {
         <Pick label="Fuso" value={s.timezone} options={zones.map((z) => [z, zoneName(z)] as [string, string])} onChange={(timezone) => setSettings({ timezone })} />
       </Section>
       <Line />
-      <Section title="Aparência"><Theme s={s} /><Switch label="Reduzir animações" on={s.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} /><Switch label="Sons ao concluir" on={!!s.sounds} onChange={(sounds) => setSettings({ sounds })} /></Section>
+      <Section title="Aparência"><Theme s={s} /></Section>
+      <Line />
+      <Section title="Sons e animações">
+        <Switch label="Efeitos sonoros" on={s.sounds !== false} onChange={(sounds) => setSettings({ sounds })} />
+        {s.sounds !== false && <>
+          <Pick label="Volume" value={s.volume ?? 'medio'} options={[['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']]} onChange={(volume) => { setSettings({ volume }); setTimeout(() => play('check', 1), 30) }} />
+          <Switch label="Clique ao tocar nos botões" on={s.taps !== false} onChange={(taps) => setSettings({ taps })} />
+          <Btn small icon="volume-2" label="Ouvir um exemplo" onPress={() => { play('publicado'); burst() }} style={{ alignSelf: 'flex-start' }} />
+          <Txt v="meta" sub>Com o iPhone no modo silencioso, os sons não tocam.</Txt>
+        </>}
+        <Switch label="Reduzir animações" on={s.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} />
+      </Section>
       {window.estudio?.setHotkey && <><Line /><Section title="Atalho para nova ideia">
         <Txt sub>Com o programa aberto (mesmo minimizado), esse atalho abre uma janelinha: digite e Enter.</Txt>
         <Pick label="Atalho" value={s.hotkey ?? 'Control+Alt+I'} options={[['Control+Alt+I', 'Ctrl + Alt + I'], ['Control+Shift+Space', 'Ctrl + Shift + Espaço'], ['', 'Desligado']]} onChange={(hotkey) => setSettings({ hotkey })} />

@@ -45,4 +45,42 @@ html.reduz [data-confetti] { display: none }
 [data-over="true"] { outline: 2px dashed #FB3C79; outline-offset: -2px }
 .e-origem { opacity: .35 }
 .e-fantasma { position: fixed; top: -2000px; left: 0; transform: rotate(2deg); box-shadow: 0 14px 30px rgba(28,24,31,.22); border-radius: 16px; pointer-events: none }
+
+/* 3.1: apertar, soltar com mola, estalos e cascatas */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduz) :where([role="button"],[role="link"],[role="switch"],[role="checkbox"],[role="tab"]) { transition: transform 460ms cubic-bezier(.34,1.9,.45,1), filter 160ms ease-out }
+  html:not(.reduz) :where([role="button"],[role="link"],[role="switch"],[role="checkbox"],[role="tab"])[data-press] { transform: scale(var(--sq, .95)); transition: transform 70ms ease-out; filter: brightness(.97) }
+  html:not(.reduz) [data-card] { transition: transform 260ms cubic-bezier(.34,1.6,.5,1), box-shadow 200ms ease-out }
+  html:not(.reduz) [data-card]:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28,24,31,.12) }
+  html:not(.reduz) [data-just][aria-pressed="true"] > div { animation: e-boing 420ms cubic-bezier(.3,1.7,.5,1) }
+  html:not(.reduz) [data-just][aria-checked="true"] [data-box] { animation: e-boing 440ms cubic-bezier(.3,1.8,.5,1) }
+  html:not(.reduz) [data-just][aria-checked="true"] [data-box]::after { content: ""; position: absolute; inset: -3px; border-radius: 10px; border: 2px solid #FB3C79; animation: e-ring 480ms ease-out forwards; pointer-events: none }
+  html:not(.reduz) [data-just][aria-checked="true"] [data-box] svg * { stroke-dasharray: 24; stroke-dashoffset: 24; animation: e-draw 300ms 60ms cubic-bezier(.6,0,.3,1) forwards }
+  html:not(.reduz) [data-thumb] { transition: transform 360ms cubic-bezier(.34,1.7,.5,1), width 180ms ease-out }
+  html:not(.reduz) [role="switch"][data-press] [data-thumb] { width: 28px !important }
+  html:not(.reduz) [role="switch"][aria-checked="true"][data-press] [data-thumb] { transform: translateX(14px) !important }
+  html:not(.reduz) [data-track] { transition: background-color 220ms ease-out }
+  html:not(.reduz) [role="dialog"][aria-modal="true"] { animation: e-sheet 360ms cubic-bezier(.3,1.35,.5,1) }
+  html:not(.reduz) [data-backdrop] { animation: e-fade 200ms ease-out; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px) }
+  html:not(.reduz) [data-toast] { animation: e-toast 420ms cubic-bezier(.3,1.6,.5,1) }
+  html:not(.reduz) [data-page] [data-card] { animation: e-in 300ms cubic-bezier(.2,.8,.2,1) both }
+  html:not(.reduz) [data-page] :nth-child(2) > [data-card], html:not(.reduz) [data-page] [data-card]:nth-child(2) { animation-delay: 30ms }
+  html:not(.reduz) [data-page] :nth-child(3) > [data-card], html:not(.reduz) [data-page] [data-card]:nth-child(3) { animation-delay: 60ms }
+  html:not(.reduz) [data-page] :nth-child(4) > [data-card], html:not(.reduz) [data-page] [data-card]:nth-child(4) { animation-delay: 90ms }
+  html:not(.reduz) [data-page] :nth-child(5) > [data-card], html:not(.reduz) [data-page] [data-card]:nth-child(5) { animation-delay: 120ms }
+  html:not(.reduz) [data-page] :nth-child(n+6) > [data-card], html:not(.reduz) [data-page] [data-card]:nth-child(n+6) { animation-delay: 150ms }
+  html:not(.reduz) [aria-current="page"] svg, html:not(.reduz) [role="tab"][aria-selected="true"] svg { animation: e-hop 480ms cubic-bezier(.3,1.7,.5,1) }
+  html:not(.reduz) [data-bump] svg { animation: e-gulp 520ms cubic-bezier(.3,1.8,.5,1) }
+  html:not(.reduz) [data-count] { animation: e-rise 500ms cubic-bezier(.3,1.4,.5,1) both }
+  html:not(.reduz) [data-bar-full] { background-image: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.75) 50%, transparent 80%); background-size: 200% 100%; background-repeat: no-repeat; animation: e-sheen 900ms 300ms ease-out both }
+}
+@keyframes e-boing { 0% { transform: scale(1) } 30% { transform: scale(1.14, .9) } 55% { transform: scale(.94, 1.06) } 75% { transform: scale(1.03, .98) } 100% { transform: scale(1) } }
+@keyframes e-ring { from { opacity: .9; transform: scale(.8) } to { opacity: 0; transform: scale(1.9) } }
+@keyframes e-draw { to { stroke-dashoffset: 0 } }
+@keyframes e-sheet { from { opacity: 0; transform: translateY(28px) scale(.94) } 60% { opacity: 1 } }
+@keyframes e-toast { from { opacity: 0; transform: translateY(24px) scale(.85) } }
+@keyframes e-hop { 0% { transform: translateY(0) } 35% { transform: translateY(-5px) scale(1.12) } 70% { transform: translateY(1px) scale(.96) } 100% { transform: none } }
+@keyframes e-gulp { 0% { transform: scale(1) } 35% { transform: scale(1.45) rotate(-8deg) } 65% { transform: scale(.9) rotate(4deg) } 100% { transform: none } }
+@keyframes e-rise { from { opacity: 0; transform: translateY(10px) scale(.96) } }
+@keyframes e-sheen { from { background-position: 150% 0 } to { background-position: -50% 0 } }
 `

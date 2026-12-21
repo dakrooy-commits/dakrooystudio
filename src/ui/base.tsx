@@ -83,7 +83,9 @@ export function Switch({ label, on, onChange }: { label: string; on: boolean; on
   return (
     <Pressable role="switch" aria-checked={on} aria-label={label} onPress={() => onChange(!on)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
       <Txt style={{ flex: 1 }}>{label}</Txt>
-      <View style={{ width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? PINK : c.field, alignItems: on ? 'flex-end' : 'flex-start' }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff' }} /></View>
+      <View dataSet={{ track: '1' }} style={{ width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? PINK : c.field }}>
+        <View dataSet={{ thumb: '1' }} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', transform: [{ translateX: on ? 20 : 0 }], boxShadow: '0 1px 3px rgba(0,0,0,.25)' } as any} />
+      </View>
     </Pressable>
   )
 }
@@ -126,7 +128,7 @@ export function Check({ on, label, onPress, children, right, keep }: { keep?: bo
   return (
     <Row style={{ minHeight: 48, gap: 4 }}>
       <Pressable role="checkbox" aria-checked={on} aria-label={label} onPress={onPress} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: on ? PINK : c.field, backgroundColor: on ? PINK : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: s }] }}>
+        <Animated.View dataSet={{ box: '1' }} style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: on ? PINK : c.field, backgroundColor: on ? PINK : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: s }] }}>
           {on && <Icon name="check" size={16} color={ON_PINK} />}
         </Animated.View>
       </Pressable>

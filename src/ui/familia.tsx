@@ -6,7 +6,6 @@ import { canBeParent, childrenOf, familyColor, familyCount, linkable, nextLabel,
 import { STAGE } from '../lib/labels'
 import { openPost } from '../nav'
 import { createShort, get, linkShort, setPost, setStage, toggleStep, useData } from '../store'
-import { play } from '../lib/som'
 import { PINK, useColors } from '../theme'
 import type { Post, Stage } from '../types'
 import { Btn, Field, IconBtn, Row, Switch, Txt } from './base'
@@ -23,7 +22,7 @@ export function Bar({ value, total, label }: { value: number; total: number; lab
   const pct = total ? Math.round((value / total) * 100) : 0
   return (
     <View role="progressbar" aria-label={label} aria-valuenow={value} aria-valuemax={total} style={{ height: 4, borderRadius: 2, backgroundColor: c.line, overflow: 'hidden' }}>
-      <View dataSet={{ bar: '1' }} style={{ width: `${pct}%`, height: 4, borderRadius: 2, backgroundColor: PINK }} />
+      <View dataSet={pct >= 100 ? { bar: '1', barFull: '1' } : { bar: '1' }} style={{ width: `${pct}%`, height: 4, borderRadius: 2, backgroundColor: PINK }} />
     </View>
   )
 }
@@ -41,7 +40,7 @@ export function Steps({ p }: { p: Post }) {
         {stepsOf(p).map(([k, l]) => {
           const on = !!p.steps?.[k]
           return (
-            <Pressable key={k} role="checkbox" aria-checked={on} onPress={() => { toggleStep(p.id, k); if (!on) play('check', get().settings.sounds) }}
+            <Pressable key={k} role="checkbox" aria-checked={on} onPress={() => toggleStep(p.id, k)}
               style={({ hovered }: any) => ({ minHeight: 36, paddingHorizontal: 12, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: on ? PINK : c.line, backgroundColor: on ? c.sel : hovered ? c.soft : 'transparent' })}>
               <View key={String(on)} dataSet={{ anim: on ? 'pop' : undefined }}><Icon name={on ? 'check' : 'plus'} size={14} color={on ? PINK : c.sub} /></View>
               <Txt v="meta" bold={on}>{l}</Txt>

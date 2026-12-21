@@ -120,7 +120,7 @@ Os Shorts são cortes dos vídeos longos. Na ficha do longo, **Shorts deste víd
 - **Fixar**: a ficha aparece em **Fixadas**, no topo de Hoje. O Ctrl+K mostra primeiro as últimas fichas abertas.
 - **Nova ideia pelo iPhone**: o endereço do app com `?nova=texto` no fim salva o texto como ideia (útil num Atalho do iPhone).
 - **Colagem**: um link do YouTube sozinho vira ideia com o título do vídeo; um texto longo com quebras de linha pode ir direto para a aba Roteiro.
-- **Sons ao concluir** (Ajustes): tons curtos ao marcar um passo, publicar e bater a meta. A vibração não funciona no app do iPhone pelo Safari, porque o iOS não deixa.
+- **Sons e animações** (Ajustes): efeitos sonoros gerados na hora pelo Web Audio (sem arquivos), com volume e clique dos botões opcionais; faíscas, confete e molas em CSS e Web Animations. Só reage ao que você fez no último segundo, então a sincronização fica em silêncio. Reduzir animações tira o movimento, e o som continua. A vibração não funciona no app do iPhone pelo Safari, porque o iOS não deixa.
 
 ## Números
 
@@ -155,7 +155,8 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `src/lib/constancia.ts` e `src/ui/constancia.tsx`: estoque, distribuição, ritmo, resumo e reaproveitamento
 - `src/lib/analise.ts` e `src/ui/analise.tsx`: fora da curva, famílias, temas, sugestões e experimentos
 - `src/lib/acoes.ts` e `src/ui/acoes.tsx`: adiar, preparar publicação, fixar e menu do cartão
-- `src/lib/colar.ts` e `src/lib/som.ts`: colagem inteligente e sons
+- `src/lib/colar.ts`: colagem inteligente
+- `src/lib/som.ts` e `src/ui/juice.ts`: efeitos sonoros, faíscas, voo até o menu e o que reage a cada ação; as animações em CSS ficam em `src/ui/motion.ts`
 - `src/lib/familia.ts` e `src/ui/familia.tsx`: famílias (longo + Shorts), passos e próxima ação
 - `src/cloud.ts` e `src/cloudMerge.ts`: sincronização pelo Drive e as regras de junção
 - `scripts/pagina-web.mjs`: versão para iPhone (manifesto, ícones e funcionamento sem internet)
@@ -172,5 +173,6 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `tests/constancia.py`: estoque, preencher dias vazios, distribuir, comemoração da meta, resumo e calendário
 - `tests/familias.py`: Shorts ligados ao longo, passos, agrupar, calendário e exclusão
 - `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e Reduzir animações
+- `tests/suco.py`: sons (contados no Web Audio), botão afundando, faíscas, voo até o menu e os ajustes que desligam
 - `tests/rotina.py`: preparar publicação, adiar, fixar, menu do cartão, recentes, `?nova=`, texto longo como roteiro e sons
 - `tests/analise.test.ts` (no `npm test`): fora da curva, temas, sugestões, experimentos, adiar e preparar publicação

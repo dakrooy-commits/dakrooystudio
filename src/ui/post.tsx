@@ -8,7 +8,6 @@ import { closePost, openPost, useNav } from '../nav'
 import { isLate } from '../select'
 import { rememberOpen, removeFamily, removePost, setPost, setStage, today, useData, get } from '../store'
 import { contextMenu, FichaActions, PostponeRow, PrepSheet } from './acoes'
-import { play } from '../lib/som'
 import { web } from '../theme'
 import { PINK, useColors } from '../theme'
 import type { Format, Post, Stage } from '../types'
@@ -30,7 +29,6 @@ export function moveTo(p: Post, stage: Stage) {
   if (p.stage === stage) return
   const from = p.stage
   setStage(p.id, stage)
-  if (stage === 'publicado') play('publicado', get().settings.sounds)
   toast(`Movido para ${STAGE[stage]}`, 'Desfazer', () => setPost(p.id, { stage: from, date: p.date }))
 }
 export async function deletePost(p: Post) {

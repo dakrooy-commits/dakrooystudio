@@ -106,8 +106,12 @@ export interface Settings {
   reduceMotion: boolean
   timezone: string
   onboarded: boolean
-  /** Sons curtos ao concluir (opcional). */
+  /** Efeitos sonoros (ligados quando não definido). */
   sounds?: boolean
+  /** Volume dos efeitos. */
+  volume?: 'baixo' | 'medio' | 'alto'
+  /** Clique suave ao tocar em botões (ligado quando não definido). */
+  taps?: boolean
   /** Atalho global de captura no Windows ('' = desligado). */
   hotkey?: string
 }
