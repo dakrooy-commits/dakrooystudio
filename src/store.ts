@@ -4,6 +4,7 @@ const now = () => new Date().toISOString()
 import type { Data, Format, Post, Settings, Stage } from './types'
 import { dayOf } from './lib/date'
 import { combine, emptyData, FIELDS, hydrate, newPost, touch, type MergeChoice } from './model'
+import { inherit } from './lib/familia'
 export { emptyData, hydrate, newPost }
 import { kv } from './lib/kv'
 import { getMedia, putMedia } from './lib/media'
@@ -112,6 +113,26 @@ export function mergePosts(keepId: string, dropId: string, choice: MergeChoice) 
     d.posts = [...d.posts.filter((x) => x.id !== keepId && x.id !== dropId), ...back]
     delete d.deleted[dropId]
   })
+}
+/* ---------- famílias ---------- */
+/** Cria um Short ligado ao vídeo longo, herdando tema e referências (não o roteiro). */
+export function createShort(parentId: string, title: string) {
+  const par = get().posts.find((x) => x.id === parentId)
+  if (!par) return ''
+  return addPost({ ...inherit(par), title })
+}
+export const linkShort = (childId: string, parentId?: string) => setPost(childId, { parentId })
+export function toggleStep(id: string, k: string) {
+  const x = get().posts.find((p) => p.id === id)
+  if (x) setPost(id, { steps: { ...x.steps, [k]: !x.steps?.[k] } })
+}
+/** Exclui o vídeo longo; os Shorts ficam (soltos) ou vão junto. Devolve desfazer. */
+export function removeFamily(id: string, withShorts: boolean) {
+  const kids = get().posts.filter((x) => x.parentId === id)
+  const undos = withShorts ? kids.map((k) => removePost(k.id)) : []
+  if (!withShorts) for (const k of kids) setPost(k.id, { parentId: undefined })
+  const u = removePost(id)
+  return () => { u(); undos.forEach((f) => f()); if (!withShorts) for (const k of kids) setPost(k.id, { parentId: id }) }
 }
 export const setSettings = (p: Partial<Settings>) => mut((d) => {
   const t = now()

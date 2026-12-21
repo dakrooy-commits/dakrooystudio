@@ -23,6 +23,9 @@ with sync_playwright() as p:
     try:
         g.goto(URL); g.evaluate("d => new Promise(ok => { const r = indexedDB.open('estudio', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => { const t = r.result.transaction('kv', 'readwrite'); t.objectStore('kv').put(JSON.stringify(d), 'dados'); t.oncomplete = ok } })", data)
         g.reload(); g.wait_for_timeout(800)
+        for _ in range(30):
+            if kv('dados-antes-2-5'): break
+            g.wait_for_timeout(100)
         assert kv('dados-antes-2-5'), 'sem cópia antes da migração'; ok('cópia dos dados antes da mudança de formato')
         expect(g.get_by_text('1 vídeo do YouTube precisa de você')).to_be_visible(); shot('d1-hoje-pendente')
         g.get_by_text('1 vídeo do YouTube precisa de você').click(); expect(g.get_by_text('É uma destas fichas?')).to_be_visible(); shot('d2-confirmar')

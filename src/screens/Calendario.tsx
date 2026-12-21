@@ -11,6 +11,8 @@ import { Icon } from '../ui/Icon'
 import { Sheet } from '../ui/overlay'
 import { PostCard } from '../ui/post'
 import { WeekStrip } from './Hoje'
+import { familyColor, familyId } from '../lib/familia'
+import { Dot } from '../ui/familia'
 
 let remembered: string | undefined
 export function Calendario() {
@@ -21,6 +23,8 @@ export function Calendario() {
   const z = d.settings.timezone
   const [day, setD] = useState(remembered ?? t)
   const [plan, setPlan] = useState(false)
+  // Família em destaque: os outros conteúdos ficam apagados no calendário.
+  const [fam, setFam] = useState<string>()
   const set = (x: string) => { remembered = x; setD(x) }
   const month = d.ui.agenda.view === 'mes'
   const step = (n: number) => set(month ? addMonths(day, n) : addDays(day, n * 7))
@@ -40,9 +44,14 @@ export function Calendario() {
           <View style={{ minWidth: 28, height: 28, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: x === t ? PINK : 'transparent' }}><Txt bold color={x === t ? ON_PINK : undefined}>{+x.slice(8)}</Txt></View>
           {wide && pubday && <Icon name="flag" size={14} color={c.sub} />}
         </Row>
-        {wide ? xs.slice(0, month ? 3 : 6).map((p) => (
-          <Row key={p.id} style={{ gap: 4 }}><Icon name={p.stage === 'publicado' ? 'check' : 'play'} size={14} color={c.ink} /><Txt v="meta" bold={p.stage !== 'publicado'} numberOfLines={month ? 1 : 3} style={{ flex: 1 }}>{p.title}</Txt></Row>
-        )) : <Row style={{ justifyContent: 'center', gap: 2 }}>{xs.slice(0, 3).map((p) => <Icon key={p.id} name="play" size={11} color={c.ink} fill={p.stage !== 'publicado'} />)}</Row>}
+        {wide ? xs.slice(0, month ? 3 : 6).map((p) => {
+          const f = familyId(d, p)
+          return (
+            <Row key={p.id} style={{ gap: 4, opacity: fam && f !== fam ? 0.3 : 1, borderLeftWidth: f ? 3 : 0, borderColor: f ? familyColor(f) : 'transparent', paddingLeft: f ? 4 : 0 }}>
+              <Icon name={p.stage === 'publicado' ? 'check' : 'play'} size={14} color={c.ink} /><Txt v="meta" bold={p.stage !== 'publicado'} numberOfLines={month ? 1 : 3} style={{ flex: 1 }}>{p.format === 'short' ? 'S · ' : p.format === 'longo' ? 'L · ' : ''}{p.title}</Txt>
+            </Row>
+          )
+        }) : <Row style={{ justifyContent: 'center', gap: 2 }}>{xs.slice(0, 3).map((p) => { const f = familyId(d, p); return f ? <Dot key={p.id} color={familyColor(f)} size={7} /> : <Icon key={p.id} name="play" size={11} color={c.ink} fill={p.stage !== 'publicado'} /> })}</Row>}
       </Pressable>
     )
   }
@@ -66,7 +75,11 @@ export function Calendario() {
       )}
       <View style={{ maxWidth: 720 }}>
         <Section title={longDay(day).replace(/^./, (x) => x.toUpperCase())} right={<Btn small icon="plus" label="Planejar neste dia" onPress={() => setPlan(true)} />}>
-          {items.length ? <View style={{ gap: 8 }}>{items.map((p) => <PostCard key={p.id} p={p} row />)}</View> : <Txt sub>{d.settings.days.includes(new Date(day + 'T00:00Z').getUTCDay()) ? 'Dia de postar, ainda sem nada marcado.' : 'Nada marcado.'}</Txt>}
+          {items.length ? <View style={{ gap: 8 }}>
+            <Row wrap style={{ gap: 6 }}>{[...new Set(items.map((p) => familyId(d, p)).filter((x): x is string => !!x))].map((f) => (
+              <Chip key={f} icon="layers" label={fam === f ? 'Mostrar tudo' : `Destacar família: ${d.posts.find((x) => x.id === f)?.title ?? ''}`} on={fam === f} onPress={() => setFam(fam === f ? undefined : f)} />
+            ))}</Row>
+            {items.map((p) => <PostCard key={p.id} p={p} row />)}</View> : <Txt sub>{d.settings.days.includes(new Date(day + 'T00:00Z').getUTCDay()) ? 'Dia de postar, ainda sem nada marcado.' : 'Nada marcado.'}</Txt>}
         </Section>
       </View>
       {plan && (

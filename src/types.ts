@@ -45,6 +45,12 @@ export interface Post {
   ytIgnored?: string
   /** Quando yt ou stats mudaram pela última vez (separado das edições do criador). */
   ytAt?: string
+  /** Vídeo longo de origem (Shorts derivados). */
+  parentId?: string
+  /** Passos de produção marcados (ver lib/familia.ts). */
+  steps?: Record<string, boolean>
+  /** Pronto para publicar, mesmo sem todos os passos marcados. */
+  ready?: boolean
   /** Quando cada campo foi editado (sincronização campo a campo). Sem a chave, vale updatedAt. */
   at?: Record<string, string>
   createdAt: string
@@ -85,7 +91,7 @@ export interface Settings {
 }
 export interface UiPrefs {
   ideas: { q: string; format: string; fav: boolean }
-  posts: { format: string; stage: Stage; allPublished: boolean }
+  posts: { format: string; stage: Stage; allPublished: boolean; group: boolean }
   agenda: { view: 'semana' | 'mes' }
   draft: { text: string; format: Format }
   read: { size: number }

@@ -6,16 +6,18 @@ import { pickImage } from '../lib/media'
 import { splitCapture } from '../lib/text'
 import { closePost, openPost, useNav } from '../nav'
 import { isLate } from '../select'
-import { removePost, setPost, setStage, today, useData } from '../store'
+import { removeFamily, removePost, setPost, setStage, today, useData, get } from '../store'
 import { PINK, useColors } from '../theme'
 import type { Format, Post, Stage } from '../types'
 import { Btn, Chip, Cover, Field, IconBtn, Link, Pick, Row, Tag, Txt, useDrag } from './base'
 import { ReadMode, ScriptTab } from './roteiro'
 import { startMerge } from './duplicadas'
 import { cardAnim } from './motion'
+import { CardFamily, ParentLine, ShortsSection, Steps } from './familia'
+import { childrenOf, familyColor, familyId } from '../lib/familia'
 import { DateButton } from './dates'
 import { Icon } from './Icon'
-import { confirm, Sheet, toast } from './overlay'
+import { ask, confirm, Sheet, toast } from './overlay'
 
 export const openUrl = (u: string) => Linking.openURL(/^https?:\/\//i.test(u) ? u : 'https://' + u).catch(() => toast('Não deu para abrir o link'))
 export const nf = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })
@@ -27,7 +29,20 @@ export function moveTo(p: Post, stage: Stage) {
   setStage(p.id, stage)
   toast(`Movido para ${STAGE[stage]}`, 'Desfazer', () => setPost(p.id, { stage: from, date: p.date }))
 }
-export function deletePost(p: Post) {
+export async function deletePost(p: Post) {
+  const kids = childrenOf(get(), p.id)
+  if (kids.length) {
+    const v = await ask(`Excluir “${p.title || 'Sem título'}”?`, [
+      { label: 'Excluir só o vídeo longo', value: 'so', danger: true },
+      { label: `Excluir com os ${kids.length} Shorts`, value: 'todos', danger: true },
+      { label: 'Cancelar', value: 'n' },
+    ], `Ele tem ${kids.length} Short${kids.length > 1 ? 's' : ''} ligado${kids.length > 1 ? 's' : ''}. Excluindo só o longo, os Shorts continuam, soltos.`)
+    if (v !== 'so' && v !== 'todos') return
+    const undo = removeFamily(p.id, v === 'todos')
+    closePost()
+    toast(v === 'todos' ? 'Vídeo e Shorts excluídos' : 'Vídeo longo excluído', 'Desfazer', undo)
+    return
+  }
   const undo = removePost(p.id)
   closePost()
   toast(p.stage === 'ideia' ? 'Ideia excluída' : 'Postagem excluída', 'Desfazer', undo)
@@ -45,9 +60,11 @@ export function When({ p }: { p: Post }) {
 export function PostCard({ p, row }: { p: Post; row?: boolean }) {
   const c = useColors()
   const drag = useDrag(p.id)
+  const d = useData()
   const img = p.yt?.thumb
+  const fam = familyId(d, p)
   return (
-    <View ref={drag.ref} dataSet={{ card: '1', anim: cardAnim(p) }} style={{ borderRadius: 16, borderWidth: 1, borderColor: c.dark ? c.raised : c.line, backgroundColor: c.raised, overflow: 'hidden' }}>
+    <View ref={drag.ref} dataSet={{ card: '1', anim: cardAnim(p) }} style={{ borderLeftWidth: fam ? 4 : 1, borderLeftColor: fam ? familyColor(fam) : undefined, borderRadius: 16, borderWidth: 1, borderColor: c.dark ? c.raised : c.line, backgroundColor: c.raised, overflow: 'hidden' }}>
       <Pressable role="button" aria-label={`Abrir ${p.title}`} onPress={() => openPost(p.id)} style={({ hovered }: any) => [{ padding: 10, gap: 8, backgroundColor: hovered ? c.soft : 'transparent' }, row && { flexDirection: 'row', alignItems: 'center' }]}>
         {(img || p.coverId) && <View style={row ? { width: 96 } : null}><Cover uri={img} id={p.coverId} title={p.title} ratio={16 / 9} bare /></View>}
         <View style={{ gap: 4, flex: row ? 1 : undefined }}>
@@ -58,6 +75,7 @@ export function PostCard({ p, row }: { p: Post; row?: boolean }) {
             {p.stage === 'publicado' && p.yt && <Tag icon="play" label={`${compact(p.yt.views)} visualizações`} />}
             {p.stage !== 'publicado' && p.script?.trim() ? <Tag icon="pencil" label="Com roteiro" /> : null}
           </Row>
+          <CardFamily p={p} />
         </View>
       </Pressable>
     </View>
@@ -118,6 +136,9 @@ function FichaIn({ p }: { p: Post }) {
           </Row>
         </View>
       )}
+      <ParentLine p={p} />
+      <Steps p={p} />
+      <ShortsSection p={p} />
       {v && <YtBlock p={p} />}
       <Field label="Anotações" value={p.notes} onChangeText={(notes) => set({ notes })} multiline placeholder="Legenda, hashtags, o que quiser" inputStyle={{ minHeight: 120 }} />
       <View style={{ gap: 4 }}>

@@ -1,7 +1,9 @@
-# Versão 2.6.0
+# Versão 2.7.0
 
-- Ícone certo na barra de tarefas: o programa apaga sozinho um atalho antigo, de uma das primeiras versões, que fazia o Windows mostrar um ícone genérico.
-- Animações leves (de 120 a 260 ms): ideia nova entra deslizando, a postagem que muda de etapa dá um pulso, a estrela de favorita dá um pulinho, os painéis abrem suaves e a nuvem gira enquanto sincroniza. "Reduzir animações", em Ajustes, desliga tudo.
-- Arrastar no PC: o cartão sobe inclinado com sombra, a coluna de destino fica marcada e o cartão encaixa com um pulso. Desfazer continua no aviso.
-- Ctrl+K virou "Buscar ou fazer": busca fichas, mostra as recentes e faz ações (nova ideia, nova postagem, ir para uma tela, sincronizar, atualizar o YouTube, trocar o tema, procurar duplicadas). Setas para escolher, Enter para fazer. Se nada bater, Enter salva o texto como ideia.
-- Ctrl+1 a Ctrl+6 trocam de tela.
+- Famílias de conteúdo: na ficha do vídeo longo, a seção "Shorts deste vídeo" mostra os cortes ligados a ele, com "2 de 4 publicados", etapa e data de cada um. Dá para criar um Short ali (ele herda tema e referências, nunca o roteiro), ligar um Short que já existe (inclusive os que vieram do YouTube) e desligar.
+- Na ficha do Short aparece de qual vídeo ele saiu.
+- Passos de produção opcionais: Roteiro, Gravação, Edição, Thumbnail e Envio para vídeos longos; Produção, Preparação e Envio para Shorts. "Pronto para publicar" vale mesmo sem marcar todos.
+- Cartões com a próxima ação e uma barra de progresso ("Próximo: gravar · 1/5"), quantos Shorts o longo tem e, nos Shorts, de qual vídeo saíram. Cada família tem uma cor discreta.
+- Postagens: "Agrupar por vídeo" junta os Shorts com o longo de origem (opcional).
+- Calendário: S e L antes do título, a cor da família e "Destacar família" para apagar o resto.
+- Excluir um vídeo longo com Shorts pergunta se é só ele (os Shorts ficam, soltos) ou com os Shorts. Dá para desfazer.

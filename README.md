@@ -99,6 +99,10 @@ São dois logins do Google, separados: o **YouTube** usa a conta do canal (que p
 
 **Publicar a versão do iPhone:** `node scripts/pagina-web.mjs` gera `dist-web/`; o conteúdo vai para a branch `gh-pages` (em **Settings → Pages**, a origem é essa branch). O app do iPhone se atualiza sozinho na próxima vez que abrir com internet.
 
+## Famílias: vídeo longo e Shorts
+
+Os Shorts são cortes dos vídeos longos. Na ficha do longo, **Shorts deste vídeo** cria um Short ligado (herda tema e referências, não o roteiro), liga um que já existe ou desliga. O vínculo fica no campo `parentId` da ficha do Short e sincroniza como os outros campos. Cada ficha em produção tem passos opcionais (longo: Roteiro, Gravação, Edição, Thumbnail, Envio; Short: Produção, Preparação, Envio) e **Pronto para publicar**; o cartão mostra a próxima ação.
+
 ## Vídeos do YouTube e fichas repetidas
 
 O vínculo entre ficha e vídeo é pelo ID do vídeo; depois de ligado, mudar o título no YouTube não cria outra ficha. Para ligar um vídeo novo a uma ficha ainda sem vínculo, o app compara título (igual ou parecido), formato e data. Com um candidato claro, liga sozinho; com dúvida, mostra **"vídeo do YouTube precisa de você"** em Hoje para você escolher a ficha ou criar uma nova. **Mesclar** (na ficha, ou em Ajustes → Procurar fichas duplicadas) junta duas fichas e pode ser desfeito.
@@ -121,6 +125,7 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `src/store.ts` e `src/model.ts`: dados, salvamento, backup e conversão da versão 1
 - `src/lib/youtube.ts`: leitura do YouTube e junção com as postagens
 - `src/lib/google.ts`: login do Google (no PC, pelo programa; na web, por redirecionamento)
+- `src/lib/familia.ts` e `src/ui/familia.tsx`: famílias (longo + Shorts), passos e próxima ação
 - `src/cloud.ts` e `src/cloudMerge.ts`: sincronização pelo Drive e as regras de junção
 - `scripts/pagina-web.mjs`: versão para iPhone (manifesto, ícones e funcionamento sem internet)
 - `electron/`: janela do Windows, instalação na primeira vez (`instalar.cjs`), login do Google (`youtube.cjs`) e aviso de versão (`updates.cjs`)
@@ -133,4 +138,5 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `tests/youtube-electron.py` e `tests/atualizacao-electron.py`: programa do Windows contra um Google e um GitHub simulados (`tests/google-mock.cjs`)
 - `tests/sincronizar.py`: programa do PC e app do iPhone sincronizando pelo Drive simulado
 - `tests/duplicadas.py`: confirmar vídeo em dúvida, procurar duplicadas e mesclar fichas
+- `tests/familias.py`: Shorts ligados ao longo, passos, agrupar, calendário e exclusão
 - `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e Reduzir animações

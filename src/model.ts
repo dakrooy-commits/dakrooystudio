@@ -11,7 +11,7 @@ export function emptyData(): Data {
     youtube: { daily: [] },
     ui: {
       ideas: { q: '', format: '', fav: false },
-      posts: { format: '', stage: 'fazendo', allPublished: false },
+      posts: { format: '', stage: 'fazendo', allPublished: false, group: false },
       agenda: { view: 'semana' },
       draft: { text: '', format: '' },
       read: { size: 40 },
@@ -62,7 +62,7 @@ export function hydrate(raw: any): Data {
 }
 
 /** Campos que o criador edita: cada um sincroniza separado. */
-export const FIELDS = ['title', 'format', 'stage', 'date', 'notes', 'script', 'links', 'tema', 'coverId', 'fav', 'ytIgnored'] as const
+export const FIELDS = ['title', 'format', 'stage', 'date', 'notes', 'script', 'links', 'tema', 'coverId', 'fav', 'ytIgnored', 'parentId', 'steps', 'ready'] as const
 /** Marca os campos como editados agora. */
 export function touch(x: Post, keys: string[], t = new Date().toISOString()) {
   x.updatedAt = t
@@ -98,6 +98,11 @@ export function combine(a: Post, b: Post, choice: MergeChoice = {}, t = new Date
     else if (c === 'ambos' && (k === 'notes' || k === 'script')) out[k] = `${va}\n\n---\n\n${vb}`
   }
   out.links = [...new Set([...a.links, ...b.links])]
+  out.parentId = a.parentId ?? b.parentId
+  if (!out.parentId) delete out.parentId
+  if (a.steps || b.steps) out.steps = { ...b.steps, ...a.steps }
+  out.ready = a.ready || b.ready || undefined
+  if (!out.ready) delete out.ready
   out.fav = a.fav || b.fav || undefined
   if (!out.fav) delete out.fav
   if (!a.yt && b.yt) { out.yt = b.yt; out.stats = b.stats; out.ytAt = b.ytAt }
