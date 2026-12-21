@@ -1,6 +1,4 @@
-# Versão 2.4.0
+# Versão 2.4.1
 
-- Abre muito mais rápido: na primeira vez, o programa se instala no PC (leva alguns segundos, só desta vez) e depois abre em 1 ou 2 segundos, sem descompactar 100 MB toda vez.
-- Atalho Estúdio do canal na Área de Trabalho e no menu Iniciar.
-- As atualizações instalam por cima sozinhas e o programa reabre.
-- Suas postagens, ajustes e conexões continuam: ficam fora do programa.
+- Ícone do Estúdio do canal na barra de tarefas, no atalho da Área de Trabalho e no menu Iniciar (antes aparecia um ícone genérico).
+- Os atalhos são refeitos sozinhos ao abrir o programa.

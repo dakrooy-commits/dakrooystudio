@@ -28,9 +28,11 @@ async function retry(fn, secs = 30) {
 }
 function shortcuts() {
   if (process.platform !== 'win32') return
-  const link = { target: path.join(target(), exe()), cwd: target(), description: 'Estúdio do canal', icon: path.join(target(), exe()), iconIndex: 0, appUserModelId: 'br.estudio.canal' }
+  const ico = path.join(target(), 'resources', 'icon.ico')
+  const link = { target: path.join(target(), exe()), cwd: target(), description: 'Estúdio do canal', icon: fs.existsSync(ico) ? ico : path.join(target(), exe()), iconIndex: 0, appUserModelId: 'br.estudio.canal' }
   const start = path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs')
   for (const dir of [app.getPath('desktop'), start]) {
+    // 'create' substitui o atalho existente: atualizar já conserta ícone e caminho.
     try { shell.writeShortcutLink(path.join(dir, 'Estúdio do canal.lnk'), 'create', link) } catch {}
   }
 }
@@ -69,7 +71,12 @@ async function install() {
  * Se algo der errado, o programa abre normalmente como portátil.
  */
 async function handle() {
-  if (installed()) { fs.rm(target() + '.antiga', { recursive: true, force: true }, () => {}); return false }
+  if (installed()) {
+    fs.rm(target() + '.antiga', { recursive: true, force: true }, () => {})
+    // Refaz os atalhos a cada abertura: conserta ícone e caminho de versões antigas.
+    app.whenReady().then(shortcuts).catch(() => {})
+    return false
+  }
   if (!portable()) return false
   const updating = process.argv.includes('--atualizar')
   if (!updating && installedVersion() === pkg.version && fs.existsSync(path.join(target(), exe()))) { launch(); return true }

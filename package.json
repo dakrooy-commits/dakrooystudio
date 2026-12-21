@@ -1,6 +1,6 @@
 {
   "name": "estudio-do-canal",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
@@ -79,11 +79,17 @@
           ]
         }
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon.ico"
     },
     "portable": {
       "artifactName": "Estudio-do-canal-${version}.exe"
-    }
+    },
+    "extraResources": [
+      {
+        "from": "assets/icon.ico",
+        "to": "icon.ico"
+      }
+    ]
   },
   "updates": {
     "repo": "dakrooy-commits/dakrooystudio"

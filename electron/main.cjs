@@ -69,7 +69,8 @@ let win
 function open() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 390, minHeight: 600, show: false, title: 'Estúdio do canal', backgroundColor: '#FB3C79', autoHideMenuBar: true,
-    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    // No Windows, a barra de tarefas mostra melhor um .ico com vários tamanhos.
+    icon: process.platform === 'win32' && app.isPackaged ? path.join(process.resourcesPath, 'icon.ico') : path.join(__dirname, '..', 'assets', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   })
   win.once('ready-to-show', () => win.show())
