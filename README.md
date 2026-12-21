@@ -30,7 +30,7 @@ Arquivos na pasta `%APPDATA%\Estúdio do canal\dados\` (cole esse endereço na b
 
 Cada gravação vai primeiro para um arquivo temporário e só então substitui o anterior, então uma queda de energia não corrompe os dados. O programa salva sozinho, cerca de meio segundo depois de cada mudança.
 
-Apagar o `.exe` não apaga os dados. Para começar do zero, feche o programa e apague a pasta `Estúdio do canal` dentro de `%APPDATA%`.
+Na primeira vez que abre, o `.exe` se copia já descompactado para `%LOCALAPPDATA%\Programs\Estudio do canal` e cria o atalho **Estúdio do canal** na Área de Trabalho e no Iniciar; dali em diante abre pelo atalho, em 1 ou 2 segundos. Apagar essa pasta, os atalhos ou o `.exe` baixado não apaga os dados. Para começar do zero, feche o programa e apague a pasta `Estúdio do canal` dentro de `%APPDATA%`.
 
 ### App do iPhone (pelo Safari)
 
@@ -101,7 +101,7 @@ Em **Ajustes → Conectar o YouTube**, o app mostra o passo a passo do Google Cl
 2. Escreva o que mudou em `NOVIDADES.md`.
 3. Rode `publicar-versao.bat`. Ele gera o `.exe` e cria a versão no GitHub com o GitHub CLI.
 
-O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mostra **Atualizar** na barra lateral, com o que mudou. **Atualizar agora** baixa o `.exe` novo para a mesma pasta do atual, confere o tamanho e o hash do arquivo, abre a versão nova e fecha a antiga. Os dados continuam, porque ficam fora do programa. O arquivo da versão antiga pode ser apagado depois. Também dá para procurar na hora em **Ajustes → Versão**.
+O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mostra **Atualizar** na barra lateral, com o que mudou. **Atualizar agora** baixa o `.exe` novo, confere o tamanho e o hash do arquivo, fecha o programa; o `.exe` novo se instala por cima e abre. Os dados continuam, porque ficam fora do programa. Também dá para procurar na hora em **Ajustes → Versão**.
 
 ## Código
 
@@ -111,7 +111,7 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `src/lib/google.ts`: login do Google (no PC, pelo programa; na web, por redirecionamento)
 - `src/cloud.ts` e `src/cloudMerge.ts`: sincronização pelo Drive e as regras de junção
 - `scripts/pagina-web.mjs`: versão para iPhone (manifesto, ícones e funcionamento sem internet)
-- `electron/`: janela do Windows, login do Google (`youtube.cjs`) e aviso de versão (`updates.cjs`)
+- `electron/`: janela do Windows, instalação na primeira vez (`instalar.cjs`), login do Google (`youtube.cjs`) e aviso de versão (`updates.cjs`)
 - `src/theme.ts` e `src/ui/Mascot.tsx`: cores e mascote
 
 ## Testes

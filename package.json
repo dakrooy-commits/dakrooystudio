@@ -1,6 +1,6 @@
 {
   "name": "estudio-do-canal",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
@@ -42,7 +42,6 @@
     "web": "expo start --web",
     "build:web": "expo export --platform web",
     "windows": "npm run build:web && electron electron/main.cjs",
-    "windows:instalador": "npm run build:web && electron-builder --win",
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "windows:portatil": "npm run build:web && electron-builder --win portable"
@@ -74,12 +73,6 @@
     "win": {
       "target": [
         {
-          "target": "nsis",
-          "arch": [
-            "x64"
-          ]
-        },
-        {
           "target": "portable",
           "arch": [
             "x64"
@@ -87,12 +80,6 @@
         }
       ],
       "icon": "assets/icon.png"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true,
-      "artifactName": "Estudio-do-canal-Instalador.exe",
-      "language": "1046"
     },
     "portable": {
       "artifactName": "Estudio-do-canal-${version}.exe"

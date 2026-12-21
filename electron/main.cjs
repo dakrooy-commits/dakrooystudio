@@ -5,10 +5,13 @@ const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const yt = require('./youtube.cjs')
 const updates = require('./updates.cjs')
+const instalar = require('./instalar.cjs')
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
-if (!app.requestSingleInstanceLock()) app.quit()
 if (process.env.ESTUDIO_DADOS) app.setPath('userData', process.env.ESTUDIO_DADOS)
+let booted = false
+// Fechar a janelinha de "Instalando" não pode encerrar o programa antes de ele abrir.
+app.on('window-all-closed', () => { if (booted) app.quit() })
 
 const DIST = path.join(__dirname, '..', 'dist')
 const dir = () => path.join(app.getPath('userData'), 'dados')
@@ -75,18 +78,26 @@ function open() {
   win.webContents.session.setPermissionRequestHandler((_, perm, cb) => cb(perm === 'clipboard-sanitized-write'))
   win.loadURL('app://estudio/index.html')
 }
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
-app.setAppUserModelId('br.estudio.canal')
-app.whenReady().then(() => {
-  protocol.handle('app', (req) => {
-    const p = path.normalize(path.join(DIST, decodeURIComponent(new URL(req.url).pathname)))
-    if (p !== DIST && !p.startsWith(DIST + path.sep)) return new Response('', { status: 403 })
-    return net.fetch(pathToFileURL(fs.existsSync(p) && fs.statSync(p).isFile() ? p : path.join(DIST, 'index.html')).toString())
-  })
-  Menu.setApplicationMenu(Menu.buildFromTemplate([
-    { label: 'Editar', submenu: [{ role: 'undo', label: 'Desfazer' }, { role: 'redo', label: 'Refazer' }, { type: 'separator' }, { role: 'cut', label: 'Recortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar' }, { role: 'selectAll', label: 'Selecionar tudo' }] },
-    { label: 'Exibir', submenu: [{ role: 'zoomIn', label: 'Aumentar' }, { role: 'zoomOut', label: 'Diminuir' }, { role: 'resetZoom', label: 'Tamanho normal' }, { role: 'togglefullscreen', label: 'Tela cheia' }] },
-  ]))
-  open()
+// O portátil se instala na primeira vez (e nas atualizações) e entrega para a cópia instalada.
+instalar.handle().then((done) => {
+  if (done) { app.quit(); return }
+  if (!app.requestSingleInstanceLock()) { app.quit(); return }
+  booted = true
+  boot()
 })
-app.on('window-all-closed', () => app.quit())
+function boot() {
+  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
+  app.setAppUserModelId('br.estudio.canal')
+  app.whenReady().then(() => {
+    protocol.handle('app', (req) => {
+      const p = path.normalize(path.join(DIST, decodeURIComponent(new URL(req.url).pathname)))
+      if (p !== DIST && !p.startsWith(DIST + path.sep)) return new Response('', { status: 403 })
+      return net.fetch(pathToFileURL(fs.existsSync(p) && fs.statSync(p).isFile() ? p : path.join(DIST, 'index.html')).toString())
+    })
+    Menu.setApplicationMenu(Menu.buildFromTemplate([
+      { label: 'Editar', submenu: [{ role: 'undo', label: 'Desfazer' }, { role: 'redo', label: 'Refazer' }, { type: 'separator' }, { role: 'cut', label: 'Recortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar' }, { role: 'selectAll', label: 'Selecionar tudo' }] },
+      { label: 'Exibir', submenu: [{ role: 'zoomIn', label: 'Aumentar' }, { role: 'zoomOut', label: 'Diminuir' }, { role: 'resetZoom', label: 'Tamanho normal' }, { role: 'togglefullscreen', label: 'Tela cheia' }] },
+    ]))
+    open()
+  })
+}

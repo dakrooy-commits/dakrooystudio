@@ -141,7 +141,7 @@ export function UpdateSheet() {
       {info.notes ? <View style={{ gap: 4 }}><Txt v="meta" bold>O que mudou</Txt><Txt>{info.notes}</Txt></View> : null}
       {busy && <View role="progressbar" aria-valuenow={installing} aria-valuemax={100} aria-label="Download da atualização" style={{ height: 6, borderRadius: 3, backgroundColor: '#E3DDE6', overflow: 'hidden' }}><View style={{ width: `${installing}%`, height: 6, backgroundColor: '#FB3C79' }} /></View>}
       {installed ? <Txt>A versão nova vai abrir em instantes e esta janela fecha sozinha.</Txt>
-        : info.canInstall ? <Txt v="meta" sub>O programa baixa a versão nova para a mesma pasta, abre ela e fecha esta. Suas postagens, ajustes e a conexão com o YouTube continuam. Depois, pode apagar o arquivo da versão antiga.</Txt>
+        : info.canInstall ? <Txt v="meta" sub>O programa baixa a versão nova, instala e abre de novo sozinho. Suas postagens, ajustes e conexões continuam.</Txt>
           : <View style={{ gap: 4 }}>
             <Txt v="meta" bold>Como atualizar</Txt>
             <Txt v="meta">1. Baixe o arquivo novo.</Txt>
