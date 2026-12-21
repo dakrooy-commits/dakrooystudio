@@ -54,11 +54,11 @@ ipcMain.handle('yt:connect', (e, id, secret) => { trusted(e); return yt.connect(
 ipcMain.handle('yt:cancel', (e) => { trusted(e); yt.cancel() })
 ipcMain.handle('yt:get', (e, url) => { trusted(e); return yt.get(url) })
 ipcMain.handle('yt:request', (e, m, url, type, body) => { trusted(e); return yt.request(m, url, type, body) })
-ipcMain.handle('yt:reconnect', (e) => { trusted(e); return yt.reconnect() })
+ipcMain.handle('yt:connectDrive', (e) => { trusted(e); return yt.connectDrive() })
 ipcMain.handle('yt:status', (e) => { trusted(e); return yt.status() })
 ipcMain.handle('upd:check', (e) => { trusted(e); return updates.check() })
 ipcMain.handle('upd:install', (e) => { trusted(e); return updates.install((pct) => { if (!e.sender.isDestroyed()) e.sender.send('upd:progress', pct) }) })
-ipcMain.handle('yt:disconnect', (e) => { trusted(e); return yt.disconnect() })
+ipcMain.handle('yt:disconnect', (e, which) => { trusted(e); return yt.disconnect(which === 'drive' ? 'drive' : 'yt') })
 ipcMain.on('notify', (e, title, body) => { trusted(e); if (Notification.isSupported()) new Notification({ title: String(title), body: String(body) }).show() })
 
 const external = (url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url) }

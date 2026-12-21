@@ -25,7 +25,7 @@ Arquivos na pasta `%APPDATA%\Estúdio do canal\dados\` (cole esse endereço na b
 | `dados.txt` | Ideias, postagens, ajustes e o último resumo do YouTube, em JSON |
 | `dados.bak` | A versão anterior de `dados.txt`, para o caso de o arquivo se corromper |
 | `img-*.txt` | Capas e avatar que você escolheu, como imagem embutida no texto |
-| `youtube.bin` | ID e chave secreta do cliente do Google e a autorização (YouTube e Drive), **criptografados pelo Windows** para a sua conta de usuário |
+| `youtube.bin` | ID e chave secreta do cliente do Google e as duas autorizações (YouTube e Drive), **criptografados pelo Windows** para a sua conta de usuário |
 | `dados-versao-1.txt` | Só existe se você usou a primeira versão: cópia dos dados antigos antes da conversão |
 
 Cada gravação vai primeiro para um arquivo temporário e só então substitui o anterior, então uma queda de energia não corrompe os dados. O programa salva sozinho, cerca de meio segundo depois de cada mudança.
@@ -34,7 +34,7 @@ Apagar o `.exe` não apaga os dados. Para começar do zero, feche o programa e a
 
 ### App do iPhone (pelo Safari)
 
-No armazenamento do próprio app (IndexedDB, banco `estudio`), separado do Safari. O acesso ao Google fica guardado ali também e dura cerca de 1 hora; ao abrir o app depois disso, ele renova sozinho, sem pedir nada. Apagar o app da Tela de Início apaga essa cópia; com a sincronização ligada, basta instalar de novo e entrar no Google.
+No armazenamento do próprio app (IndexedDB, banco `estudio`), separado do Safari. Os acessos ao Google (Drive e YouTube) ficam guardados ali também e duram cerca de 1 hora; ao abrir o app depois disso, ele renova sozinho, sem pedir nada. Apagar o app da Tela de Início apaga essa cópia; com a sincronização ligada, basta instalar de novo e entrar no Google.
 
 ### Na nuvem (só com a sincronização ligada)
 
@@ -75,7 +75,9 @@ Precisa do [Node.js LTS](https://nodejs.org). Na primeira vez, rode `npm install
 
 Cada postagem guarda quando foi editada. Ao sincronizar, vale a versão mais recente de cada uma; os números do YouTube são juntados à parte, para uma atualização automática não desfazer o que você escreveu. Apagar vale só se foi depois da última edição. O app sincroniza ao abrir, ao voltar para ele, uns segundos depois de cada mudança e a cada minuto.
 
-**No PC:** em **Ajustes → Sincronizar com o iPhone**, toque em **Ligar a sincronização**. O Google abre de novo: marque todas as caixas, inclusive a do Drive. Se aparecer o aviso de ativar a API, ative a **Google Drive API** no mesmo projeto do Google Cloud.
+São dois logins do Google, separados: o **YouTube** usa a conta do canal (que pode ser uma Conta de Marca) e a **sincronização** usa a sua **conta pessoal** (a do Gmail), porque Contas de Marca não têm Google Drive.
+
+**No PC:** em **Ajustes → Sincronizar com o iPhone**, toque em **Ligar a sincronização**. Na tela do Google, escolha a conta pessoal e marque a caixa do Drive. Se aparecer o aviso de ativar a API, ative a **Google Drive API** no mesmo projeto do Google Cloud.
 
 **Uma vez, no Google Cloud** (mesmo projeto do YouTube), para o app do iPhone:
 
@@ -85,7 +87,7 @@ Cada postagem guarda quando foi editada. Ao sincronizar, vale a versão mais rec
 4. Em **URIs de redirecionamento autorizados**, adicione `https://dakrooy-commits.github.io/dakrooystudio/`.
 5. Coloque o **ID do cliente** em `web-config.json` (`googleWebClient`). O ID do cliente web não é segredo; a chave secreta não é usada e não deve ir para o repositório.
 
-**No iPhone:** abra https://dakrooy-commits.github.io/dakrooystudio/ no Safari, toque em **Compartilhar → Adicionar à Tela de Início**, abra o app pela Tela de Início e toque em **Entrar com o Google**, com a mesma conta.
+**No iPhone:** abra https://dakrooy-commits.github.io/dakrooystudio/ no Safari, toque em **Compartilhar → Adicionar à Tela de Início**, abra o app pela Tela de Início e toque em **Entrar com o Google**, com a mesma conta pessoal. Para ver os números no iPhone, conecte também o YouTube em Ajustes, escolhendo o canal.
 
 **Publicar a versão do iPhone:** `node scripts/pagina-web.mjs` gera `dist-web/`; o conteúdo vai para a branch `gh-pages` (em **Settings → Pages**, a origem é essa branch). O app do iPhone se atualiza sozinho na próxima vez que abrir com internet.
 

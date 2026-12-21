@@ -53,17 +53,20 @@ http.createServer((req, res) => {
   if (u.pathname === '/auth' && u.searchParams.get('response_type') === 'token') {
     const r = u.searchParams.get('redirect_uri'), st = u.searchParams.get('state')
     const silent = u.searchParams.get('prompt') === 'none'
-    const scope = state.noDrive ? SC.replace(/ \S+drive.appdata/, '') : SC
+    const asked = u.searchParams.get('scope') || ''
+    if (state.brandDrive && asked.includes('drive') && asked.includes('youtube')) { res.writeHead(200, { 'content-type': 'text/html' }); return res.end('Serviço indisponível') }
+    const scope = state.noDrive ? asked.replace(/ ?\S+drive.appdata/, '') : asked
     res.writeHead(302, { location: silent && !state.silentOk ? `${r}#error=interaction_required&state=${st}` : `${r}#access_token=tokweb${Date.now()}&token_type=Bearer&expires_in=${state.webExpires ?? 3600}&scope=${encodeURIComponent(scope)}&state=${st}` })
     return res.end()
   }
-  if (u.pathname === '/auth') { res.writeHead(302, { location: `${u.searchParams.get('redirect_uri')}/?code=codigo&state=${u.searchParams.get('state')}` }); return res.end() }
+  if (u.pathname === '/auth') {
+    state.lastAuthScope = u.searchParams.get('scope'); res.writeHead(302, { location: `${u.searchParams.get('redirect_uri')}/?code=codigo&state=${u.searchParams.get('state')}` }); return res.end() }
   if (u.pathname === '/token') {
     let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
       const p = new URLSearchParams(b)
       if (p.get('grant_type') === 'refresh_token' && !state.refreshOk) return json(res, 400, { error: 'invalid_grant' })
       if (p.get('grant_type') === 'authorization_code' && (!p.get('code_verifier') || p.get('client_secret') !== 'segredo')) return json(res, 401, { error: 'invalid_client' })
-      json(res, 200, { access_token: 'tok' + Date.now(), expires_in: 3600, refresh_token: 'refresh', scope: state.noDrive ? SC.replace(/ \S+drive.appdata/, '') : SC })
+      json(res, 200, { access_token: 'tok' + Date.now(), expires_in: 3600, refresh_token: 'refresh', scope: state.noDrive ? (state.lastAuthScope || SC).replace(/ ?\S+drive.appdata/, '') : state.lastAuthScope || SC })
     }); return
   }
   if (u.pathname === '/releases/latest') return state.release ? json(res, 200, state.release) : json(res, 404, { message: 'Not Found' })

@@ -16,8 +16,8 @@ q = None
 with sync_playwright() as p:
     errs = []
     try:
-        # ---------- PC: conexão antiga, sem a permissão do Drive ----------
-        ctl(noDrive=True)
+        # ---------- PC: YouTube com a conta do canal, sincronização com a conta pessoal ----------
+        ctl(brandDrive=True)
         q = electron()
         for _ in range(60):
             try: b = p.chromium.connect_over_cdp('http://127.0.0.1:9333'); break
@@ -31,8 +31,12 @@ with sync_playwright() as p:
         btn('Nova postagem').click(); g.get_by_label('Título', exact=True).fill('Vou apagar no iPhone'); btn('Pronto', exact=True).click()
         link('Ajustes', exact=True).click(); btn('Conectar o YouTube').first.click()
         g.get_by_label('ID do cliente').fill('123-abc.apps.googleusercontent.com'); g.get_by_label('Chave secreta do cliente').fill('segredo'); btn('Conectar', exact=True).click()
-        expect(btn('Ligar a sincronização')).to_be_visible(); g.screenshot(path=f'{OUT}/s1-pc-falta-permissao.png'); ok('conexão sem o Drive pede para ligar a sincronização')
+        expect(btn('Ligar a sincronização')).to_be_visible(); g.screenshot(path=f'{OUT}/s1-pc-ligar.png')
+        assert 'drive' not in ctl()['lastAuthScope'], 'YouTube pediu o Drive junto'
+        ctl(noDrive=True); btn('Ligar a sincronização').click(); expect(g.get_by_text('A permissão do Google Drive ficou desmarcada. Tente de novo e marque a caixa.')).to_be_visible()
         ctl(noDrive=False); btn('Ligar a sincronização').click()
+        assert ctl()['lastAuthScope'] == 'https://www.googleapis.com/auth/drive.appdata'
+        ok('YouTube e Drive são logins separados (Conta de Marca não tem Drive); Drive desmarcado é explicado')
         expect(g.get_by_text(re.compile('^Sincronizado')).first).to_be_visible(timeout=15000); g.screenshot(path=f'{OUT}/s2-pc-ajustes.png')
         files = ctl()['files']; dados = [f for f in files.values() if f['name'] == 'dados.json']
         assert len(dados) == 1 and 'roteiro escrito no PC' in dados[0]['content'] and 'Clutch impossível' in dados[0]['content'], 'nuvem sem os dados'
@@ -50,7 +54,13 @@ with sync_playwright() as p:
         wb('Entrar com o Google').click()
         expect(w.get_by_text('Vídeo do PC').first).to_be_visible(timeout=15000); w.wait_for_timeout(800); w.screenshot(path=f'{OUT}/s4-iphone-hoje.png')
         assert 'access_token' not in w.url
-        ok('iPhone entra com o Google e traz tudo do PC, já com os ajustes')
+        ok('iPhone entra com o Google (só Drive) e traz tudo do PC, já com os ajustes')
+        w.get_by_role('button', name='Mais telas').click(); w.get_by_role('link', name='Ajustes', exact=True).click(); wb('Conectar o YouTube').click(); w.wait_for_timeout(1500)
+        w.get_by_role('button', name='Mais telas').click(); w.get_by_role('link', name='Ajustes', exact=True).click()
+        expect(w.get_by_text('Conectado a Canal do Jota')).to_be_visible(timeout=10000)
+        st = w.evaluate("JSON.parse(localStorage.getItem('estudio-google'))"); assert st['yt']['connected'] and st['drive']['connected']
+        ok('no iPhone, o YouTube conecta à parte, com a conta do canal')
+        w.get_by_role('tab', name='Hoje').click()
         w.get_by_role('tab', name='Postagens').click(); w.wait_for_timeout(300)
         wb('Fazendo', exact=False).first.click() if wb(re.compile('^Fazendo')).count() else None
         wb('Abrir Vídeo do PC').click(); expect(w.get_by_label('Roteiro', exact=True)).to_have_value('roteiro escrito no PC')
@@ -72,15 +82,18 @@ with sync_playwright() as p:
         g.wait_for_timeout(5000)
 
         # ---------- iPhone: acesso vencido renova sozinho ----------
-        w.evaluate("(() => { const s = JSON.parse(localStorage.getItem('estudio-google')); s.until = 1; s.tried = 0; localStorage.setItem('estudio-google', JSON.stringify(s)) })()")
-        w.reload(); w.wait_for_timeout(2500)
+        venceu = "(() => { const s = JSON.parse(localStorage.getItem('estudio-google')); for (const k of ['drive', 'yt']) { s[k].until = 1; s[k].tried = 0 } localStorage.setItem('estudio-google', JSON.stringify(s)) })()"
+        w.evaluate(venceu)
+        w.reload(); w.wait_for_timeout(3500)
+        st = w.evaluate("JSON.parse(localStorage.getItem('estudio-google'))"); assert st['drive']['until'] > 1e12 and st['yt']['until'] > 1e12, st
         w.get_by_role('tab', name='Postagens').click(); wb('Abrir Vídeo do PC').click()
         expect(w.get_by_label('Roteiro', exact=True)).to_have_value('versão final do PC', timeout=10000); wb('Pronto', exact=True).click()
-        ok('acesso de 1 hora vencido renova sozinho ao abrir e recebe a edição do PC')
+        ok('os dois acessos de 1 hora vencidos renovam sozinhos ao abrir e recebem a edição do PC')
         ctl(silentOk=False)
-        w.evaluate("(() => { const s = JSON.parse(localStorage.getItem('estudio-google')); s.until = 1; s.tried = 0; localStorage.setItem('estudio-google', JSON.stringify(s)) })()")
+        w.evaluate(venceu)
         w.reload(); expect(w.get_by_text('Entre de novo no Google para sincronizar com o PC.')).to_be_visible(); w.screenshot(path=f'{OUT}/s7-iphone-entrar-de-novo.png')
-        ctl(silentOk=True); wb('Entrar', exact=True).click(); expect(w.get_by_text('Entre de novo no Google')).to_have_count(0)
+        ctl(silentOk=True); wb('Entrar', exact=True).click(); expect(w.get_by_text('Entre de novo no Google')).to_have_count(0); w.wait_for_timeout(500)
+        if wb('Entrar', exact=True).count(): wb('Entrar', exact=True).click(); w.wait_for_timeout(500)
         ok('se não renovar sozinho, mostra um aviso com Entrar')
         w.get_by_role('button', name='Mais telas').click(); w.get_by_role('link', name='Ajustes', exact=True).click(); w.wait_for_timeout(600); w.screenshot(path=f'{OUT}/s8-iphone-ajustes.png', full_page=True)
         expect(w.get_by_text(re.compile('^Sincronizado')).first).to_be_visible()

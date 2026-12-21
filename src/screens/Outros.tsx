@@ -76,7 +76,7 @@ export function Mais() {
 
 /* ---------- YouTube ---------- */
 /** No PC abre o passo a passo; na versão web, o login do Google já cobre o YouTube. */
-export const openYoutube = () => (useGoogle.getState().kind === 'web' ? webLogin(false) : useNav.setState({ youtube: true }))
+export const openYoutube = () => (useGoogle.getState().kind === 'web' ? webLogin('yt') : useNav.setState({ youtube: true }))
 const STEPS: [string, string][] = [
   ['Crie um projeto', 'Abra o Google Cloud com a conta do canal e crie um projeto. O nome pode ser qualquer um.'],
   ['Ative as duas APIs', 'Em APIs e serviços, Biblioteca, procure e ative a YouTube Data API v3 e a YouTube Analytics API.'],
@@ -207,11 +207,11 @@ export function Ajustes() {
         {!ytAvailable ? <Txt sub>A conexão com o YouTube fica no programa do PC e no app instalado pelo Safari.</Txt> : connected ? (
           <>
             <Tag icon="check" label={d.youtube.channel ? `Conectado a ${d.youtube.channel.title}` : 'Conectado'} />
-            <Row wrap style={{ gap: 8 }}><Btn icon="rotate-ccw" label={busy ? 'Atualizando' : 'Atualizar agora'} disabled={!!busy} onPress={() => sync(false)} />{useGoogle.getState().kind === 'desktop' && <Btn label="Gerenciar conexão" onPress={() => openYoutube()} />}</Row>
+            <Row wrap style={{ gap: 8 }}><Btn icon="rotate-ccw" label={busy ? 'Atualizando' : 'Atualizar agora'} disabled={!!busy} onPress={() => sync(false)} />{useGoogle.getState().kind === 'desktop' ? <Btn label="Gerenciar conexão" onPress={() => openYoutube()} /> : <Btn kind="danger" label="Desconectar" onPress={async () => { if (await confirm('Desconectar o YouTube neste aparelho?', 'Desconectar', 'Suas postagens ficam como estão. Os números continuam chegando pelo PC, se ele estiver sincronizando.')) { await disconnect(); toast('YouTube desconectado') } }} />}</Row>
           </>
         ) : (
           <>
-            <Txt sub>Marca sozinho o que foi publicado ou agendado e traz os números de cada vídeo.</Txt>
+            <Txt sub>Marca sozinho o que foi publicado ou agendado e traz os números de cada vídeo.{useGoogle.getState().kind === 'web' ? ' Na tela do Google, escolha o canal.' : ''}</Txt>
             <Btn kind="pink" label="Conectar o YouTube" onPress={() => openYoutube()} style={{ alignSelf: 'flex-start' }} />
             {d.youtube.error && <Txt v="meta" sub>{d.youtube.error}</Txt>}
           </>

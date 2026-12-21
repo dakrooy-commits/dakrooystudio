@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Channel, Data, DayStat, Post, YtStats, YtVideo } from '../types'
 import { addDays, dayOf } from './date'
-import { canYt, gfetch, refreshGoogle, useGoogle, YT_SCOPES } from './google'
+import { canYt, gfetch, refreshGoogle, useGoogle } from './google'
 import { plain } from './text'
 
 const DATA = 'https://www.googleapis.com/youtube/v3/'
@@ -11,10 +11,10 @@ export const ytAvailable = typeof document !== 'undefined'
 
 interface YtUi { connected: boolean; clientId: string; busy: '' | 'conectando' | 'atualizando' }
 export const useYt = create<YtUi>(() => ({ connected: false, clientId: '', busy: '' }))
-/** YouTube "conectado" = a conta do Google autorizou as permissões do YouTube neste aparelho. */
+/** YouTube "conectado" = a conta do canal já autorizou neste aparelho (na web, pode precisar renovar). */
 function fromGoogle() {
   const g = useGoogle.getState()
-  useYt.setState({ connected: g.connected && YT_SCOPES.every((x) => g.scopes.includes(x)), clientId: g.clientId })
+  useYt.setState({ connected: g.yt !== 'off', clientId: g.clientId })
 }
 useGoogle.subscribe(fromGoogle)
 export async function refreshStatus() {

@@ -8,7 +8,7 @@ import { toast } from './ui/overlay'
 /** Atualiza do YouTube. `quiet` não avisa quando nada mudou (sincronização automática). */
 export async function sync(quiet = false) {
   if (useYt.getState().busy || !useYt.getState().connected) return
-  if (!ytReady()) { if (!quiet) toast('Entre de novo no Google para atualizar.', 'Entrar', () => webLogin(false)); return }
+  if (!ytReady()) { if (!quiet) toast('Entre de novo no YouTube para atualizar.', 'Entrar', () => webLogin('yt')); return }
   useYt.setState({ busy: 'atualizando' })
   try {
     const p = await pull(tz())
@@ -26,19 +26,21 @@ export async function sync(quiet = false) {
     useYt.setState({ busy: '' })
   }
 }
-/** No PC, conecta de novo com as chaves já guardadas, para dar a permissão de sincronizar. */
-export async function reconnect() {
+/** No PC, liga a sincronização: um login à parte, só com a permissão do Drive, na conta pessoal. */
+export async function connectDrive() {
   useYt.setState({ busy: 'conectando' })
   try {
-    const r = await desktop!.yt.reconnect()
+    const r = await desktop!.yt.connectDrive()
     await refreshStatus()
-    if (!r.ok) return r.error
-    useYt.setState({ busy: '' })
-    await sync(true)
-    return undefined
+    return r.ok ? undefined : r.error
   } finally {
     useYt.setState({ busy: '' })
   }
+}
+export async function disconnectDrive() {
+  if (useGoogle.getState().kind === 'web') webDisconnect('drive')
+  else await desktop!.yt.disconnect('drive')
+  await refreshStatus()
 }
 export async function connect(id: string, secret: string) {
   useYt.setState({ busy: 'conectando' })
@@ -55,8 +57,8 @@ export async function connect(id: string, secret: string) {
   }
 }
 export async function disconnect() {
-  if (useGoogle.getState().kind === 'web') webDisconnect()
-  else await desktop!.yt.disconnect()
+  if (useGoogle.getState().kind === 'web') webDisconnect('yt')
+  else await desktop!.yt.disconnect('yt')
   await refreshStatus()
   mut((d) => { d.youtube = { daily: [] } })
 }

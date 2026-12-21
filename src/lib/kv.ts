@@ -14,9 +14,9 @@ export interface Desktop {
     cancel(): Promise<void>
     get(url: string): Promise<{ status: number; body: any }>
     request(method: string, url: string, type?: string, body?: string): Promise<{ status: number; body: any }>
-    reconnect(): Promise<{ ok: boolean; error?: string; missing?: boolean }>
-    status(): Promise<{ clientId: string; connected: boolean; scopes?: string[] }>
-    disconnect(): Promise<void>
+    connectDrive(): Promise<{ ok: boolean; error?: string; missing?: boolean }>
+    status(): Promise<{ clientId: string; connected: boolean; scopes?: string[]; drive?: boolean }>
+    disconnect(which?: 'yt' | 'drive'): Promise<void>
   }
 }
 export const desktop: Desktop | undefined = (globalThis as any).estudio

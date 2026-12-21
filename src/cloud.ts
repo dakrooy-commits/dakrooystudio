@@ -24,7 +24,7 @@ function explain(r: Res) {
   if (r.status === 0) return new CloudError('Sem internet. Sincroniza quando a conexão voltar.')
   if (r.status === 401) return new CloudError('O acesso ao Google expirou. Entre de novo para sincronizar.', 401)
   if (/accessNotConfigured|SERVICE_DISABLED|has not been used/i.test(why)) return new CloudError('Ative a Google Drive API no Google Cloud para sincronizar.')
-  if (/insufficient|scope/i.test(why) || r.status === 403) return new CloudError('Faltou a permissão do Drive. Conecte de novo e marque todas as caixas.')
+  if (/insufficient|scope/i.test(why) || r.status === 403) return new CloudError('Faltou a permissão do Drive. Ligue a sincronização de novo e marque a caixa.')
   return new CloudError(`O Google Drive respondeu com erro ${r.status}. Tenta de novo sozinho em instantes.`)
 }
 async function call(method: string, url: string, type?: string, body?: string) {
@@ -69,8 +69,7 @@ export function cloudSync(): Promise<void> {
 async function once() {
   if (!useStore.getState().ready) return
   if (!canDrive()) {
-    const g = useGoogle.getState()
-    useCloud.setState(g.connected && g.scopes.includes('https://www.googleapis.com/auth/drive.appdata') && g.expired ? { state: 'error', error: 'O acesso ao Google expirou. Entre de novo para sincronizar.' } : { state: 'off', error: undefined })
+    useCloud.setState(useGoogle.getState().drive === 'expired' ? { state: 'error', error: 'O acesso ao Google expirou. Entre de novo para sincronizar.' } : { state: 'off' })
     return
   }
   useCloud.setState({ state: 'syncing' })
@@ -102,8 +101,8 @@ async function once() {
     if (!(e instanceof CloudError)) console.warn('sincronização', e)
     useCloud.setState({ state: 'error', error: e instanceof CloudError ? e.message : 'Os dados da nuvem não foram lidos. Nada foi apagado.' })
     await refreshGoogle().catch(() => {})
-    // No PC, acesso revogado desconecta: avisa no mesmo lugar que o YouTube avisa.
-    if (e instanceof CloudError && e.status === 401 && useGoogle.getState().kind === 'desktop' && !useGoogle.getState().connected) mut((d) => { d.youtube.error = 'O acesso ao Google expirou. Conecte de novo em Ajustes.' })
+    // No PC, acesso revogado desliga a sincronização: avisa em Ajustes.
+    if (e instanceof CloudError && e.status === 401 && useGoogle.getState().kind === 'desktop' && useGoogle.getState().drive === 'off') useCloud.setState({ state: 'off', error: 'O acesso ao Google Drive expirou. Ligue a sincronização de novo.' })
   }
 }
 /** Capas e avatar: cada imagem é um arquivo; nunca muda depois de criada. */
@@ -140,7 +139,7 @@ export function startCloud() {
     clearTimeout(timer)
     timer = setTimeout(cloudSync, 3000)
   })
-  useGoogle.subscribe((g, p) => { if (g.connected !== p.connected || g.expired !== p.expired || g.scopes !== p.scopes) cloudSync() })
+  useGoogle.subscribe((g, p) => { if (g.drive !== p.drive) cloudSync() })
   setInterval(cloudSync, 60e3)
   if (typeof document !== 'undefined') {
     const back = () => {
