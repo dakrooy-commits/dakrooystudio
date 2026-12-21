@@ -1,0 +1,17 @@
+const { contextBridge, ipcRenderer } = require('electron')
+contextBridge.exposeInMainWorld('estudio', {
+  get: (k) => ipcRenderer.invoke('get', k),
+  set: (k, v) => ipcRenderer.invoke('set', k, v),
+  setSync: (k, v) => ipcRenderer.sendSync('setSync', k, v),
+  del: (k) => ipcRenderer.invoke('del', k),
+  saveFile: (n, c) => ipcRenderer.invoke('saveFile', n, c),
+  yt: {
+    connect: (id, secret) => ipcRenderer.invoke('yt:connect', id, secret),
+    cancel: () => ipcRenderer.invoke('yt:cancel'),
+    get: (url) => ipcRenderer.invoke('yt:get', url),
+    status: () => ipcRenderer.invoke('yt:status'),
+    disconnect: () => ipcRenderer.invoke('yt:disconnect'),
+  },
+  checkUpdate: () => ipcRenderer.invoke('upd:check'),
+  notify: (t, b) => ipcRenderer.send('notify', t, b),
+})

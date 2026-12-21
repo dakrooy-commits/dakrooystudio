@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Estúdio do canal",
+    "slug": "estudio-do-canal",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#FFFFFF",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "br.estudio.canal" },
+    "android": {
+      "package": "br.estudio.canal",
+      "adaptiveIcon": { "backgroundColor": "#FB3C79", "foregroundImage": "./assets/android-icon-foreground.png", "monochromeImage": "./assets/android-icon-monochrome.png" }
+    },
+    "web": { "favicon": "./assets/favicon.png", "bundler": "metro", "output": "single", "lang": "pt-BR" },
+    "plugins": [
+      "expo-font",
+      ["expo-splash-screen", { "backgroundColor": "#FB3C79", "image": "./assets/splash-icon.png", "imageWidth": 180 }],
+      ["expo-image-picker", { "photosPermission": "Escolher capas, avatar e referências." }]
+    ]
+  }
+}

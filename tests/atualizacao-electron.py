@@ -1,0 +1,40 @@
+"""Aviso de atualização no programa (Electron), contra um GitHub falso. Uso: python tests/atualizacao-electron.py pasta"""
+import subprocess, time, os, sys, json, urllib.request, urllib.parse
+from playwright.sync_api import sync_playwright, expect
+OUT = sys.argv[1]; D = '/tmp/t/dados-upd'; subprocess.run(['rm', '-rf', D])
+mock = subprocess.Popen(['node', 'tests/google-mock.cjs', '4401']); time.sleep(1)
+ctl = lambda **k: urllib.request.urlopen('http://127.0.0.1:4401/control?set=' + urllib.parse.quote(json.dumps(k))).read()
+def start():
+    e = dict(os.environ, ESTUDIO_DADOS=D, ESTUDIO_UPDATES_URL='http://127.0.0.1:4401/releases/latest')
+    return subprocess.Popen(['xvfb-run', '-a', '-s', '-screen 0 1440x900x24', 'node_modules/.bin/electron', 'electron/main.cjs', '--no-sandbox', '--remote-debugging-port=9334'], env=e, stdout=open('/tmp/t/el.log', 'a'), stderr=subprocess.STDOUT)
+ok = lambda s: print('ok  ', s, flush=True)
+with sync_playwright() as p:
+    def conn():
+        for _ in range(60):
+            try: return p.chromium.connect_over_cdp('http://127.0.0.1:9334')
+            except Exception: time.sleep(.5)
+    q = start(); b = conn(); g = b.contexts[0].pages[0]; g.set_default_timeout(15000); g.set_viewport_size({'width': 1440, 'height': 900})
+    btn = lambda n, **k: g.get_by_role('button', name=n, **k); link = lambda n, **k: g.get_by_role('link', name=n, **k)
+    shot = lambda n: g.screenshot(path=f'{OUT}/{n}.png'); errs = []; g.on('pageerror', lambda e: errs.append(str(e)))
+    try:
+        g.get_by_label('Como se chama').fill('Canal'); btn('Começar').click()
+        link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 2.1.0.')).to_be_visible()
+        btn('Procurar atualização').click(); expect(g.get_by_text('Ainda não há versões publicadas.')).to_be_visible(); ok('sem versões publicadas')
+        ctl(release={'tag_name': 'v2.1.0', 'html_url': 'https://github.com/x/y/releases/tag/v2.1.0', 'assets': []})
+        btn('Procurar atualização').click(); expect(g.get_by_text('Você está na versão mais recente.')).to_be_visible()
+        assert btn('Atualização disponível: versão 2.1.0').count() == 0; ok('mesma versão não avisa')
+        ctl(release={'tag_name': 'v2.2.0', 'body': 'Corrige as postagens duplicadas.', 'html_url': 'https://github.com/x/y/releases/tag/v2.2.0', 'published_at': '2026-12-22T12:00:00Z',
+                     'assets': [{'name': 'Estudio-do-canal-2.2.0.exe', 'browser_download_url': 'https://github.com/x/y/releases/download/v2.2.0/Estudio-do-canal-2.2.0.exe'}]})
+        g.evaluate('setTimeout(()=>window.close(),200)'); q.wait(20)
+        q = start(); b = conn(); g = b.contexts[0].pages[0]; g.set_default_timeout(15000); g.set_viewport_size({'width': 1440, 'height': 900})
+        btn('Atualização disponível: versão 2.2.0').click(); expect(g.get_by_text('Corrige as postagens duplicadas.')).to_be_visible(); shot('u1-painel')
+        btn('Depois').click(); link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 2.1.0. A 2.2.0 está disponível.')).to_be_visible(); shot('u2-ajustes')
+        ok('versão nova aparece sozinha na barra lateral e em Ajustes')
+        print('erros', errs); assert not errs
+        g.evaluate('setTimeout(()=>window.close(),200)'); q.wait(20)
+    except Exception:
+        shot('falha'); print('erros', errs); raise
+    finally:
+        mock.kill()
+        try: q.kill()
+        except Exception: pass

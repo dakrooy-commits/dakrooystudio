@@ -1,0 +1,96 @@
+import { useState } from 'react'
+import { Image, Pressable, View } from 'react-native'
+import Svg, { Circle, Path } from 'react-native-svg'
+import { shortDay, when } from '../lib/date'
+import { FORMAT } from '../lib/labels'
+import { useYt, ytAvailable } from '../lib/youtube'
+import { openPost, useNav } from '../nav'
+import { sync } from '../sync'
+import { useData } from '../store'
+import { PINK, useColors, useWide } from '../theme'
+import type { Post } from '../types'
+import { Btn, Chip, Empty, Page, Row, Section, Tag, Txt } from '../ui/base'
+import { compact, nf } from '../ui/post'
+
+const ago = (iso: string) => { const m = Math.round((Date.now() - +new Date(iso)) / 6e4); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} dias` }
+const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : undefined }
+
+function Chart({ days }: { days: { day: string; views: number }[] }) {
+  const c = useColors()
+  const [w, setW] = useState(0)
+  const max = Math.max(...days.map((x) => x.views), 1)
+  const P = days.map((x, i) => [8 + (i / Math.max(1, days.length - 1)) * (w - 16), 132 - (x.views / max) * 112])
+  const best = days.reduce((a, b) => (b.views > a.views ? b : a), days[0])
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityLabel={`Visualizações por dia nos últimos 28 dias. Maior dia: ${best.views} em ${shortDay(best.day)}`} style={{ gap: 4 }}>
+      {w > 0 && <Svg width={w} height={140}><Path d={`M0 132 H${w}`} stroke={c.line} /><Path d={'M' + P.map((p) => p.join(' ')).join(' L')} stroke={PINK} strokeWidth={3} fill="none" strokeLinejoin="round" strokeLinecap="round" />{P.length > 0 && <Circle cx={P.at(-1)![0]} cy={P.at(-1)![1]} r={5} fill={PINK} />}</Svg>}
+      <Row style={{ justifyContent: 'space-between' }}><Txt v="meta" sub>{shortDay(days[0].day)}</Txt><Txt v="meta" sub>Maior dia: {compact(best.views)} em {shortDay(best.day)}</Txt><Txt v="meta" sub>{shortDay(days.at(-1)!.day)}</Txt></Row>
+    </View>
+  )
+}
+
+export function Numeros() {
+  const d = useData()
+  const c = useColors()
+  const wide = useWide()
+  const { connected, busy } = useYt()
+  const [fmt, setFmt] = useState<'short' | 'longo' | ''>('')
+  const y = d.youtube
+  if (!ytAvailable) return <Page k="numeros"><Txt v="h1" role="heading">Números</Txt><Empty title="Os números do YouTube ficam no programa do PC" body="Conecte o seu canal no Estúdio do canal para Windows, em Ajustes." /></Page>
+  if (!connected) return (
+    <Page k="numeros"><Txt v="h1" role="heading">Números</Txt>
+      <Empty title="Conecte o seu canal" body="O app passa a marcar sozinho o que foi publicado e mostra visualizações, retenção e inscritos de cada vídeo." cta="Conectar o YouTube" onPress={() => useNav.setState({ youtube: true })} />
+      {y.error && <Txt sub style={{ textAlign: 'center' }}>{y.error}</Txt>}
+    </Page>
+  )
+  const days = y.daily
+  const sum = (k: 'views' | 'subs' | 'minutes') => days.reduce((s, x) => s + x[k], 0)
+  const vids = d.posts.filter((p): p is Post & { yt: NonNullable<Post['yt']> } => !!p.yt && p.stage === 'publicado' && (!fmt || p.format === fmt))
+    .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
+  const med = median(vids.map((p) => p.stats?.views ?? p.yt.views))
+  const tiles: [string, string][] = [
+    ['Inscritos no canal', compact(y.channel?.subs ?? 0)],
+    ['Visualizações em 28 dias', compact(sum('views'))],
+    ['Inscritos ganhos em 28 dias', (sum('subs') >= 0 ? '+' : '') + nf(sum('subs'))],
+    ['Horas assistidas em 28 dias', compact(Math.round(sum('minutes') / 60))],
+  ]
+  return (
+    <Page k="numeros" max={1080}>
+      <Row wrap style={{ gap: 12, justifyContent: 'space-between' }}>
+        <Row style={{ gap: 12, flexShrink: 1 }}>
+          {y.channel?.thumb ? <Image source={{ uri: y.channel.thumb }} style={{ width: 48, height: 48, borderRadius: 24 }} accessibilityLabel="" /> : null}
+          <View style={{ flexShrink: 1 }}><Txt v="h1" role="heading" numberOfLines={1}>{y.channel?.title ?? 'Números'}</Txt><Txt v="meta" sub>{busy ? 'Atualizando…' : y.syncedAt ? `Atualizado ${ago(y.syncedAt)}` : 'Ainda não atualizado'}</Txt></View>
+        </Row>
+        <Btn icon="rotate-ccw" label={busy ? 'Atualizando' : 'Atualizar'} disabled={!!busy} onPress={() => sync(false)} />
+      </Row>
+      {(y.error || y.warning) && <View role="alert" style={{ padding: 12, borderRadius: 12, backgroundColor: c.sel }}><Tag icon="triangle-alert" strong label={(y.error ?? y.warning)!} /></View>}
+      <Row wrap style={{ gap: 8 }}>
+        {tiles.map(([l, n]) => <View key={l} style={{ flexGrow: 1, flexBasis: wide ? 200 : 150, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: c.line }}><Txt v="h1">{n}</Txt><Txt v="meta" sub>{l}</Txt></View>)}
+      </Row>
+      {days.length > 1 && <Section title="Visualizações por dia"><Chart days={days} /><Txt v="meta" sub>O YouTube costuma fechar os números de um dia só depois de 2 ou 3 dias.</Txt></Section>}
+      <Section title="Seus vídeos" right={<Row style={{ gap: 6 }}>{[['', 'Todos'], ['short', 'Shorts'], ['longo', 'Longos']].map(([k, l]) => <Chip key={k} label={l} on={fmt === k} onPress={() => setFmt(k as any)} />)}</Row>}>
+        {med != null && fmt && <Txt v="meta" sub>Mediana dos {fmt === 'short' ? 'Shorts' : 'longos'}: {compact(med)} visualizações</Txt>}
+        <View>
+          {wide && <Row style={{ gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }}><Txt v="meta" sub style={{ flex: 1 }}>Vídeo</Txt>{['Visualizações', 'Assistido', 'Inscritos'].map((h) => <Txt key={h} v="meta" sub style={{ width: 110, textAlign: 'right' }}>{h}</Txt>)}</Row>}
+          {vids.map((p) => {
+            const v = p.stats?.views ?? p.yt.views
+            const above = med != null && fmt ? v >= med : undefined
+            return (
+              <Pressable key={p.id} role="button" aria-label={`Abrir ${p.title}`} onPress={() => openPost(p.id)} style={({ hovered }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, borderBottomWidth: 1, borderColor: c.line, backgroundColor: hovered ? c.soft : 'transparent' })}>
+                <Image source={{ uri: p.yt.thumb }} style={{ width: wide ? 96 : 72, aspectRatio: 16 / 9, borderRadius: 8, backgroundColor: c.sel }} accessibilityLabel="" />
+                <View style={{ flex: 1, gap: 2 }}><Txt v="meta" bold numberOfLines={2}>{p.title}</Txt><Txt v="meta" sub>{[p.format && FORMAT[p.format], p.date && when(p.date, d.settings.timezone)].filter(Boolean).join(', ')}</Txt>
+                  {!wide && <Txt v="meta">{compact(v)} visualizações{p.stats ? `, ${nf(p.stats.avgPct)}% assistido` : ''}</Txt>}</View>
+                {wide && <>
+                  <Txt bold={above} style={{ width: 110, textAlign: 'right' }}>{compact(v)}</Txt>
+                  <Txt style={{ width: 110, textAlign: 'right' }}>{p.stats ? `${nf(p.stats.avgPct)}%` : '—'}</Txt>
+                  <Txt style={{ width: 110, textAlign: 'right' }}>{p.stats ? (p.stats.subs >= 0 ? '+' : '') + nf(p.stats.subs) : '—'}</Txt>
+                </>}
+              </Pressable>
+            )
+          })}
+          {!vids.length && <Txt sub>Nenhum vídeo publicado {fmt ? 'nesse formato' : 'ainda'}.</Txt>}
+        </View>
+      </Section>
+    </Page>
+  )
+}

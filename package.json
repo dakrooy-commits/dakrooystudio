@@ -1,0 +1,104 @@
+{
+  "name": "estudio-do-canal",
+  "version": "2.1.0",
+  "main": "index.ts",
+  "dependencies": {
+    "@expo-google-fonts/barlow-condensed": "^0.4.1",
+    "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
+    "@expo/metro-runtime": "~58.0.19",
+    "expo": "~58.1.4",
+    "expo-clipboard": "~58.0.4",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
+    "expo-font": "~58.0.12",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
+    "expo-sharing": "~58.0.24",
+    "expo-splash-screen": "~58.0.15",
+    "expo-status-bar": "~58.0.6",
+    "expo-system-ui": "~58.0.7",
+    "immer": "^11.2.15",
+    "lucide-react-native": "^1.94.0",
+    "react": "19.3.0",
+    "react-dom": "^19.3.0",
+    "react-native": "0.88.2",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-svg": "^15.16.0",
+    "react-native-web": "^0.21.4",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "~19.3.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "tsx": "^4.23.16",
+    "typescript": "~6.0.3"
+  },
+  "scripts": {
+    "start": "expo start",
+    "android": "expo start --android",
+    "ios": "expo start --ios",
+    "web": "expo start --web",
+    "build:web": "expo export --platform web",
+    "windows": "npm run build:web && electron electron/main.cjs",
+    "windows:instalador": "npm run build:web && electron-builder --win",
+    "test": "tsx --test tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "windows:portatil": "npm run build:web && electron-builder --win portable"
+  },
+  "private": true,
+  "productName": "Estúdio do canal",
+  "description": "Planner de produção para canais do YouTube",
+  "author": "Estúdio do canal",
+  "build": {
+    "appId": "br.estudio.canal",
+    "productName": "Estudio do canal",
+    "electronLanguages": [
+      "pt-BR",
+      "en-US"
+    ],
+    "extraMetadata": {
+      "main": "electron/main.cjs"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "assets/icon.png",
+      "package.json",
+      "!node_modules"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Estudio-do-canal-Instalador.exe",
+      "language": "1046"
+    },
+    "portable": {
+      "artifactName": "Estudio-do-canal-${version}.exe"
+    }
+  },
+  "updates": {
+    "repo": "dakrooy-commits/dakrooystudio"
+  }
+}

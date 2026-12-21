@@ -1,0 +1,89 @@
+const { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol, shell } = require('electron')
+const fs = require('node:fs')
+const fsp = require('node:fs/promises')
+const path = require('node:path')
+const { pathToFileURL } = require('node:url')
+const yt = require('./youtube.cjs')
+const updates = require('./updates.cjs')
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
+if (!app.requestSingleInstanceLock()) app.quit()
+if (process.env.ESTUDIO_DADOS) app.setPath('userData', process.env.ESTUDIO_DADOS)
+
+const DIST = path.join(__dirname, '..', 'dist')
+const dir = () => path.join(app.getPath('userData'), 'dados')
+const file = (key, ext = 'txt') => {
+  if (typeof key !== 'string' || !/^[\w-]{1,80}$/.test(key)) throw new Error('chave inválida')
+  return path.join(dir(), `${key}.${ext}`)
+}
+/** Grava ao lado e troca no fim, guardando a versão anterior: uma queda de energia não corrompe os dados. */
+function write(key, value) {
+  fs.mkdirSync(dir(), { recursive: true })
+  const tmp = file(key, 'tmp')
+  const fd = fs.openSync(tmp, 'w')
+  try { fs.writeFileSync(fd, String(value), 'utf8'); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
+  if (key === 'dados' && fs.existsSync(file(key))) fs.copyFileSync(file(key), file(key, 'bak'))
+  fs.renameSync(tmp, file(key))
+}
+async function read(key) {
+  for (const ext of ['txt', 'bak']) {
+    try {
+      const t = await fsp.readFile(file(key, ext), 'utf8')
+      if (key === 'dados') JSON.parse(t)
+      return t
+    } catch (e) {
+      if (e.code === 'ENOENT') continue
+      if (ext === 'bak' || !fs.existsSync(file(key, 'bak'))) throw e
+    }
+  }
+  return null
+}
+const trusted = (e) => { if (!e.senderFrame?.url.startsWith('app://estudio/')) throw new Error('origem não permitida') }
+ipcMain.handle('get', (e, k) => { trusted(e); return read(k) })
+ipcMain.handle('set', (e, k, v) => { trusted(e); write(k, v) })
+ipcMain.handle('del', (e, k) => { trusted(e); return fsp.rm(file(k), { force: true }) })
+ipcMain.on('setSync', (e, k, v) => { try { trusted(e); write(k, v); e.returnValue = true } catch { e.returnValue = false } })
+ipcMain.handle('saveFile', async (e, name, content) => {
+  trusted(e)
+  const r = await dialog.showSaveDialog(BrowserWindow.fromWebContents(e.sender), { defaultPath: path.join(app.getPath('documents'), path.basename(String(name))) })
+  if (r.canceled || !r.filePath) return false
+  await fsp.writeFile(r.filePath, String(content), 'utf8')
+  return true
+})
+ipcMain.handle('yt:connect', (e, id, secret) => { trusted(e); return yt.connect(id, secret) })
+ipcMain.handle('yt:cancel', (e) => { trusted(e); yt.cancel() })
+ipcMain.handle('yt:get', (e, url) => { trusted(e); return yt.get(url) })
+ipcMain.handle('yt:status', (e) => { trusted(e); return yt.status() })
+ipcMain.handle('upd:check', (e) => { trusted(e); return updates.check() })
+ipcMain.handle('yt:disconnect', (e) => { trusted(e); return yt.disconnect() })
+ipcMain.on('notify', (e, title, body) => { trusted(e); if (Notification.isSupported()) new Notification({ title: String(title), body: String(body) }).show() })
+
+const external = (url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url) }
+let win
+function open() {
+  win = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 390, minHeight: 600, show: false, title: 'Estúdio do canal', backgroundColor: '#FB3C79', autoHideMenuBar: true,
+    icon: path.join(__dirname, '..', 'assets', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
+  })
+  win.once('ready-to-show', () => win.show())
+  win.webContents.setWindowOpenHandler(({ url }) => { external(url); return { action: 'deny' } })
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://estudio/')) { e.preventDefault(); external(url) } })
+  win.webContents.session.setPermissionRequestHandler((_, perm, cb) => cb(perm === 'clipboard-sanitized-write'))
+  win.loadURL('app://estudio/index.html')
+}
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus() } })
+app.setAppUserModelId('br.estudio.canal')
+app.whenReady().then(() => {
+  protocol.handle('app', (req) => {
+    const p = path.normalize(path.join(DIST, decodeURIComponent(new URL(req.url).pathname)))
+    if (p !== DIST && !p.startsWith(DIST + path.sep)) return new Response('', { status: 403 })
+    return net.fetch(pathToFileURL(fs.existsSync(p) && fs.statSync(p).isFile() ? p : path.join(DIST, 'index.html')).toString())
+  })
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'Editar', submenu: [{ role: 'undo', label: 'Desfazer' }, { role: 'redo', label: 'Refazer' }, { type: 'separator' }, { role: 'cut', label: 'Recortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar' }, { role: 'selectAll', label: 'Selecionar tudo' }] },
+    { label: 'Exibir', submenu: [{ role: 'zoomIn', label: 'Aumentar' }, { role: 'zoomOut', label: 'Diminuir' }, { role: 'resetZoom', label: 'Tamanho normal' }, { role: 'togglefullscreen', label: 'Tela cheia' }] },
+  ]))
+  open()
+})
+app.on('window-all-closed', () => app.quit())

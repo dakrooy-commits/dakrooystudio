@@ -1,0 +1,43 @@
+import { BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed/800ExtraBold'
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular'
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold'
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold'
+import { useFonts } from 'expo-font'
+import * as SplashScreen from 'expo-splash-screen'
+import { StatusBar } from 'expo-status-bar'
+import { useEffect } from 'react'
+import { View } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { Shell } from './src/Shell'
+import { load, useStore } from './src/store'
+import { useColors, web } from './src/theme'
+import { Btn, Txt } from './src/ui/base'
+
+SplashScreen.preventAutoHideAsync().catch(() => {})
+if (web) {
+  const s = document.createElement('style')
+  s.textContent = ':focus-visible{outline:3px solid #FB3C79;outline-offset:2px}input:focus-visible,textarea:focus-visible{outline:none}html,body,#root{height:100%}body{overflow:hidden}*{scrollbar-width:thin}'
+  document.head.append(s)
+}
+
+export default function App() {
+  const [fonts, fontError] = useFonts({ BarlowCondensed_800ExtraBold, PlusJakartaSans_400Regular, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold })
+  const { ready, loadError } = useStore()
+  const c = useColors()
+  useEffect(() => { load() }, [])
+  const ok = (ready || loadError) && (fonts || !!fontError)
+  useEffect(() => { if (ok) SplashScreen.hideAsync().catch(() => {}) }, [ok])
+  if (!ok) return null
+  return (
+    <SafeAreaProvider>
+      <StatusBar style={c.dark ? 'light' : 'dark'} />
+      {loadError && !ready ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24, gap: 16, backgroundColor: c.bg }}>
+          <Txt v="h2">Não foi possível abrir seus dados</Txt>
+          <Txt sub style={{ maxWidth: 440, textAlign: 'center' }}>O arquivo salvo não foi lido. Nada foi apagado. Feche outros programas que possam estar usando a pasta do app e tente de novo.</Txt>
+          <Btn kind="pink" label="Tentar de novo" onPress={load} />
+        </View>
+      ) : <Shell />}
+    </SafeAreaProvider>
+  )
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+.expo/
+android/
+ios/
+.claude/
+*.exe
+*.zip
+estudio-do-canal-*.json
+dados/
+.env*

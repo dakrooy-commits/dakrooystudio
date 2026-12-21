@@ -1,0 +1,245 @@
+import { useEffect, useState } from 'react'
+import { Pressable, View } from 'react-native'
+import { exportText, pickText } from '../lib/files'
+import { dayOf, deviceTz, shortDay, WDL } from '../lib/date'
+import { pickImage } from '../lib/media'
+import { plural } from '../lib/text'
+import { useYt, ytAvailable } from '../lib/youtube'
+import { canUpdate, checkUpdate, useUpdates } from '../lib/updates'
+import { openPost, root, useNav, type RootName } from '../nav'
+import { search } from '../select'
+import { connect, disconnect, sync } from '../sync'
+import { capture, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
+import { useColors, web } from '../theme'
+import type { Format, Settings } from '../types'
+import { Avatar, Btn, Field, IconBtn, Line, Link, Page, Pick, Row, Section, Switch, Tag, Txt } from '../ui/base'
+import { Icon, type IconName } from '../ui/Icon'
+import { Mascot } from '../ui/Mascot'
+import { confirm, Sheet, toast } from '../ui/overlay'
+import { openUrl } from '../ui/post'
+
+/* ---------- captura e busca ---------- */
+export function Captura() {
+  const d = useData()
+  const dr = d.ui.draft
+  const close = () => useNav.setState({ capture: false })
+  const save = (open: boolean) => {
+    if (!dr.text.trim()) return
+    const id = capture(dr.text, dr.format)
+    setUi('draft', { text: '', format: '' })
+    close()
+    open ? openPost(id) : toast('Ideia salva', 'Abrir', () => openPost(id))
+  }
+  return (
+    <Sheet title="Nova ideia" onClose={close} footer={<><Btn kind="pink" label="Salvar ideia" disabled={!dr.text.trim()} onPress={() => save(false)} /><Btn label="Salvar e abrir" disabled={!dr.text.trim()} onPress={() => save(true)} /></>}>
+      <Field label="Ideia ou link" hideLabel value={dr.text} onChangeText={(text) => setUi('draft', { text })} multiline autoFocus placeholder="Escreva uma frase ou cole um link" />
+      <Pick label="Formato" value={dr.format} options={[['', 'Decidir depois'], ['short', 'Short'], ['longo', 'Longo']] as [Format, string][]} onChange={(format) => setUi('draft', { format })} />
+      {web && <Txt v="meta" sub>Ctrl + Enter salva.</Txt>}
+    </Sheet>
+  )
+}
+export function Busca() {
+  const d = useData()
+  const c = useColors()
+  const [q, setQ] = useState('')
+  const close = () => useNav.setState({ searching: false })
+  const hits = search(d, q)
+  return (
+    <Sheet title="Buscar" onClose={close} width={600}>
+      <Field label="Buscar" hideLabel autoFocus value={q} onChangeText={setQ} placeholder="Título, anotação, tema ou link" />
+      <View>{hits.map((h) => (
+        <Pressable key={h.id} role="button" onPress={() => { close(); openPost(h.id) }} style={({ hovered }: any) => ({ padding: 8, marginHorizontal: -8, borderRadius: 12, minHeight: 48, backgroundColor: hovered ? c.sel : 'transparent' })}>
+          <Txt numberOfLines={2}>{h.title || 'Sem título'}</Txt><Txt v="meta" sub>{h.sub}</Txt>
+        </Pressable>
+      ))}</View>
+      {q.trim() && !hits.length ? <Txt sub>Nada encontrado para “{q.trim()}”.</Txt> : null}
+      {!q.trim() && <View style={{ height: 120 }} />}
+    </Sheet>
+  )
+}
+
+/* ---------- mais (celular) ---------- */
+export const EXTRA: [RootName, string, IconName][] = [['numeros', 'Números', 'chart-line'], ['ajustes', 'Ajustes', 'settings']]
+export function Mais() {
+  const d = useData()
+  const c = useColors()
+  return (
+    <Page k="mais">
+      <Row style={{ gap: 12 }}><IconBtn icon="chevron-left" label="Voltar" onPress={() => root('hoje')} /><Avatar id={d.settings.avatarId} name={d.settings.channel} size={44} /><Txt v="h2">{d.settings.channel || 'Seu canal'}</Txt></Row>
+      <View>{EXTRA.map(([k, l, i]) => <Pressable key={k} role="link" onPress={() => root(k)} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 16, borderBottomWidth: 1, borderColor: c.line }}><Icon name={i} color={c.ink} size={22} /><Txt style={{ flex: 1 }}>{l}</Txt><Icon name="chevron-right" color={c.sub} /></Pressable>)}</View>
+    </Page>
+  )
+}
+
+/* ---------- YouTube ---------- */
+const STEPS: [string, string][] = [
+  ['Crie um projeto', 'Abra o Google Cloud com a conta do canal e crie um projeto. O nome pode ser qualquer um.'],
+  ['Ative as duas APIs', 'Em APIs e serviços, Biblioteca, procure e ative a YouTube Data API v3 e a YouTube Analytics API.'],
+  ['Configure o login', 'Em Google Auth Platform, toque em Começar. Use o nome Estúdio do canal, o seu e-mail e o público Externo.'],
+  ['Publique o app', 'Em Público-alvo, toque em Publicar app. Em modo de teste, o Google desconecta a cada 7 dias.'],
+  ['Crie o cliente', 'Em Clientes, crie um cliente do tipo App para computador. Copie o ID e a chave secreta e cole abaixo.'],
+]
+export function YoutubeSheet() {
+  const open = useNav((s) => s.youtube)
+  if (!open) return null
+  return <YoutubeSetup />
+}
+function YoutubeSetup() {
+  const { connected, clientId, busy } = useYt()
+  const ch = useData().youtube.channel
+  const [id, setId] = useState(clientId)
+  const [secret, setSecret] = useState('')
+  const [err, setErr] = useState('')
+  const close = () => useNav.setState({ youtube: false })
+  const go = async () => { setErr(''); const e = await connect(id, secret); if (e) setErr(e); else { setSecret(''); close() } }
+  if (connected) return (
+    <Sheet title="YouTube conectado" onClose={close} footer={<><Btn kind="pink" label="Fechar" onPress={close} /><Btn kind="danger" label="Desconectar" onPress={async () => { if (await confirm('Desconectar o YouTube?', 'Desconectar', 'Suas postagens ficam como estão. Os números param de atualizar.')) { await disconnect(); close(); toast('YouTube desconectado') } }} /></>}>
+      <Txt>{ch ? `Canal: ${ch.title}` : 'Conectado.'}</Txt>
+      <Txt sub>O app atualiza sozinho ao abrir e a cada 30 minutos. Só lê dados: não publica nem muda nada no canal.</Txt>
+    </Sheet>
+  )
+  return (
+    <Sheet title="Conectar o YouTube" onClose={() => { if (busy === 'conectando') window.estudio?.yt.cancel(); close() }} width={600}
+      footer={<><Btn kind="pink" label={busy === 'conectando' ? 'Esperando o login no navegador' : 'Conectar'} disabled={!!busy || !id.trim() || !secret.trim()} onPress={go} />{busy === 'conectando' && <Btn label="Cancelar" onPress={() => window.estudio?.yt.cancel()} />}</>}>
+      <Txt sub>Feito uma vez só, leva uns 10 minutos. As chaves ficam só neste computador.</Txt>
+      <View style={{ gap: 12 }}>
+        {STEPS.map(([t, b], i) => (
+          <Row key={t} style={{ gap: 12, alignItems: 'flex-start' }}>
+            <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: '#FB3C79', alignItems: 'center', justifyContent: 'center' }}><Txt v="meta" bold>{i + 1}</Txt></View>
+            <View style={{ flex: 1 }}><Txt bold>{t}</Txt><Txt v="meta" sub>{b}</Txt></View>
+          </Row>
+        ))}
+      </View>
+      <Link label="Abrir o Google Cloud" onPress={() => openUrl('https://console.cloud.google.com/apis/library/youtube.googleapis.com')} />
+      <Field label="ID do cliente" value={id} onChangeText={setId} placeholder="123...apps.googleusercontent.com" autoCapitalize="none" autoCorrect={false} />
+      <Field label="Chave secreta do cliente" value={secret} onChangeText={setSecret} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+      <Txt v="meta" sub>Ao conectar, o Google pode avisar que o app não foi verificado. Como o app é seu, toque em Avançado e depois em Acessar. Marque as duas permissões.</Txt>
+      {err ? <Txt v="meta" color="#B51950" role="alert">{err}</Txt> : null}
+    </Sheet>
+  )
+}
+declare global { interface Window { estudio?: import('../lib/kv').Desktop } }
+
+/* ---------- atualização ---------- */
+export function UpdateSheet() {
+  const { open, info } = useUpdates()
+  if (!open || !info?.available) return null
+  const close = () => useUpdates.setState({ open: false })
+  return (
+    <Sheet title={`Versão ${info.latest} disponível`} onClose={close} width={520}
+      footer={<><Btn kind="pink" icon="download" label="Baixar a versão nova" onPress={() => openUrl(info.download ?? info.page!)} /><Btn label="Depois" onPress={close} /></>}>
+      <Txt sub>Você está na versão {info.current}.</Txt>
+      {info.notes ? <View style={{ gap: 4 }}><Txt v="meta" bold>O que mudou</Txt><Txt>{info.notes}</Txt></View> : null}
+      <View style={{ gap: 4 }}>
+        <Txt v="meta" bold>Como atualizar</Txt>
+        <Txt v="meta">1. Baixe o arquivo novo.</Txt>
+        <Txt v="meta">2. Feche este programa.</Txt>
+        <Txt v="meta">3. Abra o arquivo novo. Pode apagar o antigo depois.</Txt>
+        <Txt v="meta" sub>Suas postagens, ajustes e a conexão com o YouTube continuam: eles ficam guardados fora do programa.</Txt>
+      </View>
+      {info.page && info.download ? <Link label="Ver a página da versão no GitHub" onPress={() => openUrl(info.page!)} /> : null}
+    </Sheet>
+  )
+}
+function VersionSection() {
+  const { info, checking } = useUpdates()
+  useEffect(() => { if (!info) checkUpdate() }, [])
+  const ask = async () => {
+    const r = await checkUpdate()
+    if (!r) return
+    if (r.error) toast(r.error)
+    else if (!r.configured) toast('O endereço das versões ainda não foi configurado.')
+    else if (r.available) useUpdates.setState({ open: true })
+    else toast(r.latest === null ? 'Ainda não há versões publicadas.' : 'Você está na versão mais recente.')
+  }
+  return (
+    <Section title="Versão">
+      <Txt sub>Você está na versão {info?.current ?? '…'}.{info?.available ? ` A ${info.latest} está disponível.` : ''}</Txt>
+      <Row wrap style={{ gap: 8 }}>
+        {info?.available ? <Btn kind="pink" icon="download" label="Ver atualização" onPress={() => useUpdates.setState({ open: true })} /> : null}
+        <Btn icon="rotate-ccw" label={checking ? 'Procurando' : 'Procurar atualização'} disabled={checking} onPress={ask} />
+      </Row>
+    </Section>
+  )
+}
+
+/* ---------- ajustes ---------- */
+const ZONES = ['America/Sao_Paulo', 'America/Manaus', 'America/Rio_Branco', 'America/Noronha', 'Europe/Lisbon', 'America/New_York']
+const zoneName = (z: string) => ({ 'America/Sao_Paulo': 'Brasília', 'America/Manaus': 'Manaus', 'America/Rio_Branco': 'Rio Branco', 'America/Noronha': 'Noronha', 'Europe/Lisbon': 'Lisboa', 'America/New_York': 'Nova York' } as Record<string, string>)[z] ?? z.split('/').pop()!.replace(/_/g, ' ')
+const Stepper = ({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) => (
+  <Row style={{ gap: 4 }}><Txt style={{ flex: 1 }}>{label}</Txt><IconBtn icon="chevron-left" label={`Menos: ${label}`} disabled={value <= 0} onPress={() => onChange(value - 1)} /><Txt v="h3" style={{ minWidth: 28, textAlign: 'center' }}>{value}</Txt><IconBtn icon="chevron-right" label={`Mais: ${label}`} disabled={value >= 21} onPress={() => onChange(value + 1)} /></Row>
+)
+const Formats = ({ s }: { s: Settings }) => <Pick label="O que você publica" value={s.formats} options={[['short', 'Shorts'], ['longo', 'Vídeos longos'], ['ambos', 'Ambos']]} onChange={(formats) => setSettings({ formats })} />
+const Goals = ({ s }: { s: Settings }) => (
+  <View><Txt v="meta" bold>Meta por semana</Txt>{s.formats !== 'longo' && <Stepper label="Shorts" value={s.goalShort} onChange={(goalShort) => setSettings({ goalShort })} />}{s.formats !== 'short' && <Stepper label="Vídeos longos" value={s.goalLongo} onChange={(goalLongo) => setSettings({ goalLongo })} />}</View>
+)
+const Days = ({ s }: { s: Settings }) => (
+  <View style={{ gap: 4 }}><Txt v="meta" bold>Dias de postar</Txt><Row wrap style={{ gap: 6 }}>{[1, 2, 3, 4, 5, 6, 0].map((x) => <Btn key={x} small kind={s.days.includes(x) ? 'solid' : 'line'} label={WDL[x].split('-')[0]} onPress={() => setSettings({ days: s.days.includes(x) ? s.days.filter((y) => y !== x) : [...s.days, x] })} />)}</Row></View>
+)
+const Theme = ({ s }: { s: Settings }) => <Pick label="Tema" value={s.theme} options={[['claro', 'Claro'], ['escuro', 'Escuro'], ['sistema', 'Sistema']]} onChange={(theme) => setSettings({ theme })} />
+
+export function Ajustes() {
+  const d = useData()
+  const s = d.settings
+  const { connected, busy } = useYt()
+  const [bk, setBk] = useState<Backup | null>(null)
+  const zones = [...new Set([s.timezone, deviceTz(), ...ZONES])]
+  const save = async () => { try { if (await exportText(`estudio-do-canal-${today()}.json`, await makeBackup(), 'application/json')) toast('Backup exportado') } catch { toast('Não deu para exportar o backup') } }
+  const open = async () => { try { const t = await pickText(); if (t) setBk(readBackup(t)) } catch { toast('Esse arquivo não é um backup do Estúdio do canal') } }
+  return (
+    <Page k="ajustes" max={720}>
+      <Txt v="h1" role="heading">Ajustes</Txt>
+      <Section title="YouTube">
+        {!ytAvailable ? <Txt sub>A conexão com o YouTube fica no programa do PC.</Txt> : connected ? (
+          <>
+            <Tag icon="check" label={d.youtube.channel ? `Conectado a ${d.youtube.channel.title}` : 'Conectado'} />
+            <Row wrap style={{ gap: 8 }}><Btn icon="rotate-ccw" label={busy ? 'Atualizando' : 'Atualizar agora'} disabled={!!busy} onPress={() => sync(false)} /><Btn label="Gerenciar conexão" onPress={() => useNav.setState({ youtube: true })} /></Row>
+          </>
+        ) : (
+          <>
+            <Txt sub>Marca sozinho o que foi publicado ou agendado e traz os números de cada vídeo.</Txt>
+            <Btn kind="pink" label="Conectar o YouTube" onPress={() => useNav.setState({ youtube: true })} style={{ alignSelf: 'flex-start' }} />
+            {d.youtube.error && <Txt v="meta" sub>{d.youtube.error}</Txt>}
+          </>
+        )}
+      </Section>
+      <Line />
+      <Section title="Canal">
+        <Row style={{ gap: 16 }}><Avatar id={s.avatarId} name={s.channel} size={64} /><Btn small icon="image" label="Trocar avatar" onPress={async () => { const x = await pickImage().catch(() => null); if (x) setSettings({ avatarId: x }) }} /></Row>
+        <Field label="Nome do canal" value={s.channel} onChangeText={(channel) => setSettings({ channel })} />
+        <Formats s={s} /><Goals s={s} /><Days s={s} />
+        <Pick label="Fuso" value={s.timezone} options={zones.map((z) => [z, zoneName(z)] as [string, string])} onChange={(timezone) => setSettings({ timezone })} />
+      </Section>
+      <Line />
+      <Section title="Aparência"><Theme s={s} /><Switch label="Reduzir animações" on={s.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} /></Section>
+      <Line />
+      {canUpdate && <><VersionSection /><Line /></>}
+      <Section title="Dados">
+        <Txt sub>Tudo fica neste aparelho, sem nuvem. Use o backup para levar os dados do PC para o celular, ou o contrário.</Txt>
+        <Row wrap style={{ gap: 8 }}><Btn icon="download" label="Exportar backup" onPress={save} /><Btn icon="upload" label="Restaurar backup" onPress={open} /></Row>
+      </Section>
+      {bk && (
+        <Sheet title="Restaurar backup" onClose={() => setBk(null)} footer={<>
+          {bk.clash > 0 && <Btn label="Manter as minhas versões" onPress={async () => { await restoreBackup(bk, 'atual'); setBk(null); toast('Backup restaurado') }} />}
+          <Btn kind="pink" label={bk.clash ? 'Usar as do backup' : 'Restaurar'} onPress={async () => { await restoreBackup(bk, bk.clash ? 'backup' : 'atual'); setBk(null); toast('Backup restaurado') }} /></>}>
+          <Txt>Backup de {shortDay(dayOf(bk.exportedAt, s.timezone))}{bk.data.settings.channel ? `, canal ${bk.data.settings.channel}` : ''}.</Txt>
+          <Txt sub>{plural(bk.added, 'item novo', 'itens novos')}{bk.clash ? ` e ${plural(bk.clash, 'item diferente do que está aqui', 'itens diferentes do que está aqui')}` : ''}. Nada que existe só aqui será apagado.</Txt>
+        </Sheet>
+      )}
+    </Page>
+  )
+}
+
+/* ---------- primeiro acesso ---------- */
+export function BoasVindas() {
+  const s = useData().settings
+  return (
+    <Page k="inicio" max={560} style={{ alignSelf: 'center', paddingTop: 48 }}>
+      <View style={{ alignItems: 'center' }}><Mascot mood="ideia" size={170} /></View>
+      <Field label="Como se chama seu canal?" value={s.channel} onChangeText={(channel) => setSettings({ channel })} autoFocus={web} inputStyle={{ fontSize: 20 }} />
+      <Formats s={s} /><Goals s={s} /><Theme s={s} />
+      <Txt v="meta" sub>Dá para mudar tudo depois em Ajustes.</Txt>
+      <Btn kind="pink" label="Começar" onPress={() => setSettings({ onboarded: true })} />
+    </Page>
+  )
+}
