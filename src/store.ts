@@ -1,7 +1,7 @@
 import { produce } from 'immer'
 import { create } from 'zustand'
 const now = () => new Date().toISOString()
-import type { Data, Format, Post, Settings, Stage } from './types'
+import type { Data, Experiment, Format, Post, Settings, Stage } from './types'
 import { dayOf } from './lib/date'
 import { combine, emptyData, FIELDS, hydrate, newPost, touch, type MergeChoice } from './model'
 import { inherit } from './lib/familia'
@@ -69,11 +69,12 @@ export function addPost(p: Partial<Post>) {
   return x.id
 }
 /** Captura rápida: uma frase, um link ou os dois. */
-export function capture(text: string, format: Format) {
+export function capture(text: string, format: Format, extra: { title?: string; script?: string } = {}) {
+  if (extra.script) return addPost({ title: extra.title || 'Roteiro colado', script: extra.script, format })
   const { url, text: t } = splitCapture(text)
   let host = ''
   try { host = url ? new URL(url).hostname.replace(/^www\./, '') : '' } catch {}
-  return addPost({ title: t || `Ideia de ${host || 'link'}`, links: url ? [url] : [], format })
+  return addPost({ title: t || extra.title || `Ideia de ${host || 'link'}`, links: url ? [url] : [], format })
 }
 export const setPost = (id: string, p: Partial<Post>) => mut((d) => {
   const x = d.posts.find((k) => k.id === id)
@@ -137,6 +138,28 @@ export function removeFamily(id: string, withShorts: boolean) {
   const u = removePost(id)
   return () => { u(); undos.forEach((f) => f()); if (!withShorts) for (const k of kids) setPost(k.id, { parentId: id }) }
 }
+/* ---------- experimentos ---------- */
+export function addExperiment(x: Pick<Experiment, 'title' | 'metric' | 'format'>) {
+  const t = now()
+  const e: Experiment = { id: newPost({}).id, ids: [], conclusion: '', createdAt: t, updatedAt: t, ...x }
+  mut((d) => { d.experiments.push(e) })
+  return e.id
+}
+export const setExperiment = (id: string, p: Partial<Experiment>) => mut((d) => { const e = d.experiments.find((x) => x.id === id); if (e) Object.assign(e, p, { updatedAt: now() }) })
+export function removeExperiment(id: string) {
+  const e = get().experiments.find((x) => x.id === id)
+  mut((d) => { d.experiments = d.experiments.filter((x) => x.id !== id); d.deleted[id] = now() })
+  return () => { if (e) mut((d) => { d.experiments.push({ ...e, updatedAt: now() }); delete d.deleted[id] }) }
+}
+/** Nova ideia ligada a um conteúdo publicado: herda tema e referências, com o link do vídeo original. */
+export function createContinuation(id: string) {
+  const p = get().posts.find((x) => x.id === id)
+  if (!p) return ''
+  const links = [...p.links, ...(p.yt ? [`https://youtu.be/${p.yt.id}`] : [])]
+  return addPost({ stage: 'ideia', title: `Continuação: ${p.title}`, tema: p.tema, links: [...new Set(links)], notes: `Continuação de “${p.title}”.`, format: p.format })
+}
+/** Lembra as fichas abertas por último (neste aparelho). */
+export const rememberOpen = (id: string) => setUi('recent', { ids: [id, ...get().ui.recent.ids.filter((x) => x !== id)].slice(0, 8) })
 export const setSettings = (p: Partial<Settings>) => mut((d) => {
   const t = now()
   Object.assign(d.settings, p)

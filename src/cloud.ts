@@ -134,7 +134,7 @@ export function startCloud() {
   let last = get()
   useStore.subscribe((s) => {
     const d = s.d
-    if (d.posts === last.posts && d.settings === last.settings && d.deleted === last.deleted && d.youtube === last.youtube) return
+    if (d.posts === last.posts && d.settings === last.settings && d.deleted === last.deleted && d.youtube === last.youtube && d.experiments === last.experiments) return
     last = d
     if (applying) return
     clearTimeout(timer)

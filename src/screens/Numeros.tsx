@@ -7,6 +7,7 @@ import { useYt, ytAvailable } from '../lib/youtube'
 import { openPost, useNav } from '../nav'
 import { sync } from '../sync'
 import { ReuseSection } from '../ui/constancia'
+import { ExperimentsSection, FamiliesSection, InsightsSection, OutliersSection, ThemesSection } from '../ui/analise'
 import { openYoutube } from './Outros'
 import { useData } from '../store'
 import { PINK, useColors, useWide } from '../theme'
@@ -37,6 +38,7 @@ export function Numeros() {
   const wide = useWide()
   const { connected, busy } = useYt()
   const [fmt, setFmt] = useState<'short' | 'longo' | ''>('')
+  const [per, setPer] = useState<'28' | '90' | ''>('')
   const y = d.youtube
   if (!ytAvailable) return <Page k="numeros"><Txt v="h1" role="heading">Números</Txt><Empty title="Os números do YouTube ficam no programa do PC" body="Conecte o seu canal no Estúdio do canal para Windows, em Ajustes." /></Page>
   if (!connected) return (
@@ -47,7 +49,8 @@ export function Numeros() {
   )
   const days = y.daily
   const sum = (k: 'views' | 'subs' | 'minutes') => days.reduce((s, x) => s + x[k], 0)
-  const vids = d.posts.filter((p): p is Post & { yt: NonNullable<Post['yt']> } => !!p.yt && p.stage === 'publicado' && (!fmt || p.format === fmt))
+  const since = per ? Date.now() - +per * 864e5 : 0
+  const vids = d.posts.filter((p): p is Post & { yt: NonNullable<Post['yt']> } => !!p.yt && p.stage === 'publicado' && (!fmt || p.format === fmt) && (!since || (!!p.date && +new Date(p.date) >= since)))
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
   const med = median(vids.map((p) => p.stats?.views ?? p.yt.views))
   const tiles: [string, string][] = [
@@ -69,9 +72,17 @@ export function Numeros() {
       <Row wrap style={{ gap: 8 }}>
         {tiles.map(([l, n]) => <View key={l} style={{ flexGrow: 1, flexBasis: wide ? 200 : 150, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: c.line }}><Txt v="h1">{n}</Txt><Txt v="meta" sub>{l}</Txt></View>)}
       </Row>
+      <InsightsSection />
+      <Row wrap style={{ gap: 6 }} role="group" aria-label="Filtros">
+        {[['', 'Todos'], ['short', 'Shorts'], ['longo', 'Longos']].map(([k, l]) => <Chip key={k} label={l} on={fmt === k} onPress={() => setFmt(k as any)} />)}
+        <View style={{ width: 8 }} />
+        {[['28', '28 dias'], ['90', '90 dias'], ['', 'Tudo']].map(([k, l]) => <Chip key={'p' + k} label={l} on={per === k} onPress={() => setPer(k as any)} />)}
+      </Row>
+      <OutliersSection fmt={fmt} />
+      <FamiliesSection />
+      <ThemesSection fmt={fmt} />
       <ReuseSection />
-      {days.length > 1 && <Section title="Visualizações por dia"><Chart days={days} /><Txt v="meta" sub>O YouTube costuma fechar os números de um dia só depois de 2 ou 3 dias.</Txt></Section>}
-      <Section title="Seus vídeos" right={<Row style={{ gap: 6 }}>{[['', 'Todos'], ['short', 'Shorts'], ['longo', 'Longos']].map(([k, l]) => <Chip key={k} label={l} on={fmt === k} onPress={() => setFmt(k as any)} />)}</Row>}>
+      <Section title="Seus vídeos">
         {med != null && fmt && <Txt v="meta" sub>Mediana dos {fmt === 'short' ? 'Shorts' : 'longos'}: {compact(med)} visualizações</Txt>}
         <View>
           {wide && <Row style={{ gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }}><Txt v="meta" sub style={{ flex: 1 }}>Vídeo</Txt>{['Visualizações', 'Assistido', 'Inscritos'].map((h) => <Txt key={h} v="meta" sub style={{ width: 110, textAlign: 'right' }}>{h}</Txt>)}</Row>}
@@ -91,9 +102,11 @@ export function Numeros() {
               </Pressable>
             )
           })}
-          {!vids.length && <Txt sub>Nenhum vídeo publicado {fmt ? 'nesse formato' : 'ainda'}.</Txt>}
+          {!vids.length && <Txt sub>Nenhum vídeo publicado {fmt || per ? 'com esses filtros' : 'ainda'}.</Txt>}
         </View>
       </Section>
+      <ExperimentsSection />
+      {days.length > 1 && <Section title="Visualizações por dia"><Chart days={days} /><Txt v="meta" sub>O YouTube costuma fechar os números de um dia só depois de 2 ou 3 dias.</Txt></Section>}
     </Page>
   )
 }

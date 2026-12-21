@@ -11,6 +11,7 @@ import type { Post } from '../types'
 import { Btn, Link, Pick, Row, Txt } from './base'
 import { DateButton } from './dates'
 import { Bar } from './familia'
+import { play } from '../lib/som'
 import { Icon } from './Icon'
 import { Sheet, toast } from './overlay'
 import { compact } from './post'
@@ -101,6 +102,7 @@ export function RitmoCard() {
       setUi('meta', { celebrated: cur.start })
       setParty(true)
       toast('Meta da semana batida!')
+      play('meta', d.settings.sounds)
       const x = setTimeout(() => setParty(false), 1600)
       return () => clearTimeout(x)
     }

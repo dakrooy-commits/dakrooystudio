@@ -149,6 +149,18 @@ export function Shell() {
     return () => { clearInterval(t); clearTimeout(u); clearInterval(uu); s.remove(); b.remove() }
   }, [])
   useEffect(() => { if (connected && stale()) sync(true) }, [connected])
+  // Atalho global (Windows): ideia digitada na janelinha chega aqui.
+  useEffect(() => desktop?.onQuickCapture?.((text) => { const id = capture(text, ''); toast('Ideia salva pelo atalho', 'Abrir', () => openPost(id)) }), [])
+  useEffect(() => { desktop?.setHotkey?.(d.settings.hotkey ?? 'Control+Alt+I').then((ok) => { if (!ok && d.settings.hotkey !== '') toast('Esse atalho já é usado por outro programa. Escolha outro em Ajustes.') }) }, [d.settings.hotkey])
+  // Link de captura (Atalho do iPhone): ...?nova=texto salva a ideia e limpa o endereço.
+  useEffect(() => {
+    if (!web || desktop || typeof location === 'undefined') return
+    const q = new URLSearchParams(location.search).get('nova')
+    if (!q?.trim()) return
+    history.replaceState(null, '', location.pathname + location.hash)
+    const id = capture(q.trim(), '')
+    toast('Ideia salva', 'Abrir', () => openPost(id))
+  }, [])
   useEffect(() => {
     if (!web) return
     const key = (e: KeyboardEvent) => {

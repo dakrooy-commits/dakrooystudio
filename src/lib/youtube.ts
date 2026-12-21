@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Channel, Data, DayStat, Post, YtPending, YtStats, YtVideo } from '../types'
+import type { Channel, Data, DayStat, Post, YtEarly, YtPending, YtStats, YtVideo } from '../types'
 import { touch } from '../model'
 import { addDays, dayOf } from './date'
 import { canYt, gfetch, refreshGoogle, useGoogle } from './google'
@@ -55,9 +55,9 @@ const thumb = (t: any) => t?.medium?.url ?? t?.high?.url ?? t?.default?.url ?? '
 export const isOut = (v: YtVideo) => v.privacy !== 'private' && !!v.publishedAt
 export const isScheduled = (v: YtVideo) => v.privacy === 'private' && !!v.publishAt && +new Date(v.publishAt) > Date.now()
 
-export interface Pulled { channel: Channel; videos: YtVideo[]; stats: Record<string, YtStats>; daily: DayStat[]; warning?: string }
+export interface Pulled { channel: Channel; videos: YtVideo[]; stats: Record<string, YtStats>; daily: DayStat[]; warning?: string; early?: Record<string, YtEarly> }
 /** Lê o canal, até 200 envios recentes, as estatísticas por vídeo e os últimos 28 dias. */
-export async function pull(tz: string): Promise<Pulled> {
+export async function pull(tz: string, known: Record<string, YtEarly> = {}): Promise<Pulled> {
   const ch = (await call(DATA, 'channels', { part: 'snippet,contentDetails,statistics', mine: 'true' }, 'dados')).items?.[0]
   if (!ch) throw new YtError('Essa conta do Google não tem canal no YouTube. Conecte com a conta do canal.', true)
   const channel: Channel = {
@@ -84,6 +84,7 @@ export async function pull(tz: string): Promise<Pulled> {
   const stats: Record<string, YtStats> = {}
   let daily: DayStat[] = []
   let warning: string | undefined
+  let early: Record<string, YtEarly> | undefined
   const end = dayOf(new Date(), tz)
   try {
     const r = await call(ANALYTICS, 'reports', {
@@ -98,11 +99,31 @@ export async function pull(tz: string): Promise<Pulled> {
       ids: 'channel==MINE', startDate: addDays(end, -27), endDate: end, dimensions: 'day', sort: 'day', metrics: 'views,subscribersGained,subscribersLost,estimatedMinutesWatched',
     }, 'analytics')
     daily = (t.rows ?? []).map(([day, views, gained, lost, minutes]: any[]) => ({ day, views, subs: gained - lost, minutes }))
+    early = await earlyViews(videos, known, tz, end)
   } catch (e) {
     if (e instanceof YtError && e.reconnect) throw e
     warning = (e as Error).message
   }
-  return { channel, videos, stats, daily, warning }
+  return { channel, videos, stats, daily, warning, early }
+}
+/**
+ * Visualizações dos primeiros dias de cada vídeo (para comparar vídeos na mesma idade).
+ * Uma consulta por vídeo, só para os publicados nos últimos 180 dias e ainda não fechados; até 25 por atualização.
+ * O YouTube leva uns 3 dias para fechar os números de um dia, então "fechado" = 7.º dia há mais de 3 dias.
+ */
+async function earlyViews(videos: YtVideo[], known: Record<string, YtEarly>, tz: string, end: string) {
+  const out: Record<string, YtEarly> = {}
+  const todo = videos.filter((v) => isOut(v) && v.publishedAt && !known[v.id]?.done && dayOf(v.publishedAt, tz) >= addDays(end, -180) && dayOf(v.publishedAt, tz) <= addDays(end, -2)).slice(0, 25)
+  for (const v of todo) {
+    const start = dayOf(v.publishedAt!, tz)
+    const last = addDays(start, 6) < end ? addDays(start, 6) : end
+    const r = await call(ANALYTICS, 'reports', { ids: 'channel==MINE', startDate: start, endDate: last, dimensions: 'day', sort: 'day', metrics: 'views', filters: `video==${v.id}` }, 'analytics')
+    const rows: [string, number][] = r.rows ?? []
+    const upto = (n: number) => rows.filter(([x]) => x <= addDays(start, n - 1)).reduce((s, [, x]) => s + x, 0)
+    const closed = addDays(start, 6) <= addDays(end, -3)
+    out[v.id] = { d2: upto(2), d7: last === addDays(start, 6) ? upto(7) : undefined, done: closed }
+  }
+  return out
 }
 
 export const norm = (s: string) => plain(s).replace(/[^a-z0-9]+/g, ' ').trim()
@@ -210,7 +231,7 @@ export function merge(d: Data, p: Pulled, mk: (x: Partial<Post>) => Post) {
     const xs = (hist[v.id] ?? []).filter(([x]) => x !== day && x >= addDays(day, -40))
     hist[v.id] = [...xs, [day, p.stats[v.id]?.views ?? v.views]]
   }
-  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning, pending, hist }
+  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning, pending, hist, early: { ...d.youtube.early, ...p.early } }
   return { created, published, pending: pending.length }
 }
 /** O que o criador edita, sem os números do YouTube. */

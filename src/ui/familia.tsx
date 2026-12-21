@@ -5,7 +5,8 @@ import { dayOf, shortDay, timeOf, toIso, when } from '../lib/date'
 import { canBeParent, childrenOf, familyColor, familyCount, linkable, nextLabel, parentOf, progress, stepsOf } from '../lib/familia'
 import { STAGE } from '../lib/labels'
 import { openPost } from '../nav'
-import { createShort, linkShort, setPost, setStage, toggleStep, useData } from '../store'
+import { createShort, get, linkShort, setPost, setStage, toggleStep, useData } from '../store'
+import { play } from '../lib/som'
 import { PINK, useColors } from '../theme'
 import type { Post, Stage } from '../types'
 import { Btn, Field, IconBtn, Row, Switch, Txt } from './base'
@@ -40,7 +41,7 @@ export function Steps({ p }: { p: Post }) {
         {stepsOf(p).map(([k, l]) => {
           const on = !!p.steps?.[k]
           return (
-            <Pressable key={k} role="checkbox" aria-checked={on} onPress={() => toggleStep(p.id, k)}
+            <Pressable key={k} role="checkbox" aria-checked={on} onPress={() => { toggleStep(p.id, k); if (!on) play('check', get().settings.sounds) }}
               style={({ hovered }: any) => ({ minHeight: 36, paddingHorizontal: 12, borderRadius: 18, flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: on ? PINK : c.line, backgroundColor: on ? c.sel : hovered ? c.soft : 'transparent' })}>
               <View key={String(on)} dataSet={{ anim: on ? 'pop' : undefined }}><Icon name={on ? 'check' : 'plus'} size={14} color={on ? PINK : c.sub} /></View>
               <Txt v="meta" bold={on}>{l}</Txt>

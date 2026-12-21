@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Image, Linking, Pressable, View } from 'react-native'
 import { dayOf, shortDay, timeOf, toIso, when } from '../lib/date'
 import { FORMAT, STAGE, STAGES } from '../lib/labels'
@@ -6,7 +6,10 @@ import { pickImage } from '../lib/media'
 import { splitCapture } from '../lib/text'
 import { closePost, openPost, useNav } from '../nav'
 import { isLate } from '../select'
-import { removeFamily, removePost, setPost, setStage, today, useData, get } from '../store'
+import { rememberOpen, removeFamily, removePost, setPost, setStage, today, useData, get } from '../store'
+import { contextMenu, FichaActions, PostponeRow, PrepSheet } from './acoes'
+import { play } from '../lib/som'
+import { web } from '../theme'
 import { PINK, useColors } from '../theme'
 import type { Format, Post, Stage } from '../types'
 import { Btn, Chip, Cover, Field, IconBtn, Link, Pick, Row, Tag, Txt, useDrag } from './base'
@@ -27,6 +30,7 @@ export function moveTo(p: Post, stage: Stage) {
   if (p.stage === stage) return
   const from = p.stage
   setStage(p.id, stage)
+  if (stage === 'publicado') play('publicado', get().settings.sounds)
   toast(`Movido para ${STAGE[stage]}`, 'Desfazer', () => setPost(p.id, { stage: from, date: p.date }))
 }
 export async function deletePost(p: Post) {
@@ -63,9 +67,17 @@ export function PostCard({ p, row }: { p: Post; row?: boolean }) {
   const d = useData()
   const img = p.yt?.thumb
   const fam = familyId(d, p)
+  // Botão direito no PC abre o menu rápido do cartão.
+  useEffect(() => {
+    const el = drag.ref.current as HTMLElement | null
+    if (!web || !el) return
+    const f = (e: MouseEvent) => { e.preventDefault(); contextMenu(get().posts.find((x) => x.id === p.id) ?? p) }
+    el.addEventListener('contextmenu', f)
+    return () => el.removeEventListener('contextmenu', f)
+  }, [p.id])
   return (
     <View ref={drag.ref} dataSet={{ card: '1', anim: cardAnim(p) }} style={{ borderLeftWidth: fam ? 4 : 1, borderLeftColor: fam ? familyColor(fam) : undefined, borderRadius: 16, borderWidth: 1, borderColor: c.dark ? c.raised : c.line, backgroundColor: c.raised, overflow: 'hidden' }}>
-      <Pressable role="button" aria-label={`Abrir ${p.title}`} onPress={() => openPost(p.id)} style={({ hovered }: any) => [{ padding: 10, gap: 8, backgroundColor: hovered ? c.soft : 'transparent' }, row && { flexDirection: 'row', alignItems: 'center' }]}>
+      <Pressable role="button" aria-label={`Abrir ${p.title}`} onPress={() => openPost(p.id)} onLongPress={() => contextMenu(p)} delayLongPress={450} style={({ hovered }: any) => [{ padding: 10, gap: 8, backgroundColor: hovered ? c.soft : 'transparent' }, row && { flexDirection: 'row', alignItems: 'center' }]}>
         {(img || p.coverId) && <View style={row ? { width: 96 } : null}><Cover uri={img} id={p.coverId} title={p.title} ratio={16 / 9} bare /></View>}
         <View style={{ gap: 4, flex: row ? 1 : undefined }}>
           <Txt bold numberOfLines={2}>{p.title || 'Sem título'}</Txt>
@@ -87,6 +99,7 @@ export function PostSheet() {
   const id = useNav((s) => s.post)
   const d = useData()
   const p = d.posts.find((x) => x.id === id)
+  useEffect(() => { if (id && p) rememberOpen(id) }, [id])
   if (!p) return null
   return <Ficha key={p.id} p={p} />
 }
@@ -100,6 +113,7 @@ function FichaIn({ p }: { p: Post }) {
   const [link, setLink] = useState('')
   const [tab, setTab] = useState<'post' | 'roteiro'>(p.stage === 'fazendo' && p.script ? 'roteiro' : 'post')
   const [reading, setReading] = useState(false)
+  const [prepping, setPrepping] = useState(false)
   const set = (x: Partial<Post>) => setPost(p.id, x)
   const addLink = () => { const u = splitCapture(link).url || link.trim(); if (u) set({ links: [...p.links, u] }); setLink('') }
   const v = p.yt
@@ -123,6 +137,7 @@ function FichaIn({ p }: { p: Post }) {
         </Row>
       ) : null}
       {tab === 'roteiro' ? <ScriptTab p={p} onRead={() => setReading(true)} /> : <>
+      <FichaActions p={p} onPrep={() => setPrepping(true)} />
       <Field label="Título" value={p.title} onChangeText={(title) => set({ title: title.replace(/\n/g, ' ') })} multiline inputStyle={{ fontSize: 20, lineHeight: 28, minHeight: 56 }} placeholder="Do que é o vídeo?" />
       <Pick label="Etapa" value={p.stage} options={STAGES.map((s) => [s, STAGE[s]])} onChange={(s) => moveTo(p, s)} />
       <Pick label="Formato" value={p.format} options={[['short', 'Short'], ['longo', 'Longo']] as [Format, string][]} onChange={(format) => set({ format: p.format === format ? '' : format })} />
@@ -134,6 +149,7 @@ function FichaIn({ p }: { p: Post }) {
               onSave={(day, time) => set({ date: toIso(day, time || '18:00', z) })} onClear={() => set({ date: undefined })} />
             <When p={p} />
           </Row>
+          <PostponeRow p={p} />
         </View>
       )}
       <ParentLine p={p} />
@@ -164,6 +180,7 @@ function FichaIn({ p }: { p: Post }) {
       <Field label="Tema" value={p.tema} onChangeText={(tema) => set({ tema })} placeholder="CS2, Minecraft, vlog..." />
       </>}
     </Sheet>
+    {prepping && <PrepSheet p={p} onClose={() => setPrepping(false)} />}
     {reading && <ReadMode p={p} onClose={() => setReading(false)} />}
     </>
   )

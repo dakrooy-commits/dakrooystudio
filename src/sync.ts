@@ -11,7 +11,7 @@ export async function sync(quiet = false) {
   if (!ytReady()) { if (!quiet) toast('Entre de novo no YouTube para atualizar.', 'Entrar', () => webLogin('yt')); return }
   useYt.setState({ busy: 'atualizando' })
   try {
-    const p = await pull(tz())
+    const p = await pull(tz(), get().youtube.early)
     let r = { created: 0, published: 0, pending: 0 }
     const before = get().youtube.pending?.length ?? 0
     mut((d) => { r = merge(d, p, newPost); d.youtube.error = undefined })

@@ -124,6 +124,7 @@ export function Hoje() {
       </Row>
       <PendingCard />
       <Poster />
+      {d.posts.some((p) => p.pinned) && <Section title="Fixadas"><View style={{ gap: 8 }}>{d.posts.filter((p) => p.pinned).map((p) => <PostCard key={p.id} p={p} row />)}</View></Section>}
       {wide ? <Row style={{ alignItems: 'flex-start', gap: 48 }}><View style={{ flex: 1.2, gap: 20 }}>{lists}</View><View style={{ flex: 1 }}>{week}</View></Row> : <>{week}{lists}</>}
     </Page>
   )

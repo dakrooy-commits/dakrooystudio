@@ -81,6 +81,13 @@ http.createServer((req, res) => {
     status: { privacyStatus: v.privacy, ...(v.publishAt ? { publishAt: v.publishAt } : {}) }, statistics: { viewCount: String(v.views), likeCount: '120', commentCount: '14' } })) })
   if (u.pathname === '/v2/reports') {
     if (!state.analyticsOn) return json(res, 403, { error: { code: 403, message: 'YouTube Analytics API has not been used', errors: [{ reason: 'accessNotConfigured' }] } })
+    const f = (u.searchParams.get('filters') || '').match(/^video==(.+)$/)
+    if (f) {
+      const v = videos.find((x) => x.id === f[1]); const start = u.searchParams.get('startDate'), endD = u.searchParams.get('endDate')
+      const rows = []; for (let t = Date.parse(start); t <= Date.parse(endD); t += 864e5) { const i = rows.length; rows.push([new Date(t).toISOString().slice(0, 10), Math.round(((v ? v.views : 0) / 10) * (i < 2 ? 3 : 0.5))]) }
+      state.earlyCalls = (state.earlyCalls || 0) + 1
+      return json(res, 200, { rows })
+    }
     if (u.searchParams.get('dimensions') === 'video') return json(res, 200, { rows: videos.filter((v) => v.views).map((v, i) => [v.id, v.views, v.views / 3, 31 - i * 4, 72 - i * 9, 40 - i * 10, 300, 12]) })
     return json(res, 200, { rows: Array.from({ length: 28 }, (_, i) => [new Date(now - (27 - i) * 864e5).toISOString().slice(0, 10), 900 + Math.round(600 * Math.sin(i / 3)) + i * 40, 12 + (i % 5), 2, 3000]) })
   }

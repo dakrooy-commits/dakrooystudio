@@ -6,6 +6,10 @@ export interface Desktop {
   del(key: string): Promise<void>
   saveFile(name: string, content: string): Promise<boolean>
   notify(title: string, body: string): void
+  setHotkey?(acc: string): Promise<boolean>
+  quickCapture?(text: string): void
+  onQuickCapture?(cb: (text: string) => void): () => void
+  testQuick?(): Promise<void>
   checkUpdate(): Promise<UpdateInfo>
   installUpdate(): Promise<{ ok: boolean; error?: string; path?: string }>
   onUpdateProgress(cb: (pct: number) => void): () => void

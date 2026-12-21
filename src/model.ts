@@ -16,10 +16,12 @@ export function emptyData(): Data {
       draft: { text: '', format: '' },
       read: { size: 40 },
       meta: { celebrated: '' },
+      recent: { ids: [] },
     },
     deleted: {},
     settingsAt: '',
     sAt: {},
+    experiments: [],
     rev: 1,
   }
 }
@@ -59,11 +61,11 @@ export function hydrate(raw: any): Data {
   const e = emptyData()
   const ui: any = { ...e.ui }
   for (const k of Object.keys(ui)) ui[k] = { ...ui[k], ...raw.ui?.[k] }
-  return { ...e, ...raw, rev: 1, deleted: { ...raw.deleted }, settingsAt: raw.settingsAt ?? '', sAt: { ...raw.sAt }, settings: { ...e.settings, ...raw.settings }, youtube: { ...e.youtube, ...raw.youtube }, ui }
+  return { ...e, ...raw, rev: 1, experiments: Array.isArray(raw.experiments) ? raw.experiments : [], deleted: { ...raw.deleted }, settingsAt: raw.settingsAt ?? '', sAt: { ...raw.sAt }, settings: { ...e.settings, ...raw.settings }, youtube: { ...e.youtube, ...raw.youtube }, ui }
 }
 
 /** Campos que o criador edita: cada um sincroniza separado. */
-export const FIELDS = ['title', 'format', 'stage', 'date', 'notes', 'script', 'links', 'tema', 'coverId', 'fav', 'ytIgnored', 'parentId', 'steps', 'ready'] as const
+export const FIELDS = ['title', 'format', 'stage', 'date', 'notes', 'script', 'links', 'tema', 'coverId', 'fav', 'ytIgnored', 'parentId', 'steps', 'ready', 'pinned'] as const
 /** Marca os campos como editados agora. */
 export function touch(x: Post, keys: string[], t = new Date().toISOString()) {
   x.updatedAt = t

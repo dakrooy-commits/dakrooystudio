@@ -4,6 +4,7 @@ import { exportText, pickText } from '../lib/files'
 import { dayOf, deviceTz, shortDay, WDL } from '../lib/date'
 import { pickImage } from '../lib/media'
 import { plain, plural } from '../lib/text'
+import { firstLine, looksLikeScript, youtubeTitle } from '../lib/colar'
 import { useYt, ytAvailable } from '../lib/youtube'
 import { canUpdate, checkUpdate, installUpdate, useUpdates } from '../lib/updates'
 import { openPost, root, useNav, type RootName } from '../nav'
@@ -11,7 +12,7 @@ import { search } from '../select'
 import { connect, disconnect, sync } from '../sync'
 import { addPost, capture, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
 import { PINK, useColors, useWide, web } from '../theme'
-import type { Format, Settings } from '../types'
+import type { Format, Post, Settings } from '../types'
 import { Avatar, Btn, Field, IconBtn, Line, Link, Page, Pick, Row, Section, Switch, Tag, Txt } from '../ui/base'
 import { Icon, type IconName } from '../ui/Icon'
 import { Mascot } from '../ui/Mascot'
@@ -27,10 +28,15 @@ import { useGoogle, webLogin } from '../lib/google'
 export function Captura() {
   const d = useData()
   const dr = d.ui.draft
+  const [yt, setYt] = useState<string | null>(null)
+  const [asScript, setAsScript] = useState(true)
+  const long = looksLikeScript(dr.text)
+  // Link do YouTube sozinho: busca o título do vídeo para a ideia.
+  useEffect(() => { let on = true; setYt(null); youtubeTitle(dr.text).then((t) => on && setYt(t)); return () => { on = false } }, [dr.text])
   const close = () => useNav.setState({ capture: false })
   const save = (open: boolean) => {
     if (!dr.text.trim()) return
-    const id = capture(dr.text, dr.format)
+    const id = long && asScript ? capture(dr.text, dr.format, { title: firstLine(dr.text), script: dr.text.trim() }) : capture(dr.text, dr.format, { title: yt ?? undefined })
     setUi('draft', { text: '', format: '' })
     close()
     open ? openPost(id) : toast('Ideia salva', 'Abrir', () => openPost(id))
@@ -38,6 +44,8 @@ export function Captura() {
   return (
     <Sheet title="Nova ideia" onClose={close} footer={<><Btn kind="pink" label="Salvar ideia" disabled={!dr.text.trim()} onPress={() => save(false)} /><Btn label="Salvar e abrir" disabled={!dr.text.trim()} onPress={() => save(true)} /></>}>
       <Field label="Ideia ou link" hideLabel value={dr.text} onChangeText={(text) => setUi('draft', { text })} multiline autoFocus placeholder="Escreva uma frase ou cole um link" />
+      {yt ? <Txt v="meta" sub>Vídeo do YouTube: “{yt}”. Vira o título da ideia, com o link junto.</Txt> : null}
+      {long ? <Switch label="Parece um roteiro: guardar na aba Roteiro (a primeira linha vira o título)" on={asScript} onChange={setAsScript} /> : null}
       <Pick label="Formato" value={dr.format} options={[['', 'Decidir depois'], ['short', 'Short'], ['longo', 'Longo']] as [Format, string][]} onChange={(format) => setUi('draft', { format })} />
       {web && <Txt v="meta" sub>Ctrl + Enter salva.</Txt>}
     </Sheet>
@@ -70,7 +78,8 @@ export function Busca() {
     { key: 'tema', label: d.settings.theme === 'escuro' || (d.settings.theme === 'sistema' && c.dark) ? 'Tema claro' : 'Tema escuro', icon: 'settings', run: go(() => setSettings({ theme: c.dark ? 'claro' : 'escuro' })) },
     { key: 'dup', label: 'Procurar fichas duplicadas', icon: 'layers', run: go(() => useDup.setState({ list: true })) },
   ] as Item[]).filter((x) => x.key === 'nova' || !t || plain(x.label).includes(t))
-  const recent = [...d.posts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5)
+  const opened = d.ui.recent.ids.map((id) => d.posts.find((p) => p.id === id)).filter((p): p is Post => !!p)
+  const recent = [...opened, ...[...d.posts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).filter((p) => !opened.includes(p))].slice(0, 6)
     .map((p) => ({ id: p.id, title: p.title, sub: p.stage === 'ideia' ? 'Ideia' : STAGE[p.stage] }))
   const hits = (t ? search(d, q) : recent).map((h): Item => ({ key: h.id, label: h.title || 'Sem título', sub: h.sub, icon: 'list', run: go(() => openPost(h.id)) }))
   // Com texto: fichas, depois ações que batem; "Nova ideia: texto" por último (é o Enter quando nada bate).
@@ -270,7 +279,11 @@ export function Ajustes() {
         <Pick label="Fuso" value={s.timezone} options={zones.map((z) => [z, zoneName(z)] as [string, string])} onChange={(timezone) => setSettings({ timezone })} />
       </Section>
       <Line />
-      <Section title="Aparência"><Theme s={s} /><Switch label="Reduzir animações" on={s.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} /></Section>
+      <Section title="Aparência"><Theme s={s} /><Switch label="Reduzir animações" on={s.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} /><Switch label="Sons ao concluir" on={!!s.sounds} onChange={(sounds) => setSettings({ sounds })} /></Section>
+      {window.estudio?.setHotkey && <><Line /><Section title="Atalho para nova ideia">
+        <Txt sub>Com o programa aberto (mesmo minimizado), esse atalho abre uma janelinha: digite e Enter.</Txt>
+        <Pick label="Atalho" value={s.hotkey ?? 'Control+Alt+I'} options={[['Control+Alt+I', 'Ctrl + Alt + I'], ['Control+Shift+Space', 'Ctrl + Shift + Espaço'], ['', 'Desligado']]} onChange={(hotkey) => setSettings({ hotkey })} />
+      </Section></>}
       <Line />
       {canUpdate && <><VersionSection /><Line /></>}
       <Section title="Dados">

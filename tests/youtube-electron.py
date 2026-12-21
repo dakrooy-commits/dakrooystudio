@@ -6,7 +6,7 @@ mock = subprocess.Popen(['node', 'tests/google-mock.cjs', '4400']); time.sleep(1
 ctl = lambda **k: urllib.request.urlopen('http://127.0.0.1:4400/control?set=' + urllib.parse.quote(json.dumps(k))).read()
 import urllib.parse
 def start():
-    e = dict(os.environ, ESTUDIO_DADOS=D, ESTUDIO_GOOGLE_MOCK='http://127.0.0.1:4400', TZ='America/Sao_Paulo')
+    e = dict(os.environ, ESTUDIO_DADOS=D, ESTUDIO_GOOGLE_MOCK='http://127.0.0.1:4400', ESTUDIO_TEST_QUICK='1', TZ='America/Sao_Paulo')
     return subprocess.Popen(['xvfb-run', '-a', '-s', '-screen 0 1440x900x24', 'node_modules/.bin/electron', 'electron/main.cjs', '--no-sandbox', '--remote-debugging-port=9333'], env=e, stdout=open('/tmp/t/el.log', 'a'), stderr=subprocess.STDOUT)
 ok = lambda s: print('ok  ', s, flush=True)
 with sync_playwright() as p:
@@ -28,6 +28,18 @@ with sync_playwright() as p:
         g.get_by_label('Chave secreta do cliente').fill('segredo'); btn('Conectar', exact=True).click()
         expect(g.get_by_text(re.compile('Canal do Jota')).first).to_be_visible(); g.wait_for_timeout(800); shot('y3-numeros')
         expect(g.get_by_text('12,9 mil')).to_be_visible(); ok('conecta, lê o canal e mostra os números')
+        # 3.0: seções novas, dados das primeiras 48 h / 7 dias, experimento
+        expect(g.get_by_text('Fora da curva', exact=True)).to_be_visible(); expect(g.get_by_text('Experimentos', exact=True)).to_be_visible()
+        expect(g.get_by_text(re.compile('Ainda faltam dados|mais visualizações que a mediana|Nenhum vídeo muito acima')).first).to_be_visible()
+        st = json.loads(ctl()); assert st.get('earlyCalls', 0) >= 1, st.get('earlyCalls')
+        btn('Novo experimento').click(); g.get_by_label('Hipótese').fill('Shorts curtos retêm melhor?'); btn('Criar', exact=True).click()
+        expect(g.get_by_text('Shorts curtos retêm melhor?').first).to_be_visible()
+        g.mouse.wheel(0, 1600); g.wait_for_timeout(300); shot('y3b-numeros-30'); ok('Números 3.0: fora da curva, experimentos e dados das primeiras 48 h')
+        # 2.9: atalho global abre a janelinha; Enter salva a ideia no app
+        g.evaluate('window.estudio.testQuick()'); g.wait_for_timeout(1500)
+        qw = [x for x in b.contexts[0].pages if 'captura.html' in x.url][0]
+        qw.get_by_label('Nova ideia').fill('Ideia pelo atalho'); qw.keyboard.press('Enter')
+        expect(g.get_by_text('Ideia salva pelo atalho')).to_be_visible(); ok('atalho global: janelinha salva a ideia no app')
         link('Postagens', exact=True).click(); g.wait_for_timeout(300); shot('y4-postagens')
         assert g.get_by_role('button', name=re.compile('^Abrir Quanto custa')).count() == 1
         btn(re.compile('^Abrir Quanto custa')).click(); expect(g.get_by_text('No YouTube', exact=True)).to_be_visible(); expect(g.get_by_label('Anotações')).to_have_value('minha legenda'); expect(g.get_by_text('72%', exact=False)).to_be_visible(); shot('y5-ficha'); btn('Pronto', exact=True).click()

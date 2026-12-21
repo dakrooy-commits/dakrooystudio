@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, Menu, net, Notification, protocol, shell } = require('electron')
+const { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, net, Notification, protocol, shell } = require('electron')
 const fs = require('node:fs')
 const fsp = require('node:fs/promises')
 const path = require('node:path')
@@ -12,6 +12,7 @@ if (process.env.ESTUDIO_DADOS) app.setPath('userData', process.env.ESTUDIO_DADOS
 let booted = false
 // Fechar a janelinha de "Instalando" não pode encerrar o programa antes de ele abrir.
 app.on('window-all-closed', () => { if (booted) app.quit() })
+// Fechar a janela principal fecha o programa, mesmo com a janelinha de ideia aberta.
 
 const DIST = path.join(__dirname, '..', 'dist')
 const dir = () => path.join(app.getPath('userData'), 'dados')
@@ -62,6 +63,31 @@ ipcMain.handle('yt:status', (e) => { trusted(e); return yt.status() })
 ipcMain.handle('upd:check', (e) => { trusted(e); return updates.check() })
 ipcMain.handle('upd:install', (e) => { trusted(e); return updates.install((pct) => { if (!e.sender.isDestroyed()) e.sender.send('upd:progress', pct) }) })
 ipcMain.handle('yt:disconnect', (e, which) => { trusted(e); return yt.disconnect(which === 'drive' ? 'drive' : 'yt') })
+/* ---------- atalho global: janelinha de nova ideia ---------- */
+let quick
+function openQuick() {
+  if (quick && !quick.isDestroyed()) { quick.show(); quick.focus(); return }
+  quick = new BrowserWindow({ width: 560, height: 150, frame: false, resizable: false, alwaysOnTop: true, skipTaskbar: true, show: false, backgroundColor: '#FB3C79', title: 'Nova ideia',
+    webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false } })
+  quick.once('ready-to-show', () => { quick.show(); quick.focus() })
+  quick.on('blur', () => { if (quick && !quick.isDestroyed()) quick.close() })
+  quick.loadURL('app://estudio/captura.html')
+}
+let hotkey = ''
+ipcMain.handle('hotkey:set', (e, acc) => {
+  trusted(e)
+  acc = String(acc || '')
+  if (!/^(|Control\+Alt\+I|Control\+Shift\+Space)$/.test(acc)) return false
+  if (hotkey) globalShortcut.unregister(hotkey)
+  hotkey = ''
+  if (!acc) return true
+  const ok = globalShortcut.register(acc, openQuick)
+  if (ok) hotkey = acc
+  return ok
+})
+ipcMain.on('quick:send', (e, text) => { trusted(e); if (win && !win.isDestroyed()) win.webContents.send('quick:capture', String(text).slice(0, 5000)) })
+if (process.env.ESTUDIO_TEST_QUICK) ipcMain.handle('test:quick', () => openQuick())
+app.on('will-quit', () => globalShortcut.unregisterAll())
 ipcMain.on('notify', (e, title, body) => { trusted(e); if (Notification.isSupported()) new Notification({ title: String(title), body: String(body) }).show() })
 
 const external = (url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url) }
@@ -91,6 +117,7 @@ function boot() {
   app.setAppUserModelId('br.estudio.canal')
   app.whenReady().then(() => {
     protocol.handle('app', (req) => {
+      if (new URL(req.url).pathname === '/captura.html') return net.fetch(pathToFileURL(path.join(__dirname, 'captura.html')).toString())
       const p = path.normalize(path.join(DIST, decodeURIComponent(new URL(req.url).pathname)))
       if (p !== DIST && !p.startsWith(DIST + path.sep)) return new Response('', { status: 403 })
       return net.fetch(pathToFileURL(fs.existsSync(p) && fs.statSync(p).isFile() ? p : path.join(DIST, 'index.html')).toString())

@@ -62,6 +62,7 @@ No IndexedDB do navegador, banco `estudio`, tabela `kv`. Os dados ficam presos �
 - **Sincronização:** só com ela ligada, a cópia descrita acima vai para o seu Google Drive.
 - **Aviso de atualização:** o programa do PC consulta as versões publicadas deste repositório no GitHub. Não envia nenhum dado seu.
 - **Miniaturas:** as imagens dos vídeos vêm de `i.ytimg.com`.
+- **Link do YouTube colado na captura:** o app pede o título público do vídeo a `youtube.com/oembed` (só o link vai junto).
 
 Nada mais é enviado.
 
@@ -71,6 +72,8 @@ Nada mais é enviado.
 - **Ctrl+1** a **Ctrl+6**: Hoje, Ideias, Postagens, Calendário, Números e Ajustes
 - **Ctrl+Enter** na captura: salvar a ideia
 - **Esc**: fechar o painel aberto
+- **Ctrl+Alt+I** (com o programa aberto, mesmo em outro programa): janelinha de nova ideia. Dá para trocar por Ctrl+Shift+Espaço ou desligar em Ajustes
+- **Botão direito** num cartão (no celular, toque longo): abrir, mudar etapa, adiar, fixar, criar continuação, mesclar ou excluir
 
 ## Usar
 
@@ -110,6 +113,23 @@ Os Shorts são cortes dos vídeos longos. Na ficha do longo, **Shorts deste víd
 - **Ritmo**: cada formato conta até a sua meta; Shorts a mais não cobrem a meta do longo.
 - **Voltou a crescer**: o app anota as visualizações de cada vídeo uma vez por dia (até 40 dias, em `youtube.hist`) e compara os últimos 7 dias com os 7 anteriores. Sem duas semanas de anotações, não afirma nada.
 
+## Rotina
+
+- **Preparar publicação** (ficha em Fazendo ou Agendado): título, descrição (as Anotações sem as hashtags), hashtags sem repetir e data, cada um com botão de copiar, e um botão para abrir o YouTube Studio. O app não envia nada ao YouTube.
+- **Adiar**: Amanhã, Próximo dia de postar ou Próxima semana, mantendo o horário; dá para desfazer.
+- **Fixar**: a ficha aparece em **Fixadas**, no topo de Hoje. O Ctrl+K mostra primeiro as últimas fichas abertas.
+- **Nova ideia pelo iPhone**: o endereço do app com `?nova=texto` no fim salva o texto como ideia (útil num Atalho do iPhone).
+- **Colagem**: um link do YouTube sozinho vira ideia com o título do vídeo; um texto longo com quebras de linha pode ir direto para a aba Roteiro.
+- **Sons ao concluir** (Ajustes): tons curtos ao marcar um passo, publicar e bater a meta. A vibração não funciona no app do iPhone pelo Safari, porque o iOS não deixa.
+
+## Números
+
+- **Fora da curva**: cada vídeo é comparado com os do mesmo formato na mesma idade (visualizações nas primeiras 48 horas e em 7 dias, buscadas na YouTube Analytics) e na retenção. Precisa de pelo menos 5 vídeos com esses dados.
+- **Por família** e **Por tema**: medianas de visualizações, 7 dias, retenção e inscritos. Ideias com um tema que costuma ir bem ganham um selo.
+- **O que os números dizem**: até 4 sugestões, cada uma com os números que a sustentam e o limite dela (amostra pequena, diferença que pode ser acaso).
+- **Experimentos**: uma hipótese, os vídeos do teste e o restante do formato como padrão. Sincroniza com o iPhone. O app mostra a diferença, mas não afirma causa.
+- **Criar continuação**: nova ideia a partir de um vídeo publicado, com o mesmo tema e o link do original.
+
 ## Vídeos do YouTube e fichas repetidas
 
 O vínculo entre ficha e vídeo é pelo ID do vídeo; depois de ligado, mudar o título no YouTube não cria outra ficha. Para ligar um vídeo novo a uma ficha ainda sem vínculo, o app compara título (igual ou parecido), formato e data. Com um candidato claro, liga sozinho; com dúvida, mostra **"vídeo do YouTube precisa de você"** em Hoje para você escolher a ficha ou criar uma nova. **Mesclar** (na ficha, ou em Ajustes → Procurar fichas duplicadas) junta duas fichas e pode ser desfeito.
@@ -133,19 +153,24 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `src/lib/youtube.ts`: leitura do YouTube e junção com as postagens
 - `src/lib/google.ts`: login do Google (no PC, pelo programa; na web, por redirecionamento)
 - `src/lib/constancia.ts` e `src/ui/constancia.tsx`: estoque, distribuição, ritmo, resumo e reaproveitamento
+- `src/lib/analise.ts` e `src/ui/analise.tsx`: fora da curva, famílias, temas, sugestões e experimentos
+- `src/lib/acoes.ts` e `src/ui/acoes.tsx`: adiar, preparar publicação, fixar e menu do cartão
+- `src/lib/colar.ts` e `src/lib/som.ts`: colagem inteligente e sons
 - `src/lib/familia.ts` e `src/ui/familia.tsx`: famílias (longo + Shorts), passos e próxima ação
 - `src/cloud.ts` e `src/cloudMerge.ts`: sincronização pelo Drive e as regras de junção
 - `scripts/pagina-web.mjs`: versão para iPhone (manifesto, ícones e funcionamento sem internet)
-- `electron/`: janela do Windows, instalação na primeira vez (`instalar.cjs`), login do Google (`youtube.cjs`) e aviso de versão (`updates.cjs`)
+- `electron/`: janela do Windows, instalação na primeira vez (`instalar.cjs`), login do Google (`youtube.cjs`) e aviso de versão (`updates.cjs`); `captura.html` é a janelinha do atalho global
 - `src/theme.ts` e `src/ui/Mascot.tsx`: cores e mascote
 
 ## Testes
 
 - `npm test`: regras de datas, links, junção com o YouTube, duplicatas, mesclar e sincronização campo a campo
 - `tests/fluxo.py`: interface no navegador
-- `tests/youtube-electron.py` e `tests/atualizacao-electron.py`: programa do Windows contra um Google e um GitHub simulados (`tests/google-mock.cjs`)
+- `tests/youtube-electron.py` (também Números 3.0 e o atalho global) e `tests/atualizacao-electron.py`: programa do Windows contra um Google e um GitHub simulados (`tests/google-mock.cjs`)
 - `tests/sincronizar.py`: programa do PC e app do iPhone sincronizando pelo Drive simulado
 - `tests/duplicadas.py`: confirmar vídeo em dúvida, procurar duplicadas e mesclar fichas
 - `tests/constancia.py`: estoque, preencher dias vazios, distribuir, comemoração da meta, resumo e calendário
 - `tests/familias.py`: Shorts ligados ao longo, passos, agrupar, calendário e exclusão
 - `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e Reduzir animações
+- `tests/rotina.py`: preparar publicação, adiar, fixar, menu do cartão, recentes, `?nova=`, texto longo como roteiro e sons
+- `tests/analise.test.ts` (no `npm test`): fora da curva, temas, sugestões, experimentos, adiar e preparar publicação

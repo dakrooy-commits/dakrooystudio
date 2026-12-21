@@ -1,5 +1,5 @@
 import { FIELDS } from './model'
-import type { Data, Post, Settings, YoutubeState } from './types'
+import type { Data, Experiment, Post, Settings, YoutubeState } from './types'
 
 /** O que vai para a nuvem. Preferências de tela (filtros, rascunho) ficam em cada aparelho. */
 export interface Synced {
@@ -11,13 +11,14 @@ export interface Synced {
   settingsAt: string
   sAt?: Record<string, string>
   youtube: YoutubeState
+  experiments?: Experiment[]
 }
 
 const KEEP_DELETED = 120 * 864e5
 
 export function pick(d: Data): Synced {
   const { error, ...youtube } = d.youtube
-  return { app: 'estudio-do-canal', v: 1, posts: d.posts, deleted: d.deleted, settings: d.settings, settingsAt: d.settingsAt, sAt: d.sAt, youtube }
+  return { app: 'estudio-do-canal', v: 1, posts: d.posts, deleted: d.deleted, settings: d.settings, settingsAt: d.settingsAt, sAt: d.sAt, youtube, experiments: d.experiments }
 }
 
 /** Texto estável para comparar duas versões: mesma ordem de postagens e de chaves. */
@@ -111,7 +112,14 @@ export function mergeCloud(local: Synced, remote: Synced, now = Date.now()): Syn
     ? (({ settings, settingsAt, sAt }) => ({ settings, settingsAt, sAt: sAt ?? {} }))(local.settings.onboarded ? local : remote)
     : mergeSettings(local, remote)
   const y = newer(local, remote, (x) => x.youtube?.syncedAt ?? '')
-  return { app: 'estudio-do-canal', v: 1, posts, deleted, settings: s.settings, settingsAt: s.settingsAt, sAt: s.sAt, youtube: y.youtube }
+  // Experimentos: o mais recente de cada um; apagados não voltam.
+  const exps = new Map<string, Experiment>()
+  for (const e of [...(local.experiments ?? []), ...(remote.experiments ?? [])]) {
+    const o = exps.get(e.id)
+    if (!o || e.updatedAt > o.updatedAt || (e.updatedAt === o.updatedAt && JSON.stringify(e) > JSON.stringify(o))) exps.set(e.id, e)
+  }
+  const experiments = [...exps.values()].filter((e) => !(deleted[e.id] && deleted[e.id] >= e.updatedAt)).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  return { app: 'estudio-do-canal', v: 1, posts, deleted, settings: s.settings, settingsAt: s.settingsAt, sAt: s.sAt, youtube: y.youtube, experiments }
 }
 
 /** Escreve o resultado no estado do app, sem mexer nas preferências de tela. */
@@ -121,6 +129,7 @@ export function apply(d: Data, m: Synced) {
   d.settings = m.settings
   d.settingsAt = m.settingsAt
   d.sAt = m.sAt ?? {}
+  d.experiments = m.experiments ?? []
   d.youtube = { ...m.youtube, error: d.youtube.error }
 }
 
