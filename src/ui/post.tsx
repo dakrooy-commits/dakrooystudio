@@ -10,6 +10,7 @@ import { removePost, setPost, setStage, today, useData } from '../store'
 import { PINK, useColors } from '../theme'
 import type { Format, Post, Stage } from '../types'
 import { Btn, Chip, Cover, Field, IconBtn, Link, Pick, Row, Tag, Txt, useDrag } from './base'
+import { ReadMode, ScriptTab } from './roteiro'
 import { DateButton } from './dates'
 import { Icon } from './Icon'
 import { confirm, Sheet, toast } from './overlay'
@@ -53,6 +54,7 @@ export function PostCard({ p, row }: { p: Post; row?: boolean }) {
             {p.format ? <Txt v="meta" sub>{FORMAT[p.format]}</Txt> : null}
             <When p={p} />
             {p.stage === 'publicado' && p.yt && <Tag icon="play" label={`${compact(p.yt.views)} visualizações`} />}
+            {p.stage !== 'publicado' && p.script?.trim() ? <Tag icon="pencil" label="Com roteiro" /> : null}
           </Row>
         </View>
       </Pressable>
@@ -69,14 +71,20 @@ export function PostSheet() {
   return <Ficha key={p.id} p={p} />
 }
 function Ficha({ p }: { p: Post }) {
+  return <FichaIn p={p} />
+}
+function FichaIn({ p }: { p: Post }) {
   const d = useData()
   const c = useColors()
   const z = d.settings.timezone
   const [link, setLink] = useState('')
+  const [tab, setTab] = useState<'post' | 'roteiro'>(p.stage === 'fazendo' && p.script ? 'roteiro' : 'post')
+  const [reading, setReading] = useState(false)
   const set = (x: Partial<Post>) => setPost(p.id, x)
   const addLink = () => { const u = splitCapture(link).url || link.trim(); if (u) set({ links: [...p.links, u] }); setLink('') }
   const v = p.yt
   return (
+    <>
     <Sheet title={p.stage === 'ideia' ? 'Ideia' : 'Postagem'} onClose={closePost} width={640}
       footer={<>
         <Btn kind="pink" label="Pronto" onPress={closePost} />
@@ -84,6 +92,16 @@ function Ficha({ p }: { p: Post }) {
         <View style={{ flex: 1 }} />
         <Btn kind="danger" icon="trash-2" label="Excluir" onPress={async () => { if (!v || await confirm('Excluir esta postagem?', 'Excluir', 'Ela some daqui, mas o vídeo continua no YouTube. Na próxima atualização ele volta como postagem nova.')) deletePost(p) }} />
       </>}>
+      {p.stage !== 'ideia' || p.script ? (
+        <Row role="tablist" style={{ gap: 4, borderBottomWidth: 1, borderColor: c.line, marginTop: -8 }}>
+          {([['post', 'Postagem'], ['roteiro', p.script ? 'Roteiro' : 'Roteiro (vazio)']] as const).map(([k, l]) => (
+            <Pressable key={k} role="tab" aria-selected={tab === k} onPress={() => setTab(k)} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderBottomWidth: 3, borderColor: tab === k ? PINK : 'transparent', marginBottom: -1 }}>
+              <Txt bold={tab === k} sub={tab !== k}>{l}</Txt>
+            </Pressable>
+          ))}
+        </Row>
+      ) : null}
+      {tab === 'roteiro' ? <ScriptTab p={p} onRead={() => setReading(true)} /> : <>
       <Field label="Título" value={p.title} onChangeText={(title) => set({ title: title.replace(/\n/g, ' ') })} multiline inputStyle={{ fontSize: 20, lineHeight: 28, minHeight: 56 }} placeholder="Do que é o vídeo?" />
       <Pick label="Etapa" value={p.stage} options={STAGES.map((s) => [s, STAGE[s]])} onChange={(s) => moveTo(p, s)} />
       <Pick label="Formato" value={p.format} options={[['short', 'Short'], ['longo', 'Longo']] as [Format, string][]} onChange={(format) => set({ format: p.format === format ? '' : format })} />
@@ -98,7 +116,7 @@ function Ficha({ p }: { p: Post }) {
         </View>
       )}
       {v && <YtBlock p={p} />}
-      <Field label="Anotações" value={p.notes} onChangeText={(notes) => set({ notes })} multiline placeholder="Roteiro, legenda, hashtags, o que quiser" inputStyle={{ minHeight: 120 }} />
+      <Field label="Anotações" value={p.notes} onChangeText={(notes) => set({ notes })} multiline placeholder="Legenda, hashtags, o que quiser" inputStyle={{ minHeight: 120 }} />
       <View style={{ gap: 4 }}>
         <Txt v="meta" bold>Links</Txt>
         {p.links.map((u, i) => (
@@ -120,7 +138,10 @@ function Ficha({ p }: { p: Post }) {
         </View>
       )}
       <Field label="Tema" value={p.tema} onChangeText={(tema) => set({ tema })} placeholder="CS2, Minecraft, vlog..." />
+      </>}
     </Sheet>
+    {reading && <ReadMode p={p} onClose={() => setReading(false)} />}
+    </>
   )
 }
 function YtBlock({ p }: { p: Post }) {

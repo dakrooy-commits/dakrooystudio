@@ -16,6 +16,7 @@ import { Avatar, Btn, Row, Tag, Txt } from './ui/base'
 import { Icon, type IconName } from './ui/Icon'
 import { closeTop, Overlays, toast } from './ui/overlay'
 import { PostSheet } from './ui/post'
+import { reading } from './ui/roteiro'
 import { Calendario } from './screens/Calendario'
 import { Hoje } from './screens/Hoje'
 import { Ideias } from './screens/Ideias'
@@ -154,7 +155,7 @@ export function Shell() {
         e.preventDefault()
         const dr = get().ui.draft
         if (dr.text.trim()) { const id = capture(dr.text, dr.format); setUi('draft', { text: '', format: '' }); useNav.setState({ capture: false }); toast('Ideia salva', 'Abrir', () => openPost(id)) }
-      } else if (e.key === 'Escape' && !e.isComposing) closeTop()
+      } else if (e.key === 'Escape' && !e.isComposing && !reading.open) closeTop()
     }
     addEventListener('keydown', key, true)
     addEventListener('pagehide', flushNow)

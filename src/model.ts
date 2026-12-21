@@ -14,6 +14,7 @@ export function emptyData(): Data {
       posts: { format: '', stage: 'fazendo', allPublished: false },
       agenda: { view: 'semana' },
       draft: { text: '', format: '' },
+      read: { size: 40 },
     },
   }
 }
@@ -33,7 +34,7 @@ function fromV1(r: any): Data {
     const stage: Stage = out ? 'publicado' : v.stage === 'pronto' && v.plannedAt ? 'agendado' : 'fazendo'
     d.posts.push({
       id: v.id, title: v.title, format: v.format === 'indefinido' ? '' : v.format, stage, date: out ? v.publishedAt : v.plannedAt,
-      notes: text(v.promise, v.pauta, v.blocks?.map((b: any) => b.text).filter(Boolean).join('\n')), links: urls(v.refIds), tema: v.tema ?? '',
+      notes: text(v.promise, v.pauta), script: v.blocks?.map((b: any) => b.text?.trim()).filter(Boolean).join('\n\n') ?? '', links: urls(v.refIds), tema: v.tema ?? '',
       coverId: v.pairs?.find((p: any) => p.id === v.mainPairId)?.coverId ?? v.coverId, createdAt: v.createdAt ?? t, updatedAt: v.updatedAt ?? t,
     })
   }

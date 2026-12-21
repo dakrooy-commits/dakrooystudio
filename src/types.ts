@@ -33,6 +33,8 @@ export interface Post {
   /** Data prevista ou, quando publicado, a data real. */
   date?: string
   notes: string
+  /** Texto do vídeo, colado de uma vez. */
+  script?: string
   links: string[]
   tema: string
   coverId?: string
@@ -79,6 +81,7 @@ export interface UiPrefs {
   posts: { format: string; stage: Stage; allPublished: boolean }
   agenda: { view: 'semana' | 'mes' }
   draft: { text: string; format: Format }
+  read: { size: number }
 }
 export interface Data {
   version: 2

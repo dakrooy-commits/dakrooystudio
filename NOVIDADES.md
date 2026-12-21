@@ -1,5 +1,5 @@
-# Versão 2.1.0
+# Versão 2.2.0
 
-- App enxuto: Hoje, Ideias, Postagens, Calendário e Números.
-- Conexão com o YouTube: publicações, agendamentos e números de cada vídeo.
-- Botão Atualizar: o programa avisa quando sai uma versão nova e se atualiza com um clique.
+- Aba Roteiro na postagem: cole o texto do vídeo de uma vez.
+- Ler para gravar: o roteiro em tela cheia, com letra grande e ajustável (A e A, ou as teclas + e -).
+- O cartão da postagem mostra quando ela já tem roteiro.

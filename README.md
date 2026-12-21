@@ -6,7 +6,7 @@ Organizador de ideias, postagens e lançamentos para um canal do YouTube. Um só
 
 - **Hoje:** o próximo lançamento, o que atrasou e a meta da semana.
 - **Ideias:** escreva uma frase ou cole um link e aperte Enter. "Fazer" leva a ideia para Postagens.
-- **Postagens:** Fazendo, Agendado e Publicado. No PC, arraste entre as colunas.
+- **Postagens:** Fazendo, Agendado e Publicado. No PC, arraste entre as colunas. Cada postagem tem a aba **Roteiro**: cole o texto inteiro e use **Ler para gravar** para ver em tela cheia, com letra grande (`+` e `-` mudam o tamanho, `Esc` fecha).
 - **Calendário:** semana e mês.
 - **Números:** visualizações, retenção e inscritos do YouTube (só no programa do PC).
 

@@ -17,7 +17,7 @@ with sync_playwright() as p:
         g.reload(); g.wait_for_timeout(700); shot('01-hoje')
         link('Ideias', exact=True).click(); expect(g.get_by_text('Ideia antiga')).to_be_visible()
         link('Postagens', exact=True).click(); btn('Abrir Vídeo em edição').click()
-        expect(g.get_by_label('Anotações')).to_have_value(re.compile('promessa')); g.keyboard.press('Escape'); ok('dados antigos migrados')
+        expect(g.get_by_label('Roteiro', exact=True)).to_have_value('fala do roteiro'); g.get_by_role('tab', name='Postagem').click(); expect(g.get_by_label('Anotações')).to_have_value('promessa'); g.keyboard.press('Escape'); ok('dados antigos migrados, roteiro antigo na aba Roteiro')
         # ideia rápida → fazer
         link('Ideias', exact=True).click(); f = g.get_by_label('Adicionar ideia', exact=True)
         f.fill('Quanto custa o inventário do molodoy? https://youtu.be/abcdefghijk'); f.press('Enter'); shot('02-ideias')
@@ -28,6 +28,14 @@ with sync_playwright() as p:
         btn('Short', exact=True).click(); btn('Marcar data').click()
         dl = g.get_by_role('dialog', name='Marcar data'); dl.get_by_role('button', name='Próximo mês').click(); dl.get_by_role('button', name=re.compile(', 10 de ')).first.click()
         dl.get_by_label('Horário (opcional)').fill('1900'); btn('Salvar data').click(); btn('Pronto', exact=True).click(); ok('ideia vira postagem com link, formato e data')
+        # roteiro: colar, ler em tela cheia, Esc fecha só a leitura
+        btn('Abrir Quanto custa').click(); g.get_by_role('tab', name='Roteiro (vazio)').click()
+        g.get_by_label('Roteiro', exact=True).fill('Esse cara joga com um inventário que vale uma casa.\n\nSó essa skin já custa mais que o resto das pistolas. ' * 20)
+        expect(g.get_by_text('palavras, cerca de', exact=False)).to_be_visible(); shot('03b-roteiro')
+        btn('Ler para gravar').click(); expect(g.get_by_role('dialog', name='Roteiro de Quanto custa o inventário do molodoy?')).to_be_visible()
+        btn('Aumentar letra').click(); shot('03c-leitura'); g.keyboard.press('Escape')
+        expect(g.get_by_role('tab', name='Roteiro', exact=True)).to_be_visible(); btn('Pronto', exact=True).click()
+        expect(g.get_by_text('Com roteiro').first).to_be_visible(); ok('roteiro colado, leitura em tela cheia e Esc fecha só a leitura')
         # arrastar para agendado
         src = btn('Abrir Quanto custa').locator('xpath=..'); src.drag_to(g.get_by_text('Arraste uma postagem para cá').first); g.wait_for_timeout(300)
         expect(g.get_by_text('Movido para Agendado')).to_be_visible(); shot('04-postagens'); ok('arrastar entre colunas')
@@ -44,7 +52,7 @@ with sync_playwright() as p:
         g.keyboard.press('Control+k'); g.get_by_label('Buscar').last.fill('molodoy'); expect(g.get_by_role('dialog').get_by_text('Quanto custa', exact=False)).to_be_visible(); g.keyboard.press('Escape')
         link('Ajustes', exact=True).click(); btn('Escuro').click(); link('Hoje', exact=True).click(); g.wait_for_timeout(300); shot('09-escuro')
         g.set_viewport_size({'width': 390, 'height': 844}); g.wait_for_timeout(400); shot('m1-hoje')
-        g.get_by_role('tab', name='Postagens').click(); shot('m2-postagens'); btn('Agendado 1').click(); btn('Abrir Quanto custa').click(); shot('m3-ficha'); g.keyboard.press('Escape')
+        g.get_by_role('tab', name='Postagens').click(); shot('m2-postagens'); btn('Agendado 1').click(); btn('Abrir Quanto custa').click(); g.get_by_role('tab', name='Roteiro', exact=True).click(); shot('m3-ficha'); btn('Ler para gravar').click(); shot('m3b-leitura'); btn('Fechar leitura').click(); g.keyboard.press('Escape')
         g.get_by_role('tab', name='Ideias').click(); shot('m4-ideias'); btn('Nova ideia').click(); shot('m5-captura')
         w = g.evaluate('document.documentElement.scrollWidth'); assert w == 390, w
         print('erros', errs); assert not [e for e in errs if e.startswith('ERRO')]
