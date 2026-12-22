@@ -49,6 +49,28 @@ import Flag from 'lucide-react-native/icons/flag'
 import Cloud from 'lucide-react-native/icons/cloud'
 import CloudOff from 'lucide-react-native/icons/cloud-off'
 
+import Film from 'lucide-react-native/icons/film'
+import Award from 'lucide-react-native/icons/award'
+import Target from 'lucide-react-native/icons/target'
+import Package from 'lucide-react-native/icons/package'
+import Repeat from 'lucide-react-native/icons/repeat'
+import Flame from 'lucide-react-native/icons/flame'
+import CalendarCheck from 'lucide-react-native/icons/calendar-check'
+import Users from 'lucide-react-native/icons/users'
+import TrendingUp from 'lucide-react-native/icons/trending-up'
+import Crown from 'lucide-react-native/icons/crown'
+import Eye from 'lucide-react-native/icons/eye'
+import Gem from 'lucide-react-native/icons/gem'
+import Zap from 'lucide-react-native/icons/zap'
+import FlaskConical from 'lucide-react-native/icons/flask-conical'
+import Microscope from 'lucide-react-native/icons/microscope'
+import Sunrise from 'lucide-react-native/icons/sunrise'
+import Heart from 'lucide-react-native/icons/heart'
+import BookOpen from 'lucide-react-native/icons/book-open'
+import Trophy from 'lucide-react-native/icons/trophy'
+import Swords from 'lucide-react-native/icons/swords'
+import Sparkles from 'lucide-react-native/icons/sparkles'
+
 const ICONS = {
   'house': House,
   'lightbulb': Lightbulb,
@@ -77,6 +99,27 @@ const ICONS = {
   'arrow-down': ArrowDown,
   'ellipsis': Ellipsis,
   'pin': Pin,
+  'film': Film,
+  'award': Award,
+  'target': Target,
+  'package': Package,
+  'repeat': Repeat,
+  'flame': Flame,
+  'calendar-check': CalendarCheck,
+  'users': Users,
+  'trending-up': TrendingUp,
+  'crown': Crown,
+  'eye': Eye,
+  'gem': Gem,
+  'zap': Zap,
+  'flask-conical': FlaskConical,
+  'microscope': Microscope,
+  'sunrise': Sunrise,
+  'heart': Heart,
+  'book-open': BookOpen,
+  'trophy': Trophy,
+  'swords': Swords,
+  'sparkles': Sparkles,
   'volume-2': Volume2,
   'link': Link,
   'undo-2': Undo2,

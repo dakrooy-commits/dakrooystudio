@@ -11,10 +11,14 @@ import { focus, isLate, onDay, posts, weekPublished } from '../select'
 import { setStage, today, useData } from '../store'
 import { ON_PINK, PINK, useColors, useWide } from '../theme'
 import type { Format } from '../types'
-import { Avatar, IconBtn, Link, Page, Row, Section, Txt } from '../ui/base'
+import { Avatar, F, IconBtn, Link, Page, Row, Section, Txt } from '../ui/base'
 import { Icon } from '../ui/Icon'
 import { PosterArt } from '../ui/Mascot'
 import { JourneyCard } from '../ui/jornada'
+import { CampaignCard, MissionsCard } from '../ui/missoes'
+import { BossCard } from '../ui/conquistas'
+import { missions } from '../lib/missoes'
+import { gameOn } from '../lib/jornada'
 import { Sheet, toast } from '../ui/overlay'
 import { compact, PostCard } from '../ui/post'
 
@@ -36,6 +40,7 @@ function Poster() {
     if (f.kind === 'next') return { head: `Sai ${when(p.date!, z)}`, title: p.title, meta, cta: 'Abrir postagem', run: () => openPost(p.id) }
     return { head: 'Em andamento', title: p.title, meta: meta || 'Sem data', cta: 'Marcar data', run: () => openPost(p.id) }
   })()
+  const mm = gameOn(d) && d.journey.introAt && 'post' in f ? missions(d, today()).main : undefined
   const face = size.w ? Math.min(size.w * 0.42, (size.h + 26) / 0.88, wide ? 310 : 150) : 0
   const long = c.head.length > 22
   return (
@@ -43,6 +48,9 @@ function Poster() {
       <View onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ minHeight: wide ? 236 : 184, backgroundColor: size.w ? undefined : PINK, borderRadius: 24 }}>
         {size.w > 0 && <PosterArt w={size.w} h={size.h} face={face} mood={f.kind === 'first' ? 'ideia' : f.kind === 'clear' ? 'festa' : 'foco'} />}
         <View style={{ width: '64%', padding: wide ? 28 : 18, paddingBottom: wide ? 48 : 40, gap: 6, flex: 1 }}>
+          {mm && <View style={{ alignSelf: 'flex-start', flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: '#2B282F' }}>
+            <Txt v="meta" bold color="#FFFFFF" numberOfLines={1} style={{ flexShrink: 1 }}>{wide ? `Missão principal: ${mm.title.split(' “')[0].toLowerCase()}` : 'Missão principal'}</Txt>{mm.xp ? <Txt v="meta" bold color={PINK} numberOfLines={1} style={{ fontFamily: F.p, fontSize: 14, flexShrink: 0 }}>+{mm.xp} XP</Txt> : null}
+          </View>}
           <Txt v="poster" role="heading" aria-level={1} color={ON_PINK} numberOfLines={long ? 3 : 2} style={{ fontSize: long ? (wide ? 36 : 30) : wide ? 48 : 38, lineHeight: long ? (wide ? 38 : 32) : wide ? 48 : 38 }}>{c.head}</Txt>
           <Txt bold color={ON_PINK} numberOfLines={2}>{c.title}</Txt>
           {c.meta ? <Txt v="meta" color={ON_PINK}>{c.meta}</Txt> : null}
@@ -126,6 +134,8 @@ export function Hoje() {
       <JourneyCard />
       <PendingCard />
       <Poster />
+      <MissionsCard />
+      <Row wrap style={{ gap: 12, alignItems: 'stretch' }}><CampaignCard /><BossCard /></Row>
       {d.posts.some((p) => p.pinned) && <Section title="Fixadas"><View style={{ gap: 8 }}>{d.posts.filter((p) => p.pinned).map((p) => <PostCard key={p.id} p={p} row />)}</View></Section>}
       {wide ? <Row style={{ alignItems: 'flex-start', gap: 48 }}><View style={{ flex: 1.2, gap: 20 }}>{lists}</View><View style={{ flex: 1 }}>{week}</View></Row> : <>{week}{lists}</>}
     </Page>

@@ -212,3 +212,17 @@ export const setLearn = (week: string, text: string) => mut((d) => { d.journey.l
 /** Nível comemorado: a festa não se repete, nem no outro aparelho. */
 export const celebrated = (level: number) => mut((d) => { if ((d.journey.level ?? 0) < level) d.journey.level = level })
 export const introSeen = () => mut((d) => { d.journey.introAt ??= new Date().toISOString() })
+export const setBoss = (id: string) => mut((d) => { d.journey.boss = { id, at: new Date().toISOString() } })
+export function addCustomBoss(name: string, metric: import('./types').BossMetric, target: number) {
+  const id = Math.random().toString(36).slice(2, 10)
+  mut((d) => { d.journey.custom[id] = { id, name, metric, target, at: new Date().toISOString() }; d.journey.boss = { id: `custom:${id}`, at: new Date().toISOString() } })
+  return id
+}
+export const removeCustomBoss = (id: string) => mut((d) => { const c = d.journey.custom[id]; if (c) { c.off = true; c.at = new Date().toISOString() } })
+/** Missão secundária dispensada até o fim do dia. */
+export const dismissMission = (id: string, day: string) => mut((d) => { (d.journey.dismissed ??= {})[id] = day })
+export const setDayDone = (day: string) => mut((d) => { d.journey.dayDone = day })
+export const badgesSeen = () => mut((d) => { d.journey.badgesSeen ??= new Date().toISOString() })
+/** Campanha: Shorts planejados e encerrar/reabrir à mão. */
+export const setPlanned = (id: string, n: number | undefined) => setPost(id, { plannedShorts: n && n > 0 ? n : undefined })
+export const closeCampaign = (id: string, on: boolean) => setPost(id, { closedAt: on ? new Date().toISOString() : undefined })

@@ -53,6 +53,10 @@ export interface Post {
   ready?: boolean
   /** Fixada no topo de Hoje. */
   pinned?: boolean
+  /** Campanha (vídeo longo): quantos Shorts você planeja cortar dele. */
+  plannedShorts?: number
+  /** Campanha encerrada à mão (distribuição terminou). */
+  closedAt?: string
   /** Quando cada campo foi editado (sincronização campo a campo). Sem a chave, vale updatedAt. */
   at?: Record<string, string>
   createdAt: string
@@ -85,7 +89,7 @@ export interface YoutubeState {
 }
 
 /** Jornada do criador. */
-export type JKind = 'ideia' | 'producao' | 'passo' | 'publicado' | 'meta' | 'experimento' | 'aprendizado'
+export type JKind = 'ideia' | 'producao' | 'passo' | 'publicado' | 'meta' | 'experimento' | 'aprendizado' | 'campanha'
 /** Uma recompensa. A chave (id) é fixa: a mesma ação nunca rende duas vezes, em nenhum aparelho. */
 export interface JEvent {
   id: string
@@ -113,7 +117,25 @@ export interface Journey {
   level?: number
   /** Quando a apresentação da jornada foi vista. */
   introAt?: string
+  /** Conquistas desbloqueadas (permanentes). `hist`: reconhecida do histórico, sem festa. */
+  badges: Record<string, Unlock>
+  /** Quando as conquistas foram avaliadas pela primeira vez (o que já valia vira histórico). */
+  badgesAt?: string
+  /** Quando o resumo das conquistas reconhecidas foi dispensado. */
+  badgesSeen?: string
+  /** Chefões derrotados (permanentes, mesmo se o número cair depois). */
+  defeated: Record<string, Unlock>
+  /** Chefão principal escolhido. */
+  boss?: { id: string; at: string }
+  /** Chefões personalizados. */
+  custom: Record<string, CustomBoss>
+  /** Missões: sugestões dispensadas (até o dia indicado) e o dia já comemorado. */
+  dismissed?: Record<string, string>
+  dayDone?: string
 }
+export interface Unlock { at: string; hist?: boolean }
+export type BossMetric = 'inscritos' | 'views' | 'longos' | 'shorts' | 'campanhas' | 'semanas'
+export interface CustomBoss { id: string; name: string; metric: BossMetric; target: number; at: string; off?: boolean }
 
 /** Hipótese testada com vídeos do próprio canal (tela Números). */
 export interface Experiment {

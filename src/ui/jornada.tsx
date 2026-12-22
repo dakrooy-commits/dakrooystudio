@@ -14,6 +14,9 @@ import { burst, reduced } from './juice'
 import { Sheet } from './overlay'
 import { compact, nf } from './post'
 import { InkBlock, inkOf, LiquidBar, splatPath } from './tinta'
+import { Icon } from './Icon'
+import { BadgeGrid, Monster, RecognizedNote, useBossUi } from './conquistas'
+import { bosses } from '../lib/chefes'
 
 const nfmt = (n: number) => n.toLocaleString('pt-BR')
 export const useJourneyUi = create<{ open: boolean }>(() => ({ open: false }))
@@ -79,11 +82,14 @@ export function JourneyCard() {
           </Row>
         </View>
       ) : (
+        <>
+        <RecognizedNote onSee={() => useJourneyUi.setState({ open: true })} />
         <Row wrap style={{ gap: 6, marginTop: 14 }}>
-          {[[`${dias(d.journey.startedAt)} dia${dias(d.journey.startedAt) === 1 ? '' : 's'} de jornada`], [`${h.longos} longos`], [`${h.shorts} Shorts`], ...(h.inscritos !== undefined ? [[`${compact(h.inscritos)} inscritos`]] : [])].map(([t]) => (
+          {[[`${Object.keys(d.journey.badges).length} conquista${Object.keys(d.journey.badges).length === 1 ? '' : 's'}`], [`${dias(d.journey.startedAt)} dia${dias(d.journey.startedAt) === 1 ? '' : 's'} de jornada`], [`${h.longos} longos`], [`${h.shorts} Shorts`], ...(h.inscritos !== undefined ? [[`${compact(h.inscritos)} inscritos`]] : [])].map(([t]) => (
             <View key={t} style={{ borderWidth: 1.5, borderColor: '#ffffff40', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 4 }}><Txt v="meta" color={W}>{t}</Txt></View>
           ))}
         </Row>
+        </>
       )}
     </InkBlock>
   )
@@ -130,6 +136,7 @@ export const JourneySheet = memo(function JourneySheet() {
     ['Meta da semana', `${XP.meta} XP`],
     ['Experimento com conclusão', `${XP.experimento} XP`],
     ['Aprendizado da semana', `${XP.aprendizado} XP`],
+    ['Campanha concluída', `${XP.campanha} XP`],
   ]
   return (
     <Sheet title="Jornada do criador" onClose={close} width={640}>
@@ -154,6 +161,14 @@ export const JourneySheet = memo(function JourneySheet() {
         ) })}
       </View>
       <LearnField />
+      <BadgeGrid />
+      {(() => { const b = bosses(d).main; return b ? (
+        <Pressable role="button" aria-label="Abrir os chefões" onPress={() => { close(); useBossUi.setState({ open: true }) }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: c.line }}>
+          <Monster color={b.color} size={56} seed={b.target % 97} />
+          <View style={{ flex: 1 }}><Txt v="meta" bold sub>Chefão principal</Txt><Txt bold>{b.name}</Txt></View>
+          <Icon name="chevron-right" size={20} color={c.sub} />
+        </Pressable>
+      ) : null })()}
       <View style={{ gap: 4 }}>
         <Txt v="h3">Como ganhar XP</Txt>
         <Txt v="meta" sub>Só o trabalho conta: vídeo que foi mal rende o mesmo XP. Cada coisa rende uma vez; desmarcar corrige; nada se perde por descansar.</Txt>
@@ -181,7 +196,7 @@ export const JourneySheet = memo(function JourneySheet() {
 })
 
 /* ---------- subir de nível ---------- */
-interface Up { level: number; title: string; newTitle: boolean; id: number }
+interface Up { level: number; title: string; newTitle: boolean; id: number; boss?: { name: string; color: string } }
 export const useLevelUp = create<{ up?: Up }>(() => ({}))
 export function showLevelUp(level: number) {
   const title = titleOf(level)
@@ -190,26 +205,46 @@ export function showLevelUp(level: number) {
   if (web && !reduced()) setTimeout(() => burst(innerWidth / 2, innerHeight / 2, 34, 2.2, ['#FB3C79', '#2B282F', '#FFB3CB', '#FFFFFF']), 220)
   setTimeout(() => useLevelUp.setState((s) => (s.up?.level === level ? { up: undefined } : s)), 3200)
 }
+/** Chefão derrotado: mancha na cor dele, o monstro com olhos em X e o troféu. */
+export function showBossDefeat(name: string, color: string) {
+  const id = Date.now()
+  useLevelUp.setState({ up: { level: 0, title: name, newTitle: false, id, boss: { name, color } } })
+  play('chefao')
+  if (web && !reduced()) setTimeout(() => { burst(innerWidth / 2, innerHeight / 2, 40, 2.6, [color, '#2B282F', '#FB3C79', '#FFFFFF']) }, 380)
+  setTimeout(() => useLevelUp.setState((s) => (s.up?.id === id ? { up: undefined } : s)), 3600)
+}
 /** Mancha de tinta que explode no centro com o novo nível. Não bloqueia: dá para seguir clicando. */
 export function LevelUpHost() {
   const up = useLevelUp((s) => s.up)
   if (!up) return null
   const S = 340
   return (
-    <View pointerEvents="none" role="alert" aria-label={`Subiu para o nível ${up.level}: ${up.title}`} style={{ position: 'absolute', inset: 0, zIndex: 30, alignItems: 'center', justifyContent: 'center' }}>
+    <View pointerEvents="none" role="alert" aria-label={up.boss ? `Chefão derrotado: ${up.boss.name}` : `Subiu para o nível ${up.level}: ${up.title}`} style={{ position: 'absolute', inset: 0, zIndex: 30, alignItems: 'center', justifyContent: 'center' }}>
       <View key={up.id} dataSet={{ levelup: '1' }} style={{ width: S, height: S, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={S} height={S} style={{ position: 'absolute' }}>
           <Path d={splatPath(S / 2, S / 2, S * 0.4, up.level + 3, 11)} fill={inkOf(false)} />
-          <Path d={splatPath(S / 2, S / 2, S * 0.27, up.level + 8, 8)} fill={PINK} opacity={0.95} />
+          <Path d={splatPath(S / 2, S / 2, S * 0.27, up.level + 8, 8)} fill={up.boss?.color ?? PINK} opacity={0.95} />
           <Circle cx={S * 0.1} cy={S * 0.22} r={9} fill={inkOf(false)} />
           <Circle cx={S * 0.9} cy={S * 0.75} r={12} fill={inkOf(false)} />
           <Circle cx={S * 0.83} cy={S * 0.12} r={6} fill={PINK} />
         </Svg>
-        <Txt color="#FFFFFF" style={{ fontFamily: F.p, fontSize: 18, letterSpacing: 2 }}>NÍVEL</Txt>
-        <Txt dataSet={{ lvnum: '1' }} color={ON_PINK} style={{ fontFamily: F.p, fontSize: 112, lineHeight: 112 }}>{up.level}</Txt>
-        <View style={{ marginTop: 4, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, backgroundColor: inkOf(false) }}>
-          <Txt bold color="#FFFFFF">{up.newTitle ? `Novo título: ${up.title}` : up.title}</Txt>
-        </View>
+        {up.boss ? (
+          <>
+            <View dataSet={{ lvnum: '1' }}><Monster color={up.boss.color} size={120} seed={7} down /></View>
+            <Txt color="#FFFFFF" style={{ fontFamily: F.p, fontSize: 26, letterSpacing: 1.5 }}>CHEFÃO DERROTADO</Txt>
+            <View style={{ marginTop: 4, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, backgroundColor: inkOf(false), flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+              <Icon name="trophy" size={18} color={PINK} /><Txt bold color="#FFFFFF">{up.boss.name}</Txt>
+            </View>
+          </>
+        ) : (
+          <>
+            <Txt color="#FFFFFF" style={{ fontFamily: F.p, fontSize: 18, letterSpacing: 2 }}>NÍVEL</Txt>
+            <Txt dataSet={{ lvnum: '1' }} color={ON_PINK} style={{ fontFamily: F.p, fontSize: 112, lineHeight: 112 }}>{up.level}</Txt>
+            <View style={{ marginTop: 4, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 14, backgroundColor: inkOf(false) }}>
+              <Txt bold color="#FFFFFF">{up.newTitle ? `Novo título: ${up.title}` : up.title}</Txt>
+            </View>
+          </>
+        )}
       </View>
     </View>
   )

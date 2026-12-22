@@ -22,6 +22,8 @@ import { DupesSheet, MergeSheet, PendingSheet } from './ui/duplicadas'
 import { reading } from './ui/roteiro'
 import { flyTo, installJuice } from './ui/juice'
 import { JourneySheet, LevelAvatar, LevelUpHost, useJourneyUi } from './ui/jornada'
+import { BadgeToastHost, BossSheet } from './ui/conquistas'
+import { CampaignResultsHost } from './ui/missoes'
 import { LiquidBar } from './ui/tinta'
 import { gameOn, levelOf, titleOf, xpOf } from './lib/jornada'
 import { play } from './lib/som'
@@ -223,8 +225,11 @@ export function Shell() {
       <YoutubeSheet />
       <UpdateSheet />
       <JourneySheet />
+      <BossSheet />
+      <CampaignResultsHost />
       <Overlays />
       <LevelUpHost />
+      <BadgeToastHost />
     </View>
   )
 }

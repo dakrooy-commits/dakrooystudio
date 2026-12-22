@@ -134,6 +134,12 @@ Os Shorts são cortes dos vídeos longos. Na ficha do longo, **Shorts deste víd
 
 XP, níveis e títulos tirados do trabalho real (`src/lib/jornada.ts`). Cada recompensa é um evento com chave fixa (`passo:<ficha>:<passo>`, `publicado:yt:<vídeo>`, `meta:<semana>`...) guardado em `journey.events`. Depois de toda mudança, `reconcile` compara o estado das fichas com o registro: dá o que é novo, religa o que voltou e desliga o que foi desmarcado (a ficha ainda existe). Excluir não tira XP. Na primeira vez, tudo que já existia vira histórico, sem XP; vídeos antigos importados do YouTube depois também não contam. Cada evento guarda o próprio XP e a versão das regras, então mudar os valores não mexe no que já foi ganho. Na sincronização, vale por evento a mudança mais recente, e XP de verdade vence o registro de histórico do outro aparelho. O modo jogo só esconde ou mostra; o registro é o mesmo.
 
+## Missões, campanhas, conquistas e chefões
+
+- **Missões** (`src/lib/missoes.ts`): calculadas na hora a partir das fichas, metas e estoque; não são guardadas. Só as dispensadas e o dia comemorado ficam na jornada.
+- **Campanhas** (`src/lib/campanha.ts`): vídeo longo + Shorts ligados. Concluída quando o longo está publicado e os Shorts planejados saíram, ou quando você encerra à mão. Rende a recompensa `campanha:<longo>` uma vez, e só para vídeos publicados depois do início da jornada.
+- **Conquistas** (`src/lib/conquistas.ts`) e **chefões** (`src/lib/chefes.ts`): avaliados junto com o XP depois de toda mudança, a partir dos fatos do canal (`src/lib/fatos.ts`). Desbloqueio é permanente. Na primeira avaliação, o que já valia fica marcado como histórico (sem festa). Na sincronização, vale o desbloqueio de verdade sobre o reconhecimento do outro aparelho.
+
 ## Vídeos do YouTube e fichas repetidas
 
 O vínculo entre ficha e vídeo é pelo ID do vídeo; depois de ligado, mudar o título no YouTube não cria outra ficha. Para ligar um vídeo novo a uma ficha ainda sem vínculo, o app compara título (igual ou parecido), formato e data. Com um candidato claro, liga sozinho; com dúvida, mostra **"vídeo do YouTube precisa de você"** em Hoje para você escolher a ficha ou criar uma nova. **Mesclar** (na ficha, ou em Ajustes → Procurar fichas duplicadas) junta duas fichas e pode ser desfeito.
@@ -160,6 +166,8 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `src/lib/analise.ts` e `src/ui/analise.tsx`: fora da curva, famílias, temas, sugestões e experimentos
 - `src/lib/acoes.ts` e `src/ui/acoes.tsx`: adiar, preparar publicação, fixar e menu do cartão
 - `src/lib/jornada.ts` e `src/ui/jornada.tsx`: jornada do criador (XP, níveis, painel e subir de nível)
+- `src/lib/missoes.ts`, `src/lib/campanha.ts`, `src/lib/conquistas.ts`, `src/lib/chefes.ts`, `src/lib/fatos.ts`: regras das missões, campanhas, conquistas e chefões
+- `src/ui/missoes.tsx` e `src/ui/conquistas.tsx`: missões, campanha, resultados, medalhas, monstros e as festas
 - `src/ui/tinta.tsx`: formas de tinta (blocos que escorrem, manchas, barra líquida)
 - `src/lib/colar.ts`: colagem inteligente
 - `src/lib/som.ts` e `src/ui/juice.ts`: efeitos sonoros, faíscas, voo até o menu e o que reage a cada ação; as animações em CSS ficam em `src/ui/motion.ts`
@@ -179,6 +187,7 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `tests/constancia.py`: estoque, preencher dias vazios, distribuir, comemoração da meta, resumo e calendário
 - `tests/familias.py`: Shorts ligados ao longo, passos, agrupar, calendário e exclusão
 - `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e Reduzir animações
+- `tests/missoes.py` e `tests/conquistas.test.ts`: missões das fichas, campanha com resultados e +500 XP uma vez, conquistas e chefões (histórico sem festa, nunca voltam atrás), objetivo personalizado e sincronização
 - `tests/jornada.py` e `tests/jornada.test.ts`: XP sem duplicar, desmarcar corrige, histórico sem XP, PC e iPhone juntos, subir de nível uma vez, modo produtividade
 - `tests/suco.py`: sons (contados no Web Audio), botão afundando, faíscas, voo até o menu e os ajustes que desligam
 - `tests/rotina.py`: preparar publicação, adiar, fixar, menu do cartão, recentes, `?nova=`, texto longo como roteiro e sons

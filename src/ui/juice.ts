@@ -8,7 +8,12 @@ import { play, unlock } from '../lib/som'
 import { progress } from '../lib/familia'
 import { celebrated, get, useStore } from '../store'
 import { gameOn, levelOf, xpOf } from '../lib/jornada'
-import { showLevelUp } from './jornada'
+import { showBossDefeat, showLevelUp } from './jornada'
+import { revealBadge } from './conquistas'
+import { useCampaignUi } from './missoes'
+import { LADDERS } from '../lib/chefes'
+import { nameOf } from '../lib/chefes'
+import type { BossMetric } from '../types'
 import type { Data, Post } from '../types'
 import { web } from '../theme'
 
@@ -125,6 +130,23 @@ function journey(prev: Data, next: Data) {
   if (prev.journey === next.journey || !gameOn(next)) return
   const a = xpOf(prev.journey), b = xpOf(next.journey)
   if (b > a && fresh() && next.journey.introAt) floatXp(b - a)
+  const pj = prev.journey, nj = next.journey
+  const lvUp = levelOf(b).level > (nj.level ?? 1)
+  if (nj.introAt) {
+    // Conquistas novas (não as reconhecidas do histórico): cartão no canto, uma de cada vez.
+    for (const [id, u] of Object.entries(nj.badges)) if (!u.hist && !pj.badges?.[id]) revealBadge(id)
+    // Chefão derrotado: festa grande (depois de um eventual subir de nível).
+    const beaten = Object.entries(nj.defeated).filter(([k, u]) => !u.hist && !pj.defeated?.[k])
+    beaten.forEach(([k], i) => setTimeout(() => {
+      const m = k.split(':')[0]
+      showBossDefeat(nameOf(next, k), m === 'custom' ? '#FB3C79' : LADDERS[m as BossMetric]?.color ?? '#FB3C79')
+    }, 900 + i * 3800 + (lvUp ? 3400 : 0)))
+    // Campanha concluída agora: abre a tela de resultados.
+    for (const e of Object.values(nj.events)) {
+      const o = pj.events[e.id]
+      if (e.kind === 'campanha' && !e.off && !e.hist && e.xp > 0 && (!o || o.off)) setTimeout(() => useCampaignUi.setState({ id: e.ref }), 1400 + (lvUp ? 3000 : 0) + beaten.length * 3800)
+    }
+  }
   const lv = levelOf(b).level
   if (lv > (next.journey.level ?? 1) && next.journey.introAt) {
     clearTimeout(levelTimer)

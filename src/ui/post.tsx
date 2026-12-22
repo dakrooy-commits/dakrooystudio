@@ -16,6 +16,7 @@ import { ReadMode, ScriptTab } from './roteiro'
 import { startMerge } from './duplicadas'
 import { cardAnim } from './motion'
 import { CardFamily, ParentLine, ShortsSection, Steps } from './familia'
+import { CampaignSection } from './missoes'
 import { childrenOf, familyColor, familyId } from '../lib/familia'
 import { DateButton } from './dates'
 import { Icon } from './Icon'
@@ -152,6 +153,7 @@ function FichaIn({ p }: { p: Post }) {
       )}
       <ParentLine p={p} />
       <Steps p={p} />
+      <CampaignSection p={p} />
       <ShortsSection p={p} />
       {v && <YtBlock p={p} />}
       <Field label="Anotações" value={p.notes} onChangeText={(notes) => set({ notes })} multiline placeholder="Legenda, hashtags, o que quiser" inputStyle={{ minHeight: 120 }} />

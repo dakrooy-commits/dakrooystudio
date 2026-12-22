@@ -1,3 +1,28 @@
+# Versão 3.4.0: Missões, campanhas, conquistas e chefões
+
+Junta a 3.3 e a 3.4.
+
+**Missões (tela Hoje)**
+- O cartaz rosa mostra a missão principal e o XP dela.
+- "Missões de hoje": o que está marcado para hoje, o dia de postar vazio e o Short mais perto de ficar pronto. Depois vêm as oportunidades ("Se der tempo", que dá para dispensar no dia) e as metas da semana. "Feito hoje" lista o XP ganho no dia.
+- As missões saem das próprias fichas: nada para cadastrar duas vezes. Quando as do dia acabam, uma pequena festa (uma vez por dia). Dia sem pendências fica tranquilo, sem missões inventadas.
+
+**Campanhas**
+- Cada vídeo longo é uma campanha: Produção, Distribuição e Resultados, com a barra de progresso.
+- Na ficha: quantos Shorts você planeja cortar, "Encerrar campanha" (quando não planejou um número) e "Reabrir".
+- Concluiu: +500 XP uma vez só (Short a mais depois não paga de novo) e a tela de resultados, com publicações, Shorts, XP, visualizações somadas, inscritos, melhor Short e "Criar continuação".
+- Vídeos antigos não viram campanha atual, e encerrar campanha de vídeo antigo não dá XP.
+
+**Conquistas**
+- 21 conquistas em Produção, Distribuição, Constância, Crescimento, Estratégia e 3 secretas, que aparecem como ??? até acontecerem. Ficam no painel da jornada, com o progresso das bloqueadas.
+- Desbloqueou: cartão no canto com a medalha de tinta e um som próprio. As que você já tinha viram um resumo só ("Reconhecemos N conquistas"), sem uma festa atrás da outra.
+- São permanentes: mesmo se um número cair, a conquista fica.
+
+**Chefões**
+- Grandes objetivos com monstros de tinta originais e uma barra de vida, que é o quanto falta: inscritos, visualizações, longos, Shorts, campanhas e semanas de meta.
+- Você escolhe o chefão principal e pode criar objetivos personalizados. Derrotado: festa com o monstro de olhos em X e um troféu na lista.
+- Tudo sincroniza entre o PC e o iPhone sem repetir festa nem XP.
+
 # Versão 3.2.0: Jornada do criador
 
 O canal virou personagem: o trabalho de verdade rende XP, níveis e títulos. E um visual novo, de tinta escorrendo.

@@ -10,6 +10,9 @@ import type { Data, JEvent, JKind, Journey, Post } from '../types'
 import { goalMet, history } from './constancia'
 import { addDays, dayOf, weekStart } from './date'
 import { isShort } from './familia'
+import { campaign, isCampaign } from './campanha'
+import { evaluateBadges } from './conquistas'
+import { evaluateBosses } from './chefes'
 
 /** Versão das regras: valores novos não mudam o XP já ganho (cada evento guarda o seu). */
 export const RULES = 1
@@ -25,11 +28,12 @@ export const XP = {
   meta: 250,
   experimento: 150,
   aprendizado: 50,
+  campanha: 500,
 } as const
 
 export const LABEL: Record<JKind, string> = {
   ideia: 'Ideia registrada', producao: 'Ideia virou produção', passo: 'Passo concluído', publicado: 'Publicação',
-  meta: 'Meta da semana', experimento: 'Experimento concluído', aprendizado: 'Aprendizado da semana',
+  meta: 'Meta da semana', experimento: 'Experimento concluído', aprendizado: 'Aprendizado da semana', campanha: 'Campanha concluída',
 }
 const STEP_LABEL: Record<string, string> = { roteiro: 'Roteiro', gravacao: 'Gravação', edicao: 'Edição', thumb: 'Thumbnail', envio: 'Envio ao YouTube', producao: 'Produção do Short', preparo: 'Preparação' }
 export const stepLabel = (k: string) => STEP_LABEL[k] ?? k
@@ -50,7 +54,7 @@ export const TITLES: [number, string][] = [
 export const titleOf = (level: number) => [...TITLES].reverse().find(([n]) => level >= n)![1]
 
 /* ---------- estado ---------- */
-export const emptyJourney = (): Journey => ({ events: {}, learn: {} })
+export const emptyJourney = (): Journey => ({ events: {}, learn: {}, badges: {}, defeated: {}, custom: {} })
 const on = (e: JEvent) => !e.off && !e.hist
 const cache = new WeakMap<object, number>()
 export function xpOf(j: Journey) {
@@ -87,6 +91,12 @@ export function wanted(d: Data, now: string): Want[] {
       const recent = !!p.date && p.date >= new Date(+new Date(start) - 7 * 864e5).toISOString()
       out.push({ id: pubKey(p), kind: 'publicado', ref: p.id, xp: isShort(p) ? XP.publicarShort : p.format === 'longo' ? XP.publicarLongo : XP.publicarShort, old: marked < start || !recent })
     }
+  }
+  // Campanha concluída: longo publicado e distribuição encerrada (à mão ou com os Shorts planejados publicados).
+  for (const p of d.posts) if (isCampaign(p) && p.stage === 'publicado') {
+    const c = campaign(d, p)
+    // Só campanhas de vídeos publicados na jornada: encerrar vídeos antigos não rende 500 XP cada.
+    if (c.done) out.push({ id: `campanha:${p.id}`, kind: 'campanha', ref: p.id, xp: XP.campanha, old: (p.date ?? '') < new Date(+new Date(start) - 7 * 864e5).toISOString() })
   }
   // Meta: esta semana e a anterior (a anterior pode fechar com uma publicação atrasada).
   const t = dayOf(new Date(now), z)
@@ -146,6 +156,11 @@ export function reconcile(d: Data, now = new Date().toISOString()) {
     if (stillThere(d, e)) { e.off = now; e.t = now }
   }
   if (first) j.level = levelOf(xpOf(j)).level
+  // Conquistas e chefões: na primeira avaliação, o que já valia fica reconhecido (sem festa).
+  const firstBadges = !j.badgesAt
+  evaluateBadges(d, now, firstBadges)
+  evaluateBosses(d, now, firstBadges)
+  if (firstBadges) j.badgesAt = now
 }
 
 /** Junta as jornadas dos dois aparelhos. Por evento, vale a mudança mais recente; XP de verdade vence o registro de histórico. */
@@ -158,7 +173,28 @@ export function mergeJourney(a: Journey | undefined, b: Journey | undefined): Jo
   }
   const learn = { ...x.learn }
   for (const [w, l] of Object.entries(y.learn)) if (!learn[w] || l.at > learn[w].at) learn[w] = l
-  const out: Journey = { events, learn }
+  const unl = (p: Record<string, { at: string; hist?: boolean }> = {}, q: Record<string, { at: string; hist?: boolean }> = {}) => {
+    const r = { ...p }
+    for (const [k, u] of Object.entries(q)) {
+      const o = r[k]
+      // Uma festa de verdade vence o reconhecimento do outro aparelho; entre iguais, a data mais antiga.
+      if (!o || (o.hist && !u.hist) || (!!o.hist === !!u.hist && u.at < o.at)) r[k] = u
+    }
+    return r
+  }
+  const custom = { ...x.custom }
+  for (const [k, b2] of Object.entries(y.custom ?? {})) if (!custom[k] || b2.at > custom[k].at) custom[k] = b2
+  const dismissed = { ...x.dismissed }
+  for (const [k, v] of Object.entries(y.dismissed ?? {})) if (!dismissed[k] || v > dismissed[k]) dismissed[k] = v
+  const out: Journey = { events, learn, badges: unl(x.badges, y.badges), defeated: unl(x.defeated, y.defeated), custom }
+  if (Object.keys(dismissed).length) out.dismissed = dismissed
+  const boss = [x.boss, y.boss].filter(Boolean).sort((a, b) => b!.at.localeCompare(a!.at))[0]
+  if (boss) out.boss = boss
+  const first = (a?: string, b?: string) => [a, b].filter(Boolean).sort()[0]
+  const last = (a?: string, b?: string) => [a, b].filter(Boolean).sort().reverse()[0]
+  if (first(x.badgesAt, y.badgesAt)) out.badgesAt = first(x.badgesAt, y.badgesAt)
+  if (first(x.badgesSeen, y.badgesSeen)) out.badgesSeen = first(x.badgesSeen, y.badgesSeen)
+  if (last(x.dayDone, y.dayDone)) out.dayDone = last(x.dayDone, y.dayDone)
   const starts = [x.startedAt, y.startedAt].filter(Boolean) as string[]
   if (starts.length) out.startedAt = starts.sort()[0]
   const lv = Math.max(x.level ?? 0, y.level ?? 0)

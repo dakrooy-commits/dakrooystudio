@@ -66,7 +66,7 @@ export function EstoqueCard() {
 }
 
 /** Dias de postar vazios, cada um com as melhores opções para colocar ali. */
-function FillSheet({ onClose }: { onClose: () => void }) {
+export function FillSheet({ onClose }: { onClose: () => void }) {
   const d = useData()
   const s = stock(d, today())
   const used = new Set<string>()
