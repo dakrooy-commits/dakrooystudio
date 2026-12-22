@@ -21,7 +21,7 @@ export interface PonteApi {
   status(): Promise<{ instalado: boolean; online: boolean; version: string; videos: number }>
   videos(): Promise<{ instalado: boolean; online: boolean; videos: AeVideo[] }>
   publicar(posts: unknown[]): Promise<boolean>
-  abrirNoAutoEdit(post: { id: string; title: string; notes: string }): Promise<{ ok: boolean; abriu?: boolean; erro?: string }>
+  abrirNoAutoEdit(post: { id: string; title: string; notes: string; script?: string }): Promise<{ ok: boolean; abriu?: boolean; erro?: string }>
   feito(arquivo: string): Promise<boolean>
   onPedido(cb: (p: Pedido) => void): () => void
 }

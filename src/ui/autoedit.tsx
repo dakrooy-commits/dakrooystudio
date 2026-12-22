@@ -25,7 +25,7 @@ export function sugerir(postId: string, s: Sugestao) {
 export async function abrirNoAutoEdit(p: Post) {
   if (!ponte) return
   try {
-    const r = await ponte.abrirNoAutoEdit({ id: p.id, title: p.title, notes: p.notes })
+    const r = await ponte.abrirNoAutoEdit({ id: p.id, title: p.title, notes: p.notes, script: p.script })
     if (!r.ok) toast(r.erro ?? 'Não deu para abrir o AutoEdit')
     else if (r.erro) toast(r.erro)
     else toast(r.abriu ? 'Abrindo o AutoEdit…' : 'Abrindo no AutoEdit')

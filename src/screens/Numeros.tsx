@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { reduced } from '../ui/juice'
 import { Image, Pressable, View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { shortDay, when } from '../lib/date'
@@ -6,8 +7,11 @@ import { FORMAT } from '../lib/labels'
 import { useYt, ytAvailable } from '../lib/youtube'
 import { openPost, useNav } from '../nav'
 import { sync } from '../sync'
+import { ReuseSection } from '../ui/constancia'
+import { ExperimentsSection, FamiliesSection, InsightsSection, OutliersSection, ThemesSection } from '../ui/analise'
+import { openYoutube } from './Outros'
 import { useData } from '../store'
-import { PINK, useColors, useWide } from '../theme'
+import { PINK, useColors, useWide, web } from '../theme'
 import type { Post } from '../types'
 import { Btn, Chip, Empty, Page, Row, Section, Tag, Txt } from '../ui/base'
 import { compact, nf } from '../ui/post'
@@ -29,30 +33,53 @@ function Chart({ days }: { days: { day: string; views: number }[] }) {
   )
 }
 
+/** Número que sobe contando até o valor (some com Reduzir animações). */
+function CountUp({ n, fmt }: { n: number; fmt: (x: number) => string }) {
+  const [v, setV] = useState(() => (web && !reduced() ? 0 : n))
+  const from = useRef(v)
+  useEffect(() => {
+    if (!web || reduced()) { setV(n); return }
+    const a = from.current, t0 = performance.now(), dur = 900
+    let raf = 0
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / dur)
+      const e = 1 - (1 - k) ** 4
+      const x = a + (n - a) * e
+      setV(k < 1 ? x : n); from.current = x
+      if (k < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [n])
+  return <Txt v="h1" dataSet={{ count: '1' }} style={{ fontVariant: ['tabular-nums'] }}>{fmt(Math.round(v))}</Txt>
+}
+
 export function Numeros() {
   const d = useData()
   const c = useColors()
   const wide = useWide()
   const { connected, busy } = useYt()
   const [fmt, setFmt] = useState<'short' | 'longo' | ''>('')
+  const [per, setPer] = useState<'28' | '90' | ''>('')
   const y = d.youtube
   if (!ytAvailable) return <Page k="numeros"><Txt v="h1" role="heading">Números</Txt><Empty title="Os números do YouTube ficam no programa do PC" body="Conecte o seu canal no Estúdio do canal para Windows, em Ajustes." /></Page>
   if (!connected) return (
     <Page k="numeros"><Txt v="h1" role="heading">Números</Txt>
-      <Empty title="Conecte o seu canal" body="O app passa a marcar sozinho o que foi publicado e mostra visualizações, retenção e inscritos de cada vídeo." cta="Conectar o YouTube" onPress={() => useNav.setState({ youtube: true })} />
+      <Empty title="Conecte o seu canal" body="O app passa a marcar sozinho o que foi publicado e mostra visualizações, retenção e inscritos de cada vídeo." cta="Conectar o YouTube" onPress={() => openYoutube()} />
       {y.error && <Txt sub style={{ textAlign: 'center' }}>{y.error}</Txt>}
     </Page>
   )
   const days = y.daily
   const sum = (k: 'views' | 'subs' | 'minutes') => days.reduce((s, x) => s + x[k], 0)
-  const vids = d.posts.filter((p): p is Post & { yt: NonNullable<Post['yt']> } => !!p.yt && p.stage === 'publicado' && (!fmt || p.format === fmt))
+  const since = per ? Date.now() - +per * 864e5 : 0
+  const vids = d.posts.filter((p): p is Post & { yt: NonNullable<Post['yt']> } => !!p.yt && p.stage === 'publicado' && (!fmt || p.format === fmt) && (!since || (!!p.date && +new Date(p.date) >= since)))
     .sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
   const med = median(vids.map((p) => p.stats?.views ?? p.yt.views))
-  const tiles: [string, string][] = [
-    ['Inscritos no canal', compact(y.channel?.subs ?? 0)],
-    ['Visualizações em 28 dias', compact(sum('views'))],
-    ['Inscritos ganhos em 28 dias', (sum('subs') >= 0 ? '+' : '') + nf(sum('subs'))],
-    ['Horas assistidas em 28 dias', compact(Math.round(sum('minutes') / 60))],
+  const tiles: [string, number, (x: number) => string][] = [
+    ['Inscritos no canal', y.channel?.subs ?? 0, compact],
+    ['Visualizações em 28 dias', sum('views'), compact],
+    ['Inscritos ganhos em 28 dias', sum('subs'), (x) => (x >= 0 ? '+' : '') + nf(x)],
+    ['Horas assistidas em 28 dias', Math.round(sum('minutes') / 60), compact],
   ]
   return (
     <Page k="numeros" max={1080}>
@@ -65,10 +92,19 @@ export function Numeros() {
       </Row>
       {(y.error || y.warning) && <View role="alert" style={{ padding: 12, borderRadius: 12, backgroundColor: c.sel }}><Tag icon="triangle-alert" strong label={(y.error ?? y.warning)!} /></View>}
       <Row wrap style={{ gap: 8 }}>
-        {tiles.map(([l, n]) => <View key={l} style={{ flexGrow: 1, flexBasis: wide ? 200 : 150, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: c.line }}><Txt v="h1">{n}</Txt><Txt v="meta" sub>{l}</Txt></View>)}
+        {tiles.map(([l, n, f]) => <View key={l} dataSet={{ card: '1' }} style={{ flexGrow: 1, flexBasis: wide ? 200 : 150, padding: 16, borderRadius: 16, borderWidth: 1, borderColor: c.line }}><CountUp n={n} fmt={f} /><Txt v="meta" sub>{l}</Txt></View>)}
       </Row>
-      {days.length > 1 && <Section title="Visualizações por dia"><Chart days={days} /><Txt v="meta" sub>O YouTube costuma fechar os números de um dia só depois de 2 ou 3 dias.</Txt></Section>}
-      <Section title="Seus vídeos" right={<Row style={{ gap: 6 }}>{[['', 'Todos'], ['short', 'Shorts'], ['longo', 'Longos']].map(([k, l]) => <Chip key={k} label={l} on={fmt === k} onPress={() => setFmt(k as any)} />)}</Row>}>
+      <InsightsSection />
+      <Row wrap style={{ gap: 6 }} role="group" aria-label="Filtros">
+        {[['', 'Todos'], ['short', 'Shorts'], ['longo', 'Longos']].map(([k, l]) => <Chip key={k} label={l} on={fmt === k} onPress={() => setFmt(k as any)} />)}
+        <View style={{ width: 8 }} />
+        {[['28', '28 dias'], ['90', '90 dias'], ['', 'Tudo']].map(([k, l]) => <Chip key={'p' + k} label={l} on={per === k} onPress={() => setPer(k as any)} />)}
+      </Row>
+      <OutliersSection fmt={fmt} />
+      <FamiliesSection />
+      <ThemesSection fmt={fmt} />
+      <ReuseSection />
+      <Section title="Seus vídeos">
         {med != null && fmt && <Txt v="meta" sub>Mediana dos {fmt === 'short' ? 'Shorts' : 'longos'}: {compact(med)} visualizações</Txt>}
         <View>
           {wide && <Row style={{ gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }}><Txt v="meta" sub style={{ flex: 1 }}>Vídeo</Txt>{['Visualizações', 'Assistido', 'Inscritos'].map((h) => <Txt key={h} v="meta" sub style={{ width: 110, textAlign: 'right' }}>{h}</Txt>)}</Row>}
@@ -88,9 +124,11 @@ export function Numeros() {
               </Pressable>
             )
           })}
-          {!vids.length && <Txt sub>Nenhum vídeo publicado {fmt ? 'nesse formato' : 'ainda'}.</Txt>}
+          {!vids.length && <Txt sub>Nenhum vídeo publicado {fmt || per ? 'com esses filtros' : 'ainda'}.</Txt>}
         </View>
       </Section>
+      <ExperimentsSection />
+      {days.length > 1 && <Section title="Visualizações por dia"><Chart days={days} /><Txt v="meta" sub>O YouTube costuma fechar os números de um dia só depois de 2 ou 3 dias.</Txt></Section>}
     </Page>
   )
 }

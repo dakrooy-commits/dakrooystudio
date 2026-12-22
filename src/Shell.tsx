@@ -11,6 +11,8 @@ import { startPonte } from './lib/ponte'
 import { back, openPost, root, useNav, type RootName } from './nav'
 import { posts } from './select'
 import { stale, sync } from './sync'
+import { startCloud } from './cloud'
+import { CloudBanner, CloudTag } from './ui/nuvem'
 import { capture, flush, flushNow, get, setUi, today, useData, useStore } from './store'
 import { ON_PINK, PINK, useColors, useWide, web } from './theme'
 import { Avatar, Btn, Row, Tag, Txt } from './ui/base'
@@ -18,6 +20,13 @@ import { Icon, type IconName } from './ui/Icon'
 import { closeTop, Overlays, toast } from './ui/overlay'
 import { PostSheet } from './ui/post'
 import { sugerir } from './ui/autoedit'
+import { DupesSheet, MergeSheet, PendingSheet } from './ui/duplicadas'
+import { reading } from './ui/roteiro'
+import { flyTo, installJuice } from './ui/juice'
+import { JourneySheet, LevelAvatar, LevelUpHost, useJourneyUi } from './ui/jornada'
+import { LiquidBar } from './ui/tinta'
+import { gameOn, levelOf, titleOf, xpOf } from './lib/jornada'
+import { play } from './lib/som'
 import { Calendario } from './screens/Calendario'
 import { Hoje } from './screens/Hoje'
 import { Ideias } from './screens/Ideias'
@@ -37,7 +46,7 @@ function Side() {
   const item = ([k, l, i]: [RootName, string, IconName]) => {
     const on = at === k
     return (
-      <Pressable key={k} role="link" aria-label={l} aria-current={on ? 'page' : undefined} onPress={() => root(k)}
+      <Pressable key={k} role="link" aria-label={l} aria-current={on ? 'page' : undefined} dataSet={{ nav: k }} onPress={() => root(k)}
         style={({ hovered }: any) => ({ minHeight: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, backgroundColor: on ? c.sel : hovered ? c.soft : 'transparent' })}>
         <Icon name={i} color={c.ink} fill={on} /><Txt bold={on}>{l}</Txt>
       </Pressable>
@@ -45,13 +54,23 @@ function Side() {
   }
   return (
     <View role="navigation" style={{ width: 224, borderRightWidth: 1, borderColor: c.line, padding: 12, gap: 4 }}>
-      <Row style={{ gap: 10, minHeight: 56, paddingHorizontal: 4 }}><Avatar id={d.settings.avatarId} name={d.settings.channel} /><Txt bold numberOfLines={2} style={{ flex: 1 }}>{d.settings.channel || 'Seu canal'}</Txt></Row>
+      {gameOn(d) ? (
+        <Pressable role="button" aria-label="Abrir a jornada do criador" onPress={() => useJourneyUi.setState({ open: true })} style={({ hovered }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, padding: 4, borderRadius: 14, backgroundColor: hovered ? c.soft : 'transparent' })}>
+          <LevelAvatar d={d} size={44} ring={c.bg} nav />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Txt bold numberOfLines={1}>{d.settings.channel || 'Seu canal'}</Txt>
+            <Txt v="meta" sub numberOfLines={1}>{titleOf(levelOf(xpOf(d.journey)).level)}</Txt>
+            <LiquidBar pct={levelOf(xpOf(d.journey)).pct} height={6} label="Progresso do nível" />
+          </View>
+        </Pressable>
+      ) : <Row style={{ gap: 10, minHeight: 56, paddingHorizontal: 4 }}><Avatar id={d.settings.avatarId} uri={d.youtube.channel?.thumb} name={d.settings.channel} /><Txt bold numberOfLines={2} style={{ flex: 1 }}>{d.settings.channel || 'Seu canal'}</Txt></Row>}
       <Pressable role="button" aria-label="Nova ideia" onPress={newIdea} style={({ pressed }) => ({ minHeight: 48, borderRadius: 12, backgroundColor: PINK, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginVertical: 8, opacity: pressed ? 0.8 : 1 })}><Icon name="plus" color={ON_PINK} /><Txt bold color={ON_PINK}>Nova ideia</Txt></Pressable>
       {MAIN.map(item)}
       <View style={{ height: 1, backgroundColor: c.line, marginVertical: 8 }} />
       {EXTRA.map(item)}
       <View style={{ flex: 1 }} />
       <UpdateButton />
+      <CloudTag />
       <View style={{ paddingHorizontal: 12 }} role="status"><Tag icon={save === 'salvo' ? 'check' : undefined} label={save === 'salvo' ? 'Salvo' : save === 'falha' ? 'Falha ao salvar' : 'Salvando'} strong={save === 'falha'} /></View>
     </View>
   )
@@ -86,7 +105,7 @@ function Tabs() {
   const item = ([k, l, i]: [RootName, string, IconName]) => {
     const on = at === k
     return (
-      <Pressable key={k} role="tab" aria-selected={on} aria-label={l} onPress={() => root(k)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 60, gap: 2 }}>
+      <Pressable key={k} role="tab" aria-selected={on} aria-label={l} dataSet={{ nav: k }} onPress={() => root(k)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 60, gap: 2 }}>
         <View style={{ width: 60, height: 32, alignItems: 'center', justifyContent: 'center' }}>
           {on && <Svg width={60} height={34} viewBox="0 0 60 34" style={{ position: 'absolute' }}><Path d="M4 18 C2 5 16 -2 30 2 C42 5 58 2 58 16 C58 30 44 28 32 32 C18 36 6 31 4 18 Z" fill={c.dark ? '#6A3350' : '#FFC4D8'} /></Svg>}
           <Icon name={i} size={22} color={c.ink} fill={on} />
@@ -137,7 +156,7 @@ export function Shell() {
   const connected = useYt((s) => s.connected)
   const [, tick] = useState(0)
   useEffect(() => {
-    refreshStatus().catch(() => {})
+    refreshStatus().catch(() => {}).finally(startCloud)
     const u = canUpdate ? setTimeout(() => checkUpdate(), 8000) : undefined
     const uu = canUpdate ? setInterval(() => checkUpdate(), 6 * 3600e3) : undefined
     const t = setInterval(() => { tick((n) => n + 1); remind(); if (stale()) sync(true) }, 60000)
@@ -145,6 +164,7 @@ export function Shell() {
     const b = BackHandler.addEventListener('hardwareBackPress', () => closeTop() || back())
     return () => { clearInterval(t); clearTimeout(u); clearInterval(uu); s.remove(); b.remove() }
   }, [])
+  useEffect(() => installJuice(), [])
   useEffect(() => { if (connected && stale()) sync(true) }, [connected])
   // Ponte com o AutoEdit: só no programa do PC (no celular e no navegador não faz nada)
   useEffect(() => startPonte({
@@ -152,17 +172,30 @@ export function Shell() {
     onChange: (cb) => useStore.subscribe((s, prev) => { if (s.d.posts !== prev.d.posts || s.ready !== prev.ready) cb() }),
     sugerir,
   }), [])
+  // Atalho global (Windows): ideia digitada na janelinha chega aqui.
+  useEffect(() => desktop?.onQuickCapture?.((text) => { const id = capture(text, ''); play('pop'); flyTo('ideias'); toast('Ideia salva pelo atalho', 'Abrir', () => openPost(id)) }), [])
+  useEffect(() => { desktop?.setHotkey?.(d.settings.hotkey ?? 'Control+Alt+I').then((ok) => { if (!ok && d.settings.hotkey !== '') toast('Esse atalho já é usado por outro programa. Escolha outro em Ajustes.') }) }, [d.settings.hotkey])
+  // Link de captura (Atalho do iPhone): ...?nova=texto salva a ideia e limpa o endereço.
+  useEffect(() => {
+    if (!web || desktop || typeof location === 'undefined') return
+    const q = new URLSearchParams(location.search).get('nova')
+    if (!q?.trim()) return
+    history.replaceState(null, '', location.pathname + location.hash)
+    const id = capture(q.trim(), '')
+    toast('Ideia salva', 'Abrir', () => openPost(id))
+  }, [])
   useEffect(() => {
     if (!web) return
     const key = (e: KeyboardEvent) => {
       if (!get().settings.onboarded) return
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); useNav.setState({ searching: true }) }
+      else if (mod && /^[1-6]$/.test(e.key)) { e.preventDefault(); root((['hoje', 'ideias', 'postagens', 'calendario', 'numeros', 'ajustes'] as const)[+e.key - 1]) }
       else if (mod && e.key === 'Enter' && useNav.getState().capture) {
         e.preventDefault()
         const dr = get().ui.draft
         if (dr.text.trim()) { const id = capture(dr.text, dr.format); setUi('draft', { text: '', format: '' }); useNav.setState({ capture: false }); toast('Ideia salva', 'Abrir', () => openPost(id)) }
-      } else if (e.key === 'Escape' && !e.isComposing) closeTop()
+      } else if (e.key === 'Escape' && !e.isComposing && !reading.open) closeTop()
     }
     addEventListener('keydown', key, true)
     addEventListener('pagehide', flushNow)
@@ -172,13 +205,15 @@ export function Shell() {
   useEffect(() => {
     if (!web) return
     document.documentElement.style.colorScheme = c.dark ? 'dark' : 'light'
+    document.documentElement.classList.toggle('reduz', d.settings.reduceMotion)
     document.body.style.backgroundColor = c.bg
-  }, [c.dark])
+  }, [c.dark, d.settings.reduceMotion])
   if (!d.settings.onboarded) return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top, paddingBottom: inset.bottom }}><BoasVindas /><Overlays /></View>
   const Screen = SCREENS[at]
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top }}>
       <SaveBanner />
+      <CloudBanner />
       <View style={{ flex: 1, flexDirection: 'row' }}>
         {wide && <Side />}
         <View style={{ flex: 1, minWidth: 0 }} role="main">
@@ -188,11 +223,16 @@ export function Shell() {
       </View>
       {!wide && <Tabs />}
       <PostSheet />
+      <MergeSheet />
+      <DupesSheet />
+      <PendingSheet />
       {cap && <Captura />}
       {searching && <Busca />}
       <YoutubeSheet />
       <UpdateSheet />
+      <JourneySheet />
       <Overlays />
+      <LevelUpHost />
     </View>
   )
 }

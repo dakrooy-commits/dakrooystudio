@@ -42,7 +42,7 @@ export function search(d: Data, q: string): Hit[] {
   const s = plain(q.trim())
   if (!s) return []
   return d.posts
-    .filter((p) => [p.title, p.notes, p.tema, ...p.links, p.yt?.title].some((x) => x && plain(x).includes(s)))
+    .filter((p) => [p.title, p.notes, p.script, p.tema, ...p.links, p.yt?.title].some((x) => x && plain(x).includes(s)))
     .slice(0, 30)
     .map((p) => ({ id: p.id, title: p.title, sub: p.stage === 'ideia' ? 'Ideia' : `${STAGE[p.stage]}${p.date ? ', ' + when(p.date, d.settings.timezone) : ''}` }))
 }

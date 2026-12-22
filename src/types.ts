@@ -33,6 +33,8 @@ export interface Post {
   /** Data prevista ou, quando publicado, a data real. */
   date?: string
   notes: string
+  /** Texto do vídeo, colado de uma vez. */
+  script?: string
   links: string[]
   tema: string
   coverId?: string
@@ -43,6 +45,18 @@ export interface Post {
   ytIgnored?: string
   /** Título, descrição e capítulos que o AutoEdit mandou e o criador ainda não aceitou. */
   sugestao?: Sugestao
+  /** Quando yt ou stats mudaram pela última vez (separado das edições do criador). */
+  ytAt?: string
+  /** Vídeo longo de origem (Shorts derivados). */
+  parentId?: string
+  /** Passos de produção marcados (ver lib/familia.ts). */
+  steps?: Record<string, boolean>
+  /** Pronto para publicar, mesmo sem todos os passos marcados. */
+  ready?: boolean
+  /** Fixada no topo de Hoje. */
+  pinned?: boolean
+  /** Quando cada campo foi editado (sincronização campo a campo). Sem a chave, vale updatedAt. */
+  at?: Record<string, string>
   createdAt: string
   updatedAt: string
 }
@@ -64,7 +78,15 @@ export interface Channel {
   videos: number
 }
 export interface DayStat { day: string; views: number; subs: number; minutes: number }
+/** Vídeo do YouTube que pode ser de uma ficha existente, mas não com certeza: o criador confirma. */
+export interface YtPending { video: YtVideo; stats?: YtStats; candidates: string[] }
+/** Visualizações nos 2 e nos 7 primeiros dias de um vídeo. done = período fechado (não precisa buscar de novo). */
+export interface YtEarly { d2: number; d7?: number; done: boolean }
 export interface YoutubeState {
+  pending?: YtPending[]
+  early?: Record<string, YtEarly>
+  /** Visualizações de cada vídeo por dia (uma anotação por atualização, até 40 dias), para ver quem voltou a crescer. */
+  hist?: Record<string, [string, number][]>
   channel?: Channel
   daily: DayStat[]
   syncedAt?: string
@@ -72,6 +94,48 @@ export interface YoutubeState {
   warning?: string
 }
 
+/** Jornada do criador. */
+export type JKind = 'ideia' | 'producao' | 'passo' | 'publicado' | 'meta' | 'experimento' | 'aprendizado'
+/** Uma recompensa. A chave (id) é fixa: a mesma ação nunca rende duas vezes, em nenhum aparelho. */
+export interface JEvent {
+  id: string
+  kind: JKind
+  ref?: string
+  step?: string
+  /** Dia da ideia (limite diário). */
+  day?: string
+  at: string
+  xp: number
+  /** Já existia antes da jornada começar: registrado, sem XP. */
+  hist?: boolean
+  /** Desligado (passo desmarcado, por exemplo). */
+  off?: string
+  /** Última mudança, para juntar PC e iPhone. Vazio no histórico. */
+  t: string
+  v: number
+}
+export interface Journey {
+  startedAt?: string
+  events: Record<string, JEvent>
+  /** Aprendizado escrito por semana (início da semana). */
+  learn: Record<string, { text: string; at: string }>
+  /** Maior nível já comemorado (não repete em outro aparelho). */
+  level?: number
+  /** Quando a apresentação da jornada foi vista. */
+  introAt?: string
+}
+
+/** Hipótese testada com vídeos do próprio canal (tela Números). */
+export interface Experiment {
+  id: string
+  title: string
+  metric: 'd2' | 'd7' | 'views' | 'retencao' | 'inscritos'
+  format: 'short' | 'longo'
+  ids: string[]
+  conclusion: string
+  createdAt: string
+  updatedAt: string
+}
 export interface Settings {
   channel: string
   avatarId?: string
@@ -83,12 +147,27 @@ export interface Settings {
   reduceMotion: boolean
   timezone: string
   onboarded: boolean
+  /** Efeitos sonoros (ligados quando não definido). */
+  sounds?: boolean
+  /** Volume dos efeitos. */
+  volume?: 'baixo' | 'medio' | 'alto'
+  /** Clique suave ao tocar em botões (ligado quando não definido). */
+  taps?: boolean
+  /** Modo jogo: perfil, XP e níveis à mostra (ligado quando não definido). */
+  game?: boolean
+  /** Atalho global de captura no Windows ('' = desligado). */
+  hotkey?: string
 }
 export interface UiPrefs {
   ideas: { q: string; format: string; fav: boolean }
-  posts: { format: string; stage: Stage; allPublished: boolean }
+  posts: { format: string; stage: Stage; allPublished: boolean; group: boolean }
   agenda: { view: 'semana' | 'mes' }
   draft: { text: string; format: Format }
+  read: { size: number }
+  /** Semana (segunda) em que a meta já foi comemorada neste aparelho. */
+  meta: { celebrated: string }
+  /** Fichas abertas por último (mais recente primeiro). */
+  recent: { ids: string[] }
 }
 export interface Data {
   version: 2
@@ -96,4 +175,15 @@ export interface Data {
   settings: Settings
   youtube: YoutubeState
   ui: UiPrefs
+  /** Postagens apagadas (id → quando), para a sincronização não trazê-las de volta. */
+  deleted: Record<string, string>
+  /** Quando os ajustes mudaram pela última vez. */
+  settingsAt: string
+  /** Quando cada ajuste mudou (sincronização campo a campo). */
+  sAt: Record<string, string>
+  experiments: Experiment[]
+  /** Jornada do criador (XP e níveis). Sincroniza. */
+  journey: Journey
+  /** Formato dos dados: 1 = com datas por campo (2.5). */
+  rev?: number
 }

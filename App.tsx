@@ -9,14 +9,18 @@ import { useEffect } from 'react'
 import { View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Shell } from './src/Shell'
+import { initGoogle } from './src/lib/google'
 import { load, useStore } from './src/store'
 import { useColors, web } from './src/theme'
 import { Btn, Txt } from './src/ui/base'
+import { MOTION_CSS } from './src/ui/motion'
 
 SplashScreen.preventAutoHideAsync().catch(() => {})
+/** Na versão web, lê a volta do login do Google. Se o acesso venceu, sai para renovar antes de abrir. */
+const leaving = initGoogle()
 if (web) {
   const s = document.createElement('style')
-  s.textContent = ':focus-visible{outline:3px solid #FB3C79;outline-offset:2px}input:focus-visible,textarea:focus-visible{outline:none}html,body,#root{height:100%}body{overflow:hidden}*{scrollbar-width:thin}'
+  s.textContent = ':focus-visible{outline:3px solid #FB3C79;outline-offset:2px}input:focus-visible,textarea:focus-visible{outline:none}html,body,#root{height:100%}body{overflow:hidden}*{scrollbar-width:thin}' + MOTION_CSS
   document.head.append(s)
 }
 
@@ -24,7 +28,7 @@ export default function App() {
   const [fonts, fontError] = useFonts({ BarlowCondensed_800ExtraBold, PlusJakartaSans_400Regular, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold })
   const { ready, loadError } = useStore()
   const c = useColors()
-  useEffect(() => { load() }, [])
+  useEffect(() => { if (!leaving) load() }, [])
   const ok = (ready || loadError) && (fonts || !!fontError)
   useEffect(() => { if (ok) SplashScreen.hideAsync().catch(() => {}) }, [ok])
   if (!ok) return null

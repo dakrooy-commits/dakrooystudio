@@ -9,17 +9,22 @@ import { useColors } from '../theme'
 import type { Post } from '../types'
 import { Btn, Chip, Empty, Field, IconBtn, Page, Row, Txt } from '../ui/base'
 import { Mascot } from '../ui/Mascot'
+import { cardAnim, recently } from '../ui/motion'
 import { moveTo } from '../ui/post'
+import { goodTheme } from '../lib/analise'
+import { Icon } from '../ui/Icon'
 
 function Idea({ p }: { p: Post }) {
   const c = useColors()
+  const d = useData()
   return (
-    <Row style={{ borderBottomWidth: 1, borderColor: c.line, minHeight: 64, gap: 4 }}>
+    <Row dataSet={{ anim: cardAnim(p) }} style={{ borderBottomWidth: 1, borderColor: c.line, minHeight: 64, gap: 4 }}>
       <Pressable role="button" aria-label={`Abrir ideia ${p.title}`} onPress={() => openPost(p.id)} style={({ hovered }: any) => ({ flex: 1, paddingVertical: 10, paddingHorizontal: 8, marginLeft: -8, borderRadius: 12, backgroundColor: hovered ? c.soft : 'transparent' })}>
         <Txt numberOfLines={2}>{p.title || 'Sem título'}</Txt>
+        {p.tema && goodTheme(d, p.tema) ? <Row style={{ gap: 4 }}><Icon name="chart-line" size={12} color={c.link} /><Txt v="meta" color={c.link}>tema que costuma ir bem</Txt></Row> : null}
         {(p.format || p.tema || p.links.length > 0 || p.notes) ? <Txt v="meta" sub numberOfLines={1}>{[p.format && FORMAT[p.format], p.tema, p.links.length && `${p.links.length} link${p.links.length > 1 ? 's' : ''}`, p.notes && 'com anotações'].filter(Boolean).join(', ')}</Txt> : null}
       </Pressable>
-      <IconBtn icon="star" label="Favorita" on={!!p.fav} onPress={() => setPost(p.id, { fav: !p.fav })} />
+      <View dataSet={{ anim: p.fav && recently(p.at?.fav, 800) ? 'pop' : undefined }}><IconBtn icon="star" label="Favorita" on={!!p.fav} onPress={() => setPost(p.id, { fav: !p.fav })} /></View>
       <Btn small label="Fazer" onPress={() => moveTo(p, 'fazendo')} />
     </Row>
   )

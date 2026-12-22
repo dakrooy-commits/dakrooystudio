@@ -6,6 +6,10 @@ export interface Desktop {
   del(key: string): Promise<void>
   saveFile(name: string, content: string): Promise<boolean>
   notify(title: string, body: string): void
+  setHotkey?(acc: string): Promise<boolean>
+  quickCapture?(text: string): void
+  onQuickCapture?(cb: (text: string) => void): () => void
+  testQuick?(): Promise<void>
   checkUpdate(): Promise<UpdateInfo>
   installUpdate(): Promise<{ ok: boolean; error?: string; path?: string }>
   onUpdateProgress(cb: (pct: number) => void): () => void
@@ -13,8 +17,10 @@ export interface Desktop {
     connect(id: string, secret: string): Promise<{ ok: boolean; error?: string; missing?: boolean }>
     cancel(): Promise<void>
     get(url: string): Promise<{ status: number; body: any }>
-    status(): Promise<{ clientId: string; connected: boolean }>
-    disconnect(): Promise<void>
+    request(method: string, url: string, type?: string, body?: string): Promise<{ status: number; body: any }>
+    connectDrive(): Promise<{ ok: boolean; error?: string; missing?: boolean }>
+    status(): Promise<{ clientId: string; connected: boolean; scopes?: string[]; drive?: boolean }>
+    disconnect(which?: 'yt' | 'drive'): Promise<void>
   }
 }
 export const desktop: Desktop | undefined = (globalThis as any).estudio

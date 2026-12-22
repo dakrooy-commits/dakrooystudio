@@ -62,9 +62,9 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
   const c = useColors()
   return (
     <Pressable role="button" aria-pressed={!!on} onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}>
-      <Row style={{ height: 36, borderRadius: 18, paddingHorizontal: 14, gap: 6, borderWidth: 1, borderColor: on ? PINK : c.line, backgroundColor: on ? c.sel : 'transparent' }}>
-        {icon && <Icon name={icon} size={16} color={c.ink} />}
-        <Txt v="meta" bold={on} numberOfLines={1}>{label}</Txt>
+      <Row style={{ height: 36, borderRadius: 18, paddingHorizontal: 14, gap: 6, borderWidth: 1.5, borderColor: on ? c.solid : c.field, backgroundColor: on ? c.solid : 'transparent' }}>
+        {icon && <Icon name={icon} size={16} color={on ? c.onSolid : c.ink} />}
+        <Txt v="meta" bold={on} color={on ? c.onSolid : undefined} numberOfLines={1}>{label}</Txt>
       </Row>
     </Pressable>
   )
@@ -83,7 +83,9 @@ export function Switch({ label, on, onChange }: { label: string; on: boolean; on
   return (
     <Pressable role="switch" aria-checked={on} aria-label={label} onPress={() => onChange(!on)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
       <Txt style={{ flex: 1 }}>{label}</Txt>
-      <View style={{ width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? PINK : c.field, alignItems: on ? 'flex-end' : 'flex-start' }}><View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff' }} /></View>
+      <View dataSet={{ track: '1' }} style={{ width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? PINK : c.field }}>
+        <View dataSet={{ thumb: '1' }} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', transform: [{ translateX: on ? 20 : 0 }], boxShadow: '0 1px 3px rgba(0,0,0,.25)' } as any} />
+      </View>
     </Pressable>
   )
 }
@@ -126,7 +128,7 @@ export function Check({ on, label, onPress, children, right, keep }: { keep?: bo
   return (
     <Row style={{ minHeight: 48, gap: 4 }}>
       <Pressable role="checkbox" aria-checked={on} aria-label={label} onPress={onPress} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: on ? PINK : c.field, backgroundColor: on ? PINK : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: s }] }}>
+        <Animated.View dataSet={{ box: '1' }} style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: on ? PINK : c.field, backgroundColor: on ? PINK : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: s }] }}>
           {on && <Icon name="check" size={16} color={ON_PINK} />}
         </Animated.View>
       </Pressable>
@@ -175,8 +177,8 @@ export function Cover({ id, uri: remote, title, format = 'longo', ratio, fit = '
     </View>
   )
 }
-export function Avatar({ id, name, size = 36 }: { id?: string; name: string; size?: number }) {
-  const uri = useMedia(id)
+export function Avatar({ id, uri: remote, name, size = 36 }: { id?: string; uri?: string; name: string; size?: number }) {
+  const uri = useMedia(id) ?? remote
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: PINK, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {uri ? <Image source={{ uri }} style={{ width: size, height: size }} /> : <Text style={{ fontFamily: F.b, color: ON_PINK, fontSize: size * 0.42 }}>{(name.trim()[0] ?? 'E').toUpperCase()}</Text>}
@@ -202,7 +204,7 @@ function PageIn({ k, children, max = 1120, pad = true, style }: PageProps) {
   const want = useRef(scrollPos[k] ?? 0)
   useEffect(() => { const t = setTimeout(() => { want.current = 0 }, 700); return () => clearTimeout(t) }, [])
   return (
-    <ScrollView ref={ref} keyboardShouldPersistTaps="handled" scrollEventThrottle={64} style={{ flex: 1 }}
+    <ScrollView ref={ref} dataSet={{ page: k }} keyboardShouldPersistTaps="handled" scrollEventThrottle={64} style={{ flex: 1 }}
       onScroll={(e) => { if (!want.current) scrollPos[k] = Math.round(e.nativeEvent.contentOffset.y) }}
       onContentSizeChange={(_, h) => {
         if (want.current && h > want.current) { const y = want.current; ref.current?.scrollTo({ y, animated: false }); setTimeout(() => { want.current = 0 }, 120) }
@@ -235,13 +237,24 @@ export function useDrag(data: string | null, onDrop?: (data: string) => void) {
   useEffect(() => {
     const el = ref.current as HTMLElement | null
     if (!web || !el) return
-    const start = (e: DragEvent) => { e.dataTransfer!.setData('text/plain', data!); e.dataTransfer!.effectAllowed = 'move'; e.stopPropagation() }
+    const start = (e: DragEvent) => {
+      e.dataTransfer!.setData('text/plain', data!); e.dataTransfer!.effectAllowed = 'move'; e.stopPropagation()
+      // Cartão "levantado": cópia inclinada com sombra segue o mouse; o original fica apagado no lugar.
+      const g = el.cloneNode(true) as HTMLElement
+      g.classList.add('e-fantasma'); g.style.width = el.offsetWidth + 'px'; g.style.background = getComputedStyle(el).backgroundColor
+      document.body.appendChild(g)
+      const r = el.getBoundingClientRect()
+      e.dataTransfer!.setDragImage(g, Math.min(e.clientX - r.left, r.width), Math.min(e.clientY - r.top, r.height))
+      setTimeout(() => g.remove(), 0)
+      el.classList.add('e-origem')
+    }
+    const end = () => el.classList.remove('e-origem')
     const ov = (e: DragEvent) => { e.preventDefault(); setOver(true) }
     const lv = (e: DragEvent) => { if (!el.contains(e.relatedTarget as Node)) setOver(false) }
     const dp = (e: DragEvent) => { e.preventDefault(); setOver(false); cb.current?.(e.dataTransfer!.getData('text/plain')) }
-    if (data) { el.draggable = true; el.addEventListener('dragstart', start) }
+    if (data) { el.draggable = true; el.addEventListener('dragstart', start); el.addEventListener('dragend', end) }
     if (onDrop) { el.addEventListener('dragover', ov); el.addEventListener('dragleave', lv); el.addEventListener('drop', dp) }
-    return () => { el.removeEventListener('dragstart', start); el.removeEventListener('dragover', ov); el.removeEventListener('dragleave', lv); el.removeEventListener('drop', dp) }
+    return () => { el.removeEventListener('dragstart', start); el.removeEventListener('dragend', end); el.removeEventListener('dragover', ov); el.removeEventListener('dragleave', lv); el.removeEventListener('drop', dp) }
   }, [data, !!onDrop])
   return { ref, over }
 }

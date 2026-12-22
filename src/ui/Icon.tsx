@@ -26,6 +26,7 @@ import ArrowUp from 'lucide-react-native/icons/arrow-up'
 import ArrowDown from 'lucide-react-native/icons/arrow-down'
 import Ellipsis from 'lucide-react-native/icons/ellipsis'
 import Pin from 'lucide-react-native/icons/pin'
+import Volume2 from 'lucide-react-native/icons/volume-2'
 import Link from 'lucide-react-native/icons/link'
 import Undo2 from 'lucide-react-native/icons/undo-2'
 import Maximize2 from 'lucide-react-native/icons/maximize-2'
@@ -45,6 +46,8 @@ import CircleAlert from 'lucide-react-native/icons/circle-alert'
 import Send from 'lucide-react-native/icons/send'
 import Layers from 'lucide-react-native/icons/layers'
 import Flag from 'lucide-react-native/icons/flag'
+import Cloud from 'lucide-react-native/icons/cloud'
+import CloudOff from 'lucide-react-native/icons/cloud-off'
 
 const ICONS = {
   'house': House,
@@ -74,6 +77,7 @@ const ICONS = {
   'arrow-down': ArrowDown,
   'ellipsis': Ellipsis,
   'pin': Pin,
+  'volume-2': Volume2,
   'link': Link,
   'undo-2': Undo2,
   'maximize-2': Maximize2,
@@ -93,6 +97,8 @@ const ICONS = {
   'send': Send,
   'layers': Layers,
   'flag': Flag,
+  'cloud': Cloud,
+  'cloud-off': CloudOff,
 }
 export type IconName = keyof typeof ICONS
 export function Icon({ name, size = 20, color, fill }: { name: IconName; size?: number; color: string; fill?: boolean }) {

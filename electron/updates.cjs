@@ -3,6 +3,7 @@ const { app } = require('electron')
 const { spawn } = require('node:child_process')
 const crypto = require('node:crypto')
 const fs = require('node:fs')
+const os = require('node:os')
 const path = require('node:path')
 const pkg = require('../package.json')
 
@@ -18,6 +19,15 @@ function newer(a, b) {
   for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
   return false
 }
+/**
+ * instalado: aberto da pasta de instalação (baixa o .exe novo e roda com --atualizar: ele se instala por cima e reabre).
+ * portatil: aberto direto do .exe (baixa ao lado e abre; o novo se instala sozinho).
+ */
+const mode = () => (process.env.ESTUDIO_INSTALADO || (app.isPackaged && require('./instalar.cjs').installed()) ? 'instalado' : process.env.PORTABLE_EXECUTABLE_DIR ? 'portatil' : null)
+const pickAsset = (assets) => {
+  const ok = (assets || []).filter((a) => /^[\w.-]+\.exe$/i.test(a.name || '') && trustedDownload(a.browser_download_url || ''))
+  return ok.find((a) => !/setup/i.test(a.name)) || ok[0]
+}
 let last // resposta completa da última consulta, com tamanho e hash do arquivo
 async function check() {
   const current = pkg.version
@@ -27,7 +37,7 @@ async function check() {
     if (r.status === 404) return { current, configured: true, latest: null }
     if (!r.ok) return { current, configured: true, error: `O GitHub respondeu com erro ${r.status}.` }
     const j = await r.json()
-    const asset = (j.assets || []).find((a) => /\.exe$/i.test(a.name) && trustedDownload(a.browser_download_url || ''))
+    const asset = pickAsset(j.assets)
     const latest = String(j.tag_name || '').replace(/^v/i, '')
     last = { latest, asset }
     return {
@@ -36,7 +46,7 @@ async function check() {
       notes: String(j.body || '').slice(0, 3000),
       page: /^https:\/\/github\.com\//.test(j.html_url || '') ? j.html_url : undefined,
       download: asset ? asset.browser_download_url : undefined,
-      canInstall: !!asset && !!process.env.PORTABLE_EXECUTABLE_DIR,
+      canInstall: !!asset && !!mode(),
       date: j.published_at,
     }
   } catch {
@@ -45,14 +55,15 @@ async function check() {
 }
 
 let busy = false
-/** Baixa o .exe novo ao lado do atual, confere o arquivo, abre a versão nova e fecha esta. */
+/** Baixa a versão nova, confere o arquivo, instala ou abre e fecha esta. */
 async function install(send) {
-  const dir = process.env.PORTABLE_EXECUTABLE_DIR
+  const m = mode()
+  const dir = m === 'portatil' ? process.env.PORTABLE_EXECUTABLE_DIR : process.env.ESTUDIO_INSTALADO_TMP || os.tmpdir()
   const a = last && last.asset
-  if (!dir || !a || !newer(last.latest, pkg.version)) return { ok: false, error: 'Não dá para atualizar sozinho daqui. Use o botão de baixar pelo navegador.' }
+  if (!m || !a || !newer(last.latest, pkg.version)) return { ok: false, error: 'Não dá para atualizar sozinho daqui. Use o botão de baixar pelo navegador.' }
   if (busy) return { ok: false, error: 'A atualização já está em andamento.' }
   busy = true
-  const dest = path.join(dir, `Estudio-do-canal-${last.latest}.exe`)
+  const dest = path.join(dir, path.basename(a.name))
   const tmp = dest + '.baixando'
   try {
     const r = await fetch(a.browser_download_url, { headers: { 'user-agent': 'estudio-do-canal' } })
@@ -74,7 +85,9 @@ async function install(send) {
     if (want && want !== hash.digest('hex')) throw new Error('hash')
     fs.renameSync(tmp, dest)
     if (process.env.ESTUDIO_UPDATE_NO_LAUNCH) return { ok: true, path: dest }
-    spawn(dest, [], { detached: true, stdio: 'ignore', cwd: dir }).unref()
+    // Instalado: o .exe novo espera esta versão fechar, se instala por cima e reabre.
+    const args = m === 'instalado' ? ['--atualizar'] : []
+    spawn(dest, args, { detached: true, stdio: 'ignore', cwd: dir }).unref()
     setTimeout(() => app.quit(), 400)
     return { ok: true }
   } catch (e) {

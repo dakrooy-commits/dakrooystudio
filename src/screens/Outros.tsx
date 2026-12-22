@@ -3,29 +3,42 @@ import { Pressable, View } from 'react-native'
 import { exportText, pickText } from '../lib/files'
 import { dayOf, deviceTz, shortDay, WDL } from '../lib/date'
 import { pickImage } from '../lib/media'
-import { plural } from '../lib/text'
+import { plain, plural } from '../lib/text'
+import { firstLine, looksLikeScript, youtubeTitle } from '../lib/colar'
+import { play } from '../lib/som'
+import { burst } from '../ui/juice'
 import { useYt, ytAvailable } from '../lib/youtube'
 import { canUpdate, checkUpdate, installUpdate, useUpdates } from '../lib/updates'
 import { openPost, root, useNav, type RootName } from '../nav'
 import { search } from '../select'
 import { connect, disconnect, sync } from '../sync'
-import { capture, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
-import { useColors, web } from '../theme'
-import type { Format, Settings } from '../types'
+import { addPost, capture, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
+import { PINK, useColors, useWide, web } from '../theme'
+import type { Format, Post, Settings } from '../types'
 import { Avatar, Btn, Field, IconBtn, Line, Link, Page, Pick, Row, Section, Switch, Tag, Txt } from '../ui/base'
 import { Icon, type IconName } from '../ui/Icon'
 import { Mascot } from '../ui/Mascot'
 import { confirm, Sheet, toast } from '../ui/overlay'
 import { openUrl } from '../ui/post'
+import { CloudTag, SyncSection, WelcomeSync } from '../ui/nuvem'
+import { useDup } from '../ui/duplicadas'
+import { cloudSync } from '../cloud'
+import { STAGE } from '../lib/labels'
+import { useGoogle, webLogin } from '../lib/google'
 
 /* ---------- captura e busca ---------- */
 export function Captura() {
   const d = useData()
   const dr = d.ui.draft
+  const [yt, setYt] = useState<string | null>(null)
+  const [asScript, setAsScript] = useState(true)
+  const long = looksLikeScript(dr.text)
+  // Link do YouTube sozinho: busca o título do vídeo para a ideia.
+  useEffect(() => { let on = true; setYt(null); youtubeTitle(dr.text).then((t) => on && setYt(t)); return () => { on = false } }, [dr.text])
   const close = () => useNav.setState({ capture: false })
   const save = (open: boolean) => {
     if (!dr.text.trim()) return
-    const id = capture(dr.text, dr.format)
+    const id = long && asScript ? capture(dr.text, dr.format, { title: firstLine(dr.text), script: dr.text.trim() }) : capture(dr.text, dr.format, { title: yt ?? undefined })
     setUi('draft', { text: '', format: '' })
     close()
     open ? openPost(id) : toast('Ideia salva', 'Abrir', () => openPost(id))
@@ -33,27 +46,72 @@ export function Captura() {
   return (
     <Sheet title="Nova ideia" onClose={close} footer={<><Btn kind="pink" label="Salvar ideia" disabled={!dr.text.trim()} onPress={() => save(false)} /><Btn label="Salvar e abrir" disabled={!dr.text.trim()} onPress={() => save(true)} /></>}>
       <Field label="Ideia ou link" hideLabel value={dr.text} onChangeText={(text) => setUi('draft', { text })} multiline autoFocus placeholder="Escreva uma frase ou cole um link" />
+      {yt ? <Txt v="meta" sub>Vídeo do YouTube: “{yt}”. Vira o título da ideia, com o link junto.</Txt> : null}
+      {long ? <Switch label="Parece um roteiro: guardar na aba Roteiro (a primeira linha vira o título)" on={asScript} onChange={setAsScript} /> : null}
       <Pick label="Formato" value={dr.format} options={[['', 'Decidir depois'], ['short', 'Short'], ['longo', 'Longo']] as [Format, string][]} onChange={(format) => setUi('draft', { format })} />
       {web && <Txt v="meta" sub>Ctrl + Enter salva.</Txt>}
     </Sheet>
   )
 }
+/** Ctrl+K: buscar fichas e fazer as ações mais comuns, tudo pelo teclado (setas e Enter). */
+interface Item { key: string; label: string; sub?: string; icon: IconName; run: () => void }
 export function Busca() {
   const d = useData()
   const c = useColors()
+  const g = useGoogle()
+  const yt = useYt((s) => s.connected)
   const [q, setQ] = useState('')
+  const [at, setAt] = useState(0)
+  // Dicas de teclado só onde há teclado (PC), não no celular.
+  const wide = useWide()
+  const keys = web && wide
   const close = () => useNav.setState({ searching: false })
-  const hits = search(d, q)
+  const go = (f: () => void) => () => { close(); f() }
+  const t = plain(q.trim())
+  const nav: Item[] = ([['hoje', 'Hoje', 'house'], ['ideias', 'Ideias', 'lightbulb'], ['postagens', 'Postagens', 'layout-grid'], ['calendario', 'Calendário', 'calendar'], ['numeros', 'Números', 'chart-line'], ['ajustes', 'Ajustes', 'settings']] as [RootName, string, IconName][])
+    .map(([k, l, i], n) => ({ key: 'ir-' + k, label: `Ir para ${l}`, sub: keys ? `Ctrl + ${n + 1}` : undefined, icon: i, run: go(() => root(k)) }))
+  const actions = ([
+    ...(q.trim() ? [{ key: 'nova', label: `Nova ideia: “${q.trim()}”`, sub: 'Enter salva', icon: 'plus' as IconName, run: go(() => { const id = capture(q.trim(), ''); toast('Ideia salva', 'Abrir', () => openPost(id)) }) }] : []),
+    { key: 'ideia', label: 'Nova ideia', icon: 'lightbulb', run: go(() => useNav.setState({ capture: true })) },
+    { key: 'postagem', label: 'Nova postagem', icon: 'plus', run: go(() => openPost(addPost({ stage: 'fazendo' }))) },
+    ...nav,
+    ...(g.drive === 'on' ? [{ key: 'sync', label: 'Sincronizar agora', icon: 'cloud' as IconName, run: go(() => cloudSync()) }] : []),
+    ...(yt ? [{ key: 'yt', label: 'Atualizar números do YouTube', icon: 'rotate-ccw' as IconName, run: go(() => sync(false)) }] : []),
+    { key: 'tema', label: d.settings.theme === 'escuro' || (d.settings.theme === 'sistema' && c.dark) ? 'Tema claro' : 'Tema escuro', icon: 'settings', run: go(() => setSettings({ theme: c.dark ? 'claro' : 'escuro' })) },
+    { key: 'dup', label: 'Procurar fichas duplicadas', icon: 'layers', run: go(() => useDup.setState({ list: true })) },
+  ] as Item[]).filter((x) => x.key === 'nova' || !t || plain(x.label).includes(t))
+  const opened = d.ui.recent.ids.map((id) => d.posts.find((p) => p.id === id)).filter((p): p is Post => !!p)
+  const recent = [...opened, ...[...d.posts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).filter((p) => !opened.includes(p))].slice(0, 6)
+    .map((p) => ({ id: p.id, title: p.title, sub: p.stage === 'ideia' ? 'Ideia' : STAGE[p.stage] }))
+  const hits = (t ? search(d, q) : recent).map((h): Item => ({ key: h.id, label: h.title || 'Sem título', sub: h.sub, icon: 'list', run: go(() => openPost(h.id)) }))
+  // Com texto: fichas, depois ações que batem; "Nova ideia: texto" por último (é o Enter quando nada bate).
+  if (t) actions.sort((a, b) => Number(a.key === 'nova') - Number(b.key === 'nova'))
+  const items = t ? [...hits, ...actions] : [...actions.slice(0, 2), ...hits, ...actions.slice(2)]
+  const cur = Math.min(at, Math.max(0, items.length - 1))
+  const key = (e: any) => {
+    const k = e.nativeEvent?.key ?? e.key
+    if (k === 'ArrowDown') { e.preventDefault(); setAt((cur + 1) % Math.max(1, items.length)) }
+    else if (k === 'ArrowUp') { e.preventDefault(); setAt((cur - 1 + items.length) % Math.max(1, items.length)) }
+    else if (k === 'Enter') { e.preventDefault(); items[cur]?.run() }
+  }
+  const head = (s: string) => <Txt key={s} v="meta" bold sub style={{ marginTop: 8 }}>{s}</Txt>
+  const row = (x: Item, i: number) => (
+    <Pressable key={x.key} role="option" aria-selected={i === cur} nativeID={'cmd-' + i} onPress={x.run} onHoverIn={() => setAt(i)}
+      style={{ padding: 8, marginHorizontal: -8, borderRadius: 12, minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: i === cur ? c.sel : 'transparent' }}>
+      <Icon name={x.icon} color={i === cur ? PINK : c.sub} size={18} />
+      <View style={{ flex: 1 }}><Txt numberOfLines={1}>{x.label}</Txt>{x.sub ? <Txt v="meta" sub numberOfLines={1}>{x.sub}</Txt> : null}</View>
+    </Pressable>
+  )
+  const n0 = t ? hits.length : 2
   return (
-    <Sheet title="Buscar" onClose={close} width={600}>
-      <Field label="Buscar" hideLabel autoFocus value={q} onChangeText={setQ} placeholder="Título, anotação, tema ou link" />
-      <View>{hits.map((h) => (
-        <Pressable key={h.id} role="button" onPress={() => { close(); openPost(h.id) }} style={({ hovered }: any) => ({ padding: 8, marginHorizontal: -8, borderRadius: 12, minHeight: 48, backgroundColor: hovered ? c.sel : 'transparent' })}>
-          <Txt numberOfLines={2}>{h.title || 'Sem título'}</Txt><Txt v="meta" sub>{h.sub}</Txt>
-        </Pressable>
-      ))}</View>
-      {q.trim() && !hits.length ? <Txt sub>Nada encontrado para “{q.trim()}”.</Txt> : null}
-      {!q.trim() && <View style={{ height: 120 }} />}
+    <Sheet title="Buscar ou fazer" onClose={close} width={600}>
+      <Field label="Buscar" hideLabel autoFocus value={q} onChangeText={(v) => { setQ(v); setAt(0) }} onKeyPress={key} placeholder="Buscar fichas ou digitar uma ação" aria-activedescendant={'cmd-' + cur} />
+      <View role={'listbox' as any} aria-label="Resultados">
+        {t ? <>{hits.length > 0 && head('Fichas')}{hits.map((x, i) => row(x, i))}{actions.length > 0 && head('Ações')}{actions.map((x, i) => row(x, n0 + i))}</>
+          : <>{actions.slice(0, 2).map((x, i) => row(x, i))}{hits.length > 0 && head('Recentes')}{hits.map((x, i) => row(x, 2 + i))}{head('Ações')}{actions.slice(2).map((x, i) => row(x, 2 + hits.length + i))}</>}
+      </View>
+      {t && !hits.length ? <Txt v="meta" sub>Nenhuma ficha com “{q.trim()}”. Enter cria uma ideia com esse texto.</Txt> : null}
+      {keys && <Txt v="meta" sub>Setas para escolher, Enter para abrir, Esc para fechar.</Txt>}
     </Sheet>
   )
 }
@@ -67,11 +125,14 @@ export function Mais() {
     <Page k="mais">
       <Row style={{ gap: 12 }}><IconBtn icon="chevron-left" label="Voltar" onPress={() => root('hoje')} /><Avatar id={d.settings.avatarId} name={d.settings.channel} size={44} /><Txt v="h2">{d.settings.channel || 'Seu canal'}</Txt></Row>
       <View>{EXTRA.map(([k, l, i]) => <Pressable key={k} role="link" onPress={() => root(k)} style={{ minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: 16, borderBottomWidth: 1, borderColor: c.line }}><Icon name={i} color={c.ink} size={22} /><Txt style={{ flex: 1 }}>{l}</Txt><Icon name="chevron-right" color={c.sub} /></Pressable>)}</View>
+      <View style={{ marginHorizontal: -12 }}><CloudTag /></View>
     </Page>
   )
 }
 
 /* ---------- YouTube ---------- */
+/** No PC abre o passo a passo; na versão web, o login do Google já cobre o YouTube. */
+export const openYoutube = () => (useGoogle.getState().kind === 'web' ? webLogin('yt') : useNav.setState({ youtube: true }))
 const STEPS: [string, string][] = [
   ['Crie um projeto', 'Abra o Google Cloud com a conta do canal e crie um projeto. O nome pode ser qualquer um.'],
   ['Ative as duas APIs', 'Em APIs e serviços, Biblioteca, procure e ative a YouTube Data API v3 e a YouTube Analytics API.'],
@@ -136,7 +197,7 @@ export function UpdateSheet() {
       {info.notes ? <View style={{ gap: 4 }}><Txt v="meta" bold>O que mudou</Txt><Txt>{info.notes}</Txt></View> : null}
       {busy && <View role="progressbar" aria-valuenow={installing} aria-valuemax={100} aria-label="Download da atualização" style={{ height: 6, borderRadius: 3, backgroundColor: '#E3DDE6', overflow: 'hidden' }}><View style={{ width: `${installing}%`, height: 6, backgroundColor: '#FB3C79' }} /></View>}
       {installed ? <Txt>A versão nova vai abrir em instantes e esta janela fecha sozinha.</Txt>
-        : info.canInstall ? <Txt v="meta" sub>O programa baixa a versão nova para a mesma pasta, abre ela e fecha esta. Suas postagens, ajustes e a conexão com o YouTube continuam. Depois, pode apagar o arquivo da versão antiga.</Txt>
+        : info.canInstall ? <Txt v="meta" sub>O programa baixa a versão nova, instala e abre de novo sozinho. Suas postagens, ajustes e conexões continuam.</Txt>
           : <View style={{ gap: 4 }}>
             <Txt v="meta" bold>Como atualizar</Txt>
             <Txt v="meta">1. Baixe o arquivo novo.</Txt>
@@ -196,16 +257,18 @@ export function Ajustes() {
   return (
     <Page k="ajustes" max={720}>
       <Txt v="h1" role="heading">Ajustes</Txt>
+      <SyncSection />
+      <Line />
       <Section title="YouTube">
-        {!ytAvailable ? <Txt sub>A conexão com o YouTube fica no programa do PC.</Txt> : connected ? (
+        {!ytAvailable ? <Txt sub>A conexão com o YouTube fica no programa do PC e no app instalado pelo Safari.</Txt> : connected ? (
           <>
             <Tag icon="check" label={d.youtube.channel ? `Conectado a ${d.youtube.channel.title}` : 'Conectado'} />
-            <Row wrap style={{ gap: 8 }}><Btn icon="rotate-ccw" label={busy ? 'Atualizando' : 'Atualizar agora'} disabled={!!busy} onPress={() => sync(false)} /><Btn label="Gerenciar conexão" onPress={() => useNav.setState({ youtube: true })} /></Row>
+            <Row wrap style={{ gap: 8 }}><Btn icon="rotate-ccw" label={busy ? 'Atualizando' : 'Atualizar agora'} disabled={!!busy} onPress={() => sync(false)} />{useGoogle.getState().kind === 'desktop' ? <Btn label="Gerenciar conexão" onPress={() => openYoutube()} /> : <Btn kind="danger" label="Desconectar" onPress={async () => { if (await confirm('Desconectar o YouTube neste aparelho?', 'Desconectar', 'Suas postagens ficam como estão. Os números continuam chegando pelo PC, se ele estiver sincronizando.')) { await disconnect(); toast('YouTube desconectado') } }} />}</Row>
           </>
         ) : (
           <>
-            <Txt sub>Marca sozinho o que foi publicado ou agendado e traz os números de cada vídeo.</Txt>
-            <Btn kind="pink" label="Conectar o YouTube" onPress={() => useNav.setState({ youtube: true })} style={{ alignSelf: 'flex-start' }} />
+            <Txt sub>Marca sozinho o que foi publicado ou agendado e traz os números de cada vídeo.{useGoogle.getState().kind === 'web' ? ' Na tela do Google, escolha o canal.' : ''}</Txt>
+            <Btn kind="pink" label="Conectar o YouTube" onPress={() => openYoutube()} style={{ alignSelf: 'flex-start' }} />
             {d.youtube.error && <Txt v="meta" sub>{d.youtube.error}</Txt>}
           </>
         )}
@@ -218,12 +281,32 @@ export function Ajustes() {
         <Pick label="Fuso" value={s.timezone} options={zones.map((z) => [z, zoneName(z)] as [string, string])} onChange={(timezone) => setSettings({ timezone })} />
       </Section>
       <Line />
-      <Section title="Aparência"><Theme s={s} /><Switch label="Reduzir animações" on={s.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} /></Section>
+      <Section title="Aparência"><Theme s={s} /></Section>
+      <Line />
+      <Section title="Jornada do criador">
+        <Switch label="Modo jogo (perfil, XP e níveis à mostra)" on={s.game !== false} onChange={(game) => setSettings({ game })} />
+        <Txt v="meta" sub>Desligado, o app fica no modo produtividade. O XP continua sendo registrado e aparece quando você ligar de novo.</Txt>
+      </Section>
+      <Line />
+      <Section title="Sons e animações">
+        <Switch label="Efeitos sonoros" on={s.sounds !== false} onChange={(sounds) => setSettings({ sounds })} />
+        {s.sounds !== false && <>
+          <Pick label="Volume" value={s.volume ?? 'medio'} options={[['baixo', 'Baixo'], ['medio', 'Médio'], ['alto', 'Alto']]} onChange={(volume) => { setSettings({ volume }); setTimeout(() => play('check', 1), 30) }} />
+          <Switch label="Clique ao tocar nos botões" on={s.taps !== false} onChange={(taps) => setSettings({ taps })} />
+          <Btn small icon="volume-2" label="Ouvir um exemplo" onPress={() => { play('publicado'); burst() }} style={{ alignSelf: 'flex-start' }} />
+          <Txt v="meta" sub>Com o iPhone no modo silencioso, os sons não tocam.</Txt>
+        </>}
+        <Switch label="Reduzir animações" on={s.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} />
+      </Section>
+      {window.estudio?.setHotkey && <><Line /><Section title="Atalho para nova ideia">
+        <Txt sub>Com o programa aberto (mesmo minimizado), esse atalho abre uma janelinha: digite e Enter.</Txt>
+        <Pick label="Atalho" value={s.hotkey ?? 'Control+Alt+I'} options={[['Control+Alt+I', 'Ctrl + Alt + I'], ['Control+Shift+Space', 'Ctrl + Shift + Espaço'], ['', 'Desligado']]} onChange={(hotkey) => setSettings({ hotkey })} />
+      </Section></>}
       <Line />
       {canUpdate && <><VersionSection /><Line /></>}
       <Section title="Dados">
-        <Txt sub>Tudo fica neste aparelho, sem nuvem. Use o backup para levar os dados do PC para o celular, ou o contrário.</Txt>
-        <Row wrap style={{ gap: 8 }}><Btn icon="download" label="Exportar backup" onPress={save} /><Btn icon="upload" label="Restaurar backup" onPress={open} /></Row>
+        <Txt sub>Os dados ficam neste aparelho. Com a sincronização ligada, uma cópia vai para uma pasta escondida do seu Google Drive. O backup é um arquivo com tudo, para guardar onde quiser.</Txt>
+        <Row wrap style={{ gap: 8 }}><Btn icon="download" label="Exportar backup" onPress={save} /><Btn icon="upload" label="Restaurar backup" onPress={open} /><Btn icon="layers" label="Procurar fichas duplicadas" onPress={() => useDup.setState({ list: true })} /></Row>
       </Section>
       {bk && (
         <Sheet title="Restaurar backup" onClose={() => setBk(null)} footer={<>
@@ -243,6 +326,7 @@ export function BoasVindas() {
   return (
     <Page k="inicio" max={560} style={{ alignSelf: 'center', paddingTop: 48 }}>
       <View style={{ alignItems: 'center' }}><Mascot mood="ideia" size={170} /></View>
+      <WelcomeSync />
       <Field label="Como se chama seu canal?" value={s.channel} onChangeText={(channel) => setSettings({ channel })} autoFocus={web} inputStyle={{ fontSize: 20 }} />
       <Formats s={s} /><Goals s={s} /><Theme s={s} />
       <Txt v="meta" sub>Dá para mudar tudo depois em Ajustes.</Txt>

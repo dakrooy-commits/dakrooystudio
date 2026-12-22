@@ -4,9 +4,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { create } from 'zustand'
 import { useColors, useWide, web } from '../theme'
 import { Btn, IconBtn, Row, Txt } from './base'
+import { play } from '../lib/som'
+import { markUndo } from './juice'
 
 interface Layer { id: string; node: ReactNode; close: () => void }
 const useLayers = create<{ layers: Layer[] }>(() => ({ layers: [] }))
+// Abrir e fechar painel tem um sopro de ar.
+useLayers.subscribe((s, p) => { if (s.layers.length > p.layers.length) play('open'); else if (s.layers.length < p.layers.length) play('close') })
 /** Fecha o painel de cima. Devolve false se não havia nenhum. */
 export function closeTop() {
   const l = useLayers.getState().layers.at(-1)
@@ -50,7 +54,7 @@ function Panel({ title, onClose, children, width, footer }: { title: string; onC
   }, [])
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ position: 'absolute', inset: 0, justifyContent: wide ? 'center' : 'flex-end', alignItems: 'center' }}>
-      <Pressable accessible={false} tabIndex={-1} onPress={onClose} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(28,24,31,0.55)' }} />
+      <Pressable accessible={false} tabIndex={-1} onPress={onClose} dataSet={{ backdrop: '1' }} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(28,24,31,0.55)' }} />
       <View ref={ref} role="dialog" aria-modal aria-label={title}
         style={{ width: '100%', maxWidth: wide ? width : undefined, maxHeight: '90%', backgroundColor: c.dark ? c.raised : c.bg, borderRadius: 24, ...(wide ? {} : { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 }), paddingBottom: wide ? 0 : inset.bottom }}>
         <Row style={{ paddingLeft: 24, paddingRight: 12, paddingTop: 16, justifyContent: 'space-between' }}>
@@ -113,10 +117,10 @@ export function Overlays() {
       {layers.map((l) => <View key={l.id} style={{ position: 'absolute', inset: 0, zIndex: 10 }}>{l.node}</View>)}
       {t && (
         <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: (wide ? 24 : 92) + inset.bottom, alignItems: 'center', zIndex: 20 }}>
-          <Row role="status" style={{ backgroundColor: c.solid, borderRadius: 12, paddingLeft: 16, paddingRight: t.action ? 4 : 16, minHeight: 48, gap: 8, maxWidth: 520 }}>
+          <Row key={t.id} role="status" dataSet={{ toast: '1' }} style={{ backgroundColor: c.solid, borderRadius: 12, paddingLeft: 16, paddingRight: t.action ? 4 : 16, minHeight: 48, gap: 8, maxWidth: 520 }}>
             <Txt v="meta" color={c.onSolid} style={{ flexShrink: 1, paddingVertical: 8 }}>{t.text}</Txt>
             {t.action && (
-              <Pressable role="button" onPress={() => { useToast.setState({ t: undefined }); t.run?.() }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
+              <Pressable role="button" onPress={() => { useToast.setState({ t: undefined }); if (/^desfazer/i.test(t.action ?? '')) markUndo(); t.run?.() }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
                 <Txt v="meta" bold color={c.dark ? '#B51950' : '#FF95B7'}>{t.action}</Txt>
               </Pressable>
             )}

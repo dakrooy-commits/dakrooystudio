@@ -11,10 +11,19 @@ export function emptyData(): Data {
     youtube: { daily: [] },
     ui: {
       ideas: { q: '', format: '', fav: false },
-      posts: { format: '', stage: 'fazendo', allPublished: false },
+      posts: { format: '', stage: 'fazendo', allPublished: false, group: false },
       agenda: { view: 'semana' },
       draft: { text: '', format: '' },
+      read: { size: 40 },
+      meta: { celebrated: '' },
+      recent: { ids: [] },
     },
+    deleted: {},
+    settingsAt: '',
+    sAt: {},
+    experiments: [],
+    journey: { events: {}, learn: {} },
+    rev: 1,
   }
 }
 
@@ -33,7 +42,7 @@ function fromV1(r: any): Data {
     const stage: Stage = out ? 'publicado' : v.stage === 'pronto' && v.plannedAt ? 'agendado' : 'fazendo'
     d.posts.push({
       id: v.id, title: v.title, format: v.format === 'indefinido' ? '' : v.format, stage, date: out ? v.publishedAt : v.plannedAt,
-      notes: text(v.promise, v.pauta, v.blocks?.map((b: any) => b.text).filter(Boolean).join('\n')), links: urls(v.refIds), tema: v.tema ?? '',
+      notes: text(v.promise, v.pauta), script: v.blocks?.map((b: any) => b.text?.trim()).filter(Boolean).join('\n\n') ?? '', links: urls(v.refIds), tema: v.tema ?? '',
       coverId: v.pairs?.find((p: any) => p.id === v.mainPairId)?.coverId ?? v.coverId, createdAt: v.createdAt ?? t, updatedAt: v.updatedAt ?? t,
     })
   }
@@ -53,10 +62,57 @@ export function hydrate(raw: any): Data {
   const e = emptyData()
   const ui: any = { ...e.ui }
   for (const k of Object.keys(ui)) ui[k] = { ...ui[k], ...raw.ui?.[k] }
-  return { ...e, ...raw, settings: { ...e.settings, ...raw.settings }, youtube: { ...e.youtube, ...raw.youtube }, ui }
+  return { ...e, ...raw, rev: 1, experiments: Array.isArray(raw.experiments) ? raw.experiments : [], journey: { events: {}, learn: {}, ...raw.journey }, deleted: { ...raw.deleted }, settingsAt: raw.settingsAt ?? '', sAt: { ...raw.sAt }, settings: { ...e.settings, ...raw.settings }, youtube: { ...e.youtube, ...raw.youtube }, ui }
 }
 
+/** Campos que o criador edita: cada um sincroniza separado. */
+export const FIELDS = ['title', 'format', 'stage', 'date', 'notes', 'script', 'links', 'tema', 'coverId', 'fav', 'ytIgnored', 'parentId', 'steps', 'ready', 'pinned'] as const
+/** Marca os campos como editados agora. */
+export function touch(x: Post, keys: string[], t = new Date().toISOString()) {
+  x.updatedAt = t
+  x.at = { ...x.at }
+  for (const k of keys) if ((FIELDS as readonly string[]).includes(k)) x.at[k] = t
+}
 export function newPost(p: Partial<Post>): Post {
   const t = now()
   return { id: uid(), title: '', format: '', stage: 'ideia', notes: '', links: [], tema: '', createdAt: t, updatedAt: t, ...p }
+}
+
+/* ---------- mesclar fichas ---------- */
+/** Campos em que as duas fichas discordam e a pessoa escolhe. Links, favorito e vínculo com o YouTube se juntam sozinhos. */
+export const MERGE_FIELDS = ['title', 'format', 'stage', 'date', 'notes', 'script', 'tema', 'coverId'] as const
+export type MergeField = (typeof MERGE_FIELDS)[number]
+export type MergeChoice = Partial<Record<MergeField, 'a' | 'b' | 'ambos'>>
+const filled = (x: unknown) => x !== undefined && x !== null && x !== ''
+export function conflicts(a: Post, b: Post): MergeField[] {
+  return MERGE_FIELDS.filter((k) => filled(a[k]) && filled(b[k]) && JSON.stringify(a[k]) !== JSON.stringify(b[k]))
+}
+/** As duas fichas estão ligadas a vídeos diferentes do YouTube: não dá para mesclar. */
+export const clash = (a: Post, b: Post) => !!a.yt && !!b.yt && a.yt.id !== b.yt.id
+/** Junta b em a. O que só uma tem, fica; no conflito, vale a escolha (ou a mais recente). Textos podem ficar os dois. */
+export function combine(a: Post, b: Post, choice: MergeChoice = {}, t = new Date().toISOString()): Post {
+  const out: Post = { ...a }
+  const at = (p: Post, k: string) => p.at?.[k] ?? p.updatedAt
+  for (const k of MERGE_FIELDS) {
+    const va = a[k], vb = b[k]
+    if (!filled(va)) { if (filled(vb)) (out as any)[k] = vb; continue }
+    if (!filled(vb) || JSON.stringify(va) === JSON.stringify(vb)) continue
+    const c = choice[k] ?? (at(b, k) > at(a, k) ? 'b' : 'a')
+    if (c === 'b') (out as any)[k] = vb
+    else if (c === 'ambos' && (k === 'notes' || k === 'script')) out[k] = `${va}\n\n---\n\n${vb}`
+  }
+  out.links = [...new Set([...a.links, ...b.links])]
+  out.parentId = a.parentId ?? b.parentId
+  if (!out.parentId) delete out.parentId
+  if (a.steps || b.steps) out.steps = { ...b.steps, ...a.steps }
+  out.ready = a.ready || b.ready || undefined
+  if (!out.ready) delete out.ready
+  out.fav = a.fav || b.fav || undefined
+  if (!out.fav) delete out.fav
+  if (!a.yt && b.yt) { out.yt = b.yt; out.stats = b.stats; out.ytAt = b.ytAt }
+  out.ytIgnored = a.ytIgnored ?? b.ytIgnored
+  if (!out.ytIgnored) delete out.ytIgnored
+  out.createdAt = a.createdAt < b.createdAt ? a.createdAt : b.createdAt
+  touch(out, [...FIELDS], t)
+  return out
 }

@@ -53,7 +53,7 @@ function postsParaPonte(posts) {
   const quentes = xs.filter((p) => p.stage === 'fazendo' || p.stage === 'agendado')
   const resto = xs.filter((p) => !quentes.includes(p)).sort((a, b) => str(b.updatedAt).localeCompare(str(a.updatedAt))).slice(0, RECENTES)
   return [...quentes, ...resto].map((p) => {
-    const o = { id: p.id, title: str(p.title, 500), format: ['longo', 'short'].includes(p.format) ? p.format : '', stage: p.stage, roteiro: semPublicacao(p.notes), tema: str(p.tema, 200) }
+    const o = { id: p.id, title: str(p.title, 500), format: ['longo', 'short'].includes(p.format) ? p.format : '', stage: p.stage, roteiro: str(p.script, 200000) || semPublicacao(p.notes), tema: str(p.tema, 200) }
     if (p.date) o.date = str(p.date, 40)
     if (p.yt && p.yt.id) o.ytId = str(p.yt.id, 40)
     return o
@@ -134,7 +134,7 @@ function validarAtualizar(d) {
 function abrirNoAutoEdit(dir, post, ae, { spawnFn = spawn, plataforma = process.platform } = {}) {
   if (!post || typeof post.id !== 'string') return { ok: false, erro: 'Postagem inválida.' }
   if (!ae.instalado) return { ok: false, erro: 'Abra o AutoEdit uma vez neste PC para ligar os dois.' }
-  escreverPedido(dir, 'autoedit', 'abrirPost', { postId: post.id, title: str(post.title, 500), roteiro: semPublicacao(post.notes) })
+  escreverPedido(dir, 'autoedit', 'abrirPost', { postId: post.id, title: str(post.title, 500), roteiro: str(post.script, 200000) || semPublicacao(post.notes) })
   if (ae.online) return { ok: true, abriu: false }
   const exe = ae.exe
   const valido = !!exe && path.isAbsolute(exe) && (plataforma !== 'win32' || /\.exe$/i.test(exe)) && fs.existsSync(exe)

@@ -37,7 +37,7 @@ with sync_playwright() as p:
             if os.path.exists(P + '/estudio.json'): break
             time.sleep(.25)
         est = json.load(open(P + '/estudio.json'))
-        assert est['app'] == 'estudio' and est['version'] == '2.2.0' and est['exe'], est
+        assert est['app'] == 'estudio' and est['version'] == json.load(open('package.json'))['version'] and est['exe'], est
         ids = [x['id'] for x in est['posts']]; assert ids[:3] == ['p1', 'p2', 'p3'] and 'p4' in ids, ids
         assert est['posts'][0]['roteiro'] == 'Na época da escola eu contava os dias.'
         ok('estudio.json com as postagens, o roteiro e o exe')
