@@ -1,7 +1,5 @@
 # Versão 3.4.0: Missões, campanhas, conquistas e chefões
 
-Junta a 3.3 e a 3.4.
-
 **Missões (tela Hoje)**
 - O cartaz rosa mostra a missão principal e o XP dela.
 - "Missões de hoje": o que está marcado para hoje, o dia de postar vazio e o Short mais perto de ficar pronto. Depois vêm as oportunidades ("Se der tempo", que dá para dispensar no dia) e as metas da semana. "Feito hoje" lista o XP ganho no dia.
@@ -22,6 +20,14 @@ Junta a 3.3 e a 3.4.
 - Grandes objetivos com monstros de tinta originais e uma barra de vida, que é o quanto falta: inscritos, visualizações, longos, Shorts, campanhas e semanas de meta.
 - Você escolhe o chefão principal e pode criar objetivos personalizados. Derrotado: festa com o monstro de olhos em X e um troféu na lista.
 - Tudo sincroniza entre o PC e o iPhone sem repetir festa nem XP.
+
+# Versão 3.3.0: AutoEdit
+
+- Ponte com o AutoEdit: os dois programas conversam sozinhos no mesmo PC.
+- Nas postagens longas em Fazendo aparece quantas etapas da edição já estão prontas.
+- "Editar no AutoEdit" na ficha abre o AutoEdit direto no vídeo da postagem, com o roteiro.
+- Quando o AutoEdit termina a Publicação, a postagem mostra a sugestão de título, descrição e capítulos. "Aplicar" coloca tudo nas anotações e você escolhe o título.
+- No Hoje: quantos vídeos estão em edição no AutoEdit.
 
 # Versão 3.2.0: Jornada do criador
 

@@ -7,6 +7,7 @@ import { dayOf } from './lib/date'
 import { desktop } from './lib/kv'
 import { refreshStatus, useYt } from './lib/youtube'
 import { canUpdate, checkUpdate, useUpdates } from './lib/updates'
+import { startPonte } from './lib/ponte'
 import { back, openPost, root, useNav, type RootName } from './nav'
 import { posts } from './select'
 import { stale, sync } from './sync'
@@ -18,6 +19,7 @@ import { Avatar, Btn, Row, Tag, Txt } from './ui/base'
 import { Icon, type IconName } from './ui/Icon'
 import { closeTop, Overlays, toast } from './ui/overlay'
 import { PostSheet } from './ui/post'
+import { sugerir } from './ui/autoedit'
 import { DupesSheet, MergeSheet, PendingSheet } from './ui/duplicadas'
 import { reading } from './ui/roteiro'
 import { flyTo, installJuice } from './ui/juice'
@@ -166,6 +168,12 @@ export function Shell() {
   }, [])
   useEffect(() => installJuice(), [])
   useEffect(() => { if (connected && stale()) sync(true) }, [connected])
+  // Ponte com o AutoEdit: só no programa do PC (no celular e no navegador não faz nada)
+  useEffect(() => startPonte({
+    posts: () => (useStore.getState().ready ? get().posts : null),
+    onChange: (cb) => useStore.subscribe((s, prev) => { if (s.d.posts !== prev.d.posts || s.ready !== prev.ready) cb() }),
+    sugerir,
+  }), [])
   // Atalho global (Windows): ideia digitada na janelinha chega aqui.
   useEffect(() => desktop?.onQuickCapture?.((text) => { const id = capture(text, ''); play('pop'); flyTo('ideias'); toast('Ideia salva pelo atalho', 'Abrir', () => openPost(id)) }), [])
   useEffect(() => { desktop?.setHotkey?.(d.settings.hotkey ?? 'Control+Alt+I').then((ok) => { if (!ok && d.settings.hotkey !== '') toast('Esse atalho já é usado por outro programa. Escolha outro em Ajustes.') }) }, [d.settings.hotkey])

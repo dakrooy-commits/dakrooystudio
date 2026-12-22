@@ -6,6 +6,7 @@ const { pathToFileURL } = require('node:url')
 const yt = require('./youtube.cjs')
 const updates = require('./updates.cjs')
 const instalar = require('./instalar.cjs')
+const ponte = require('./ponte.cjs')
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }])
 if (process.env.ESTUDIO_DADOS) app.setPath('userData', process.env.ESTUDIO_DADOS)
@@ -127,5 +128,7 @@ function boot() {
       { label: 'Exibir', submenu: [{ role: 'zoomIn', label: 'Aumentar' }, { role: 'zoomOut', label: 'Diminuir' }, { role: 'resetZoom', label: 'Tamanho normal' }, { role: 'togglefullscreen', label: 'Tela cheia' }] },
     ]))
     open()
+    // Ponte com o AutoEdit (PONTE-DAKROOY.md): estudio.json, autoedit.json e pedidos
+    ponte.instalar({ ipcMain, appData: app.getPath('appData'), trusted, win: () => win, version: require('../package.json').version, exe: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath, args: app.isPackaged ? null : [path.join(__dirname, 'main.cjs')] })
   })
 }

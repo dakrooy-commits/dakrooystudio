@@ -11,6 +11,7 @@ import { contextMenu, FichaActions, PostponeRow, PrepSheet } from './acoes'
 import { web } from '../theme'
 import { PINK, useColors } from '../theme'
 import type { Format, Post, Stage } from '../types'
+import { AeBloco, AeCard, SugestaoBanner } from './autoedit'
 import { Btn, Chip, Cover, Field, IconBtn, Link, Pick, Row, Tag, Txt, useDrag } from './base'
 import { ReadMode, ScriptTab } from './roteiro'
 import { startMerge } from './duplicadas'
@@ -86,6 +87,7 @@ export function PostCard({ p, row }: { p: Post; row?: boolean }) {
             {p.stage === 'publicado' && p.yt && <Tag icon="play" label={`${compact(p.yt.views)} visualizações`} />}
             {p.stage !== 'publicado' && p.script?.trim() ? <Tag icon="pencil" label="Com roteiro" /> : null}
           </Row>
+          <AeCard p={p} />
           <CardFamily p={p} />
         </View>
       </Pressable>
@@ -126,6 +128,7 @@ function FichaIn({ p }: { p: Post }) {
         <Btn icon="layers" label="Mesclar" onPress={() => { closePost(); startMerge(p.id) }} />
         <Btn kind="danger" icon="trash-2" label="Excluir" onPress={async () => { if (!v || await confirm('Excluir esta postagem?', 'Excluir', 'Ela some daqui, mas o vídeo continua no YouTube. Na próxima atualização ele volta como postagem nova.')) deletePost(p) }} />
       </>}>
+      <SugestaoBanner p={p} />
       {p.stage !== 'ideia' || p.script ? (
         <Row role="tablist" style={{ gap: 4, borderBottomWidth: 1, borderColor: c.line, marginTop: -8 }}>
           {([['post', 'Postagem'], ['roteiro', p.script ? 'Roteiro' : 'Roteiro (vazio)']] as const).map(([k, l]) => (
@@ -156,6 +159,7 @@ function FichaIn({ p }: { p: Post }) {
       <CampaignSection p={p} />
       <ShortsSection p={p} />
       {v && <YtBlock p={p} />}
+      <AeBloco p={p} />
       <Field label="Anotações" value={p.notes} onChangeText={(notes) => set({ notes })} multiline placeholder="Legenda, hashtags, o que quiser" inputStyle={{ minHeight: 120 }} />
       <View style={{ gap: 4 }}>
         <Txt v="meta" bold>Links</Txt>

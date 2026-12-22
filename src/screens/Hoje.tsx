@@ -11,6 +11,7 @@ import { focus, isLate, onDay, posts, weekPublished } from '../select'
 import { setStage, today, useData } from '../store'
 import { ON_PINK, PINK, useColors, useWide } from '../theme'
 import type { Format } from '../types'
+import { AeHoje } from '../ui/autoedit'
 import { Avatar, F, IconBtn, Link, Page, Row, Section, Txt } from '../ui/base'
 import { Icon } from '../ui/Icon'
 import { PosterArt } from '../ui/Mascot'
@@ -121,6 +122,7 @@ export function Hoje() {
           </Pressable>
         )}
         <RecapCard />
+        <AeHoje />
       </View>
     </Section>
   )
