@@ -14,6 +14,7 @@ import type { Format } from '../types'
 import { Avatar, IconBtn, Link, Page, Row, Section, Txt } from '../ui/base'
 import { Icon } from '../ui/Icon'
 import { PosterArt } from '../ui/Mascot'
+import { JourneyCard } from '../ui/jornada'
 import { Sheet, toast } from '../ui/overlay'
 import { compact, PostCard } from '../ui/post'
 
@@ -38,7 +39,7 @@ function Poster() {
   const face = size.w ? Math.min(size.w * 0.42, (size.h + 26) / 0.88, wide ? 310 : 150) : 0
   const long = c.head.length > 22
   return (
-    <View style={{ marginTop: 30 }}>
+    <View style={{ marginTop: 30, marginBottom: 22 }}>
       <View onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ minHeight: wide ? 236 : 184, backgroundColor: size.w ? undefined : PINK, borderRadius: 24 }}>
         {size.w > 0 && <PosterArt w={size.w} h={size.h} face={face} mood={f.kind === 'first' ? 'ideia' : f.kind === 'clear' ? 'festa' : 'foco'} />}
         <View style={{ width: '64%', padding: wide ? 28 : 18, paddingBottom: wide ? 48 : 40, gap: 6, flex: 1 }}>
@@ -122,6 +123,7 @@ export function Hoje() {
         <Txt v={wide ? 'h1' : 'h3'} style={{ flex: 1 }}>{longDay(today()).replace(/^./, (x) => x.toUpperCase())}</Txt>
         {!wide && <IconBtn icon="search" label="Buscar" onPress={() => useNav.setState({ searching: true })} />}
       </Row>
+      <JourneyCard />
       <PendingCard />
       <Poster />
       {d.posts.some((p) => p.pinned) && <Section title="Fixadas"><View style={{ gap: 8 }}>{d.posts.filter((p) => p.pinned).map((p) => <PostCard key={p.id} p={p} row />)}</View></Section>}

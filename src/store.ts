@@ -5,6 +5,7 @@ import type { Data, Experiment, Format, Post, Settings, Stage } from './types'
 import { dayOf } from './lib/date'
 import { combine, emptyData, FIELDS, hydrate, newPost, touch, type MergeChoice } from './model'
 import { inherit } from './lib/familia'
+import { reconcile } from './lib/jornada'
 export { emptyData, hydrate, newPost }
 import { kv } from './lib/kv'
 import { getMedia, putMedia } from './lib/media'
@@ -39,7 +40,7 @@ export function flushNow() {
   try { kv.setNow('dados', JSON.stringify(get())); dirty = false } catch { useStore.setState({ save: 'falha' }) }
 }
 export function mut(fn: (d: Data) => void) {
-  useStore.setState((s) => ({ d: produce(s.d, (x) => { fn(x as Data) }), save: 'salvando' }))
+  useStore.setState((s) => ({ d: produce(s.d, (x) => { fn(x as Data); reconcile(x as Data) }), save: 'salvando' }))
   dirty = true
   clearTimeout(timer)
   timer = setTimeout(flush, 400)
@@ -47,11 +48,14 @@ export function mut(fn: (d: Data) => void) {
 export async function load() {
   try {
     const t = await kv.get('dados')
-    const d = t ? hydrate(JSON.parse(t)) : emptyData()
+    // A jornada acerta o registro já ao abrir (na primeira vez, guarda o que já existia sem XP).
+    const d = produce(t ? hydrate(JSON.parse(t)) : emptyData(), (x) => { reconcile(x as Data) })
     if (t && JSON.parse(t).version === 1) await kv.set('dados-versao-1', t)
     // Cópia antes da mudança de formato da 2.5 (datas por campo), uma vez só.
     if (t && !JSON.parse(t).rev && !(await kv.get('dados-antes-2-5'))) await kv.set('dados-antes-2-5', t)
     useStore.setState({ d, ready: true, loadError: false })
+    // Jornada começando agora: grava já o início e o histórico, para não recomeçar a cada abertura.
+    if (t && !JSON.parse(t).journey?.startedAt) { dirty = true; clearTimeout(timer); timer = setTimeout(flush, 400) }
   } catch {
     // Não seguir com dados vazios: o próximo salvamento apagaria o arquivo existente.
     useStore.setState({ loadError: true })
@@ -201,3 +205,10 @@ export async function restoreBackup(b: Backup, prefer: 'backup' | 'atual') {
     for (const x of d.posts) if (b.data.posts.some((y) => y.id === x.id)) { touch(x, [...FIELDS]); delete d.deleted[x.id] }
   })
 }
+
+/* ---------- jornada ---------- */
+/** Aprendizado da semana (início da semana). */
+export const setLearn = (week: string, text: string) => mut((d) => { d.journey.learn[week] = { text, at: new Date().toISOString() } })
+/** Nível comemorado: a festa não se repete, nem no outro aparelho. */
+export const celebrated = (level: number) => mut((d) => { if ((d.journey.level ?? 0) < level) d.journey.level = level })
+export const introSeen = () => mut((d) => { d.journey.introAt ??= new Date().toISOString() })

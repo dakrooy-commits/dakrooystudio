@@ -22,6 +22,7 @@ export function emptyData(): Data {
     settingsAt: '',
     sAt: {},
     experiments: [],
+    journey: { events: {}, learn: {} },
     rev: 1,
   }
 }
@@ -61,7 +62,7 @@ export function hydrate(raw: any): Data {
   const e = emptyData()
   const ui: any = { ...e.ui }
   for (const k of Object.keys(ui)) ui[k] = { ...ui[k], ...raw.ui?.[k] }
-  return { ...e, ...raw, rev: 1, experiments: Array.isArray(raw.experiments) ? raw.experiments : [], deleted: { ...raw.deleted }, settingsAt: raw.settingsAt ?? '', sAt: { ...raw.sAt }, settings: { ...e.settings, ...raw.settings }, youtube: { ...e.youtube, ...raw.youtube }, ui }
+  return { ...e, ...raw, rev: 1, experiments: Array.isArray(raw.experiments) ? raw.experiments : [], journey: { events: {}, learn: {}, ...raw.journey }, deleted: { ...raw.deleted }, settingsAt: raw.settingsAt ?? '', sAt: { ...raw.sAt }, settings: { ...e.settings, ...raw.settings }, youtube: { ...e.youtube, ...raw.youtube }, ui }
 }
 
 /** Campos que o criador edita: cada um sincroniza separado. */

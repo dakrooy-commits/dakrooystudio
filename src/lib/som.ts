@@ -6,7 +6,7 @@ import { get } from '../store'
 
 export type Som =
   | 'tap' | 'toggleOn' | 'toggleOff' | 'pop' | 'check' | 'uncheck' | 'move' | 'publicado' | 'meta'
-  | 'delete' | 'undo' | 'copy' | 'open' | 'close' | 'lift' | 'drop' | 'pin' | 'whoosh' | 'erro'
+  | 'delete' | 'undo' | 'copy' | 'open' | 'close' | 'lift' | 'drop' | 'pin' | 'whoosh' | 'erro' | 'xp' | 'levelup'
 
 let ctx: AudioContext | undefined
 let master: GainNode | undefined
@@ -108,6 +108,12 @@ export function play(kind: Som, progress = 0) {
       case 'drop': tone(a, { f: jitter(220), to: 110, dur: 0.1, vol: 0.18 }); tone(a, { f: N.B5, at: 0.03, dur: 0.08, type: 'triangle', vol: 0.05 }); break
       case 'pin': tone(a, { f: jitter(1500), dur: 0.04, type: 'square', vol: 0.03 }); tone(a, { f: N.Gs5, at: 0.03, dur: 0.14, type: 'triangle', vol: 0.1 }); break
       case 'whoosh': air(a, { dur: 0.32, from: 400, to: 3000, vol: 0.06 }); break
+      case 'xp': [N.B5, N.E6, N.Gs6].forEach((f, i) => tone(a!, { f: jitter(f, 8), at: i * 0.045, dur: 0.12, type: 'sine', vol: 0.07 })); break
+      case 'levelup':
+        air(a, { dur: 0.45, from: 300, to: 4000, vol: 0.07 })
+        ;[N.E4, N.Gs4, N.B4, N.E5, N.Gs5, N.B5, N.E6].forEach((f, i) => tone(a!, { f, at: 0.1 + i * 0.055, dur: 0.3, type: 'triangle', vol: 0.1 }))
+        ;[N.E5, N.Gs5, N.B5, N.E6].forEach((f) => tone(a!, { f, at: 0.55, dur: 1.1, type: 'triangle', vol: 0.07 }))
+        tone(a, { f: N.E4 / 2, at: 0.55, dur: 0.9, vol: 0.16 }); air(a, { at: 0.55, dur: 0.9, from: 4000, to: 9000, vol: 0.03, q: 0.6 }); break
       case 'erro': tone(a, { f: 196, dur: 0.12, type: 'triangle', vol: 0.12 }); tone(a, { f: 185, at: 0.13, dur: 0.16, type: 'triangle', vol: 0.1 }); break
     }
   } catch {}

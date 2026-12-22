@@ -283,6 +283,11 @@ export function Ajustes() {
       <Line />
       <Section title="Aparência"><Theme s={s} /></Section>
       <Line />
+      <Section title="Jornada do criador">
+        <Switch label="Modo jogo (perfil, XP e níveis à mostra)" on={s.game !== false} onChange={(game) => setSettings({ game })} />
+        <Txt v="meta" sub>Desligado, o app fica no modo produtividade. O XP continua sendo registrado e aparece quando você ligar de novo.</Txt>
+      </Section>
+      <Line />
       <Section title="Sons e animações">
         <Switch label="Efeitos sonoros" on={s.sounds !== false} onChange={(sounds) => setSettings({ sounds })} />
         {s.sounds !== false && <>

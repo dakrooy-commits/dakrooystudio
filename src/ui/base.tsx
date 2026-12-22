@@ -62,9 +62,9 @@ export function Chip({ label, on, onPress, icon }: { label: string; on?: boolean
   const c = useColors()
   return (
     <Pressable role="button" aria-pressed={!!on} onPress={onPress} style={{ minHeight: 44, justifyContent: 'center' }}>
-      <Row style={{ height: 36, borderRadius: 18, paddingHorizontal: 14, gap: 6, borderWidth: 1, borderColor: on ? PINK : c.line, backgroundColor: on ? c.sel : 'transparent' }}>
-        {icon && <Icon name={icon} size={16} color={c.ink} />}
-        <Txt v="meta" bold={on} numberOfLines={1}>{label}</Txt>
+      <Row style={{ height: 36, borderRadius: 18, paddingHorizontal: 14, gap: 6, borderWidth: 1.5, borderColor: on ? c.solid : c.field, backgroundColor: on ? c.solid : 'transparent' }}>
+        {icon && <Icon name={icon} size={16} color={on ? c.onSolid : c.ink} />}
+        <Txt v="meta" bold={on} color={on ? c.onSolid : undefined} numberOfLines={1}>{label}</Txt>
       </Row>
     </Pressable>
   )
@@ -177,8 +177,8 @@ export function Cover({ id, uri: remote, title, format = 'longo', ratio, fit = '
     </View>
   )
 }
-export function Avatar({ id, name, size = 36 }: { id?: string; name: string; size?: number }) {
-  const uri = useMedia(id)
+export function Avatar({ id, uri: remote, name, size = 36 }: { id?: string; uri?: string; name: string; size?: number }) {
+  const uri = useMedia(id) ?? remote
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: PINK, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
       {uri ? <Image source={{ uri }} style={{ width: size, height: size }} /> : <Text style={{ fontFamily: F.b, color: ON_PINK, fontSize: size * 0.42 }}>{(name.trim()[0] ?? 'E').toUpperCase()}</Text>}

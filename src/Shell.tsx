@@ -21,6 +21,9 @@ import { PostSheet } from './ui/post'
 import { DupesSheet, MergeSheet, PendingSheet } from './ui/duplicadas'
 import { reading } from './ui/roteiro'
 import { flyTo, installJuice } from './ui/juice'
+import { JourneySheet, LevelAvatar, LevelUpHost, useJourneyUi } from './ui/jornada'
+import { LiquidBar } from './ui/tinta'
+import { gameOn, levelOf, titleOf, xpOf } from './lib/jornada'
 import { play } from './lib/som'
 import { Calendario } from './screens/Calendario'
 import { Hoje } from './screens/Hoje'
@@ -49,7 +52,16 @@ function Side() {
   }
   return (
     <View role="navigation" style={{ width: 224, borderRightWidth: 1, borderColor: c.line, padding: 12, gap: 4 }}>
-      <Row style={{ gap: 10, minHeight: 56, paddingHorizontal: 4 }}><Avatar id={d.settings.avatarId} name={d.settings.channel} /><Txt bold numberOfLines={2} style={{ flex: 1 }}>{d.settings.channel || 'Seu canal'}</Txt></Row>
+      {gameOn(d) ? (
+        <Pressable role="button" aria-label="Abrir a jornada do criador" onPress={() => useJourneyUi.setState({ open: true })} style={({ hovered }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, padding: 4, borderRadius: 14, backgroundColor: hovered ? c.soft : 'transparent' })}>
+          <LevelAvatar d={d} size={44} ring={c.bg} nav />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Txt bold numberOfLines={1}>{d.settings.channel || 'Seu canal'}</Txt>
+            <Txt v="meta" sub numberOfLines={1}>{titleOf(levelOf(xpOf(d.journey)).level)}</Txt>
+            <LiquidBar pct={levelOf(xpOf(d.journey)).pct} height={6} label="Progresso do nível" />
+          </View>
+        </Pressable>
+      ) : <Row style={{ gap: 10, minHeight: 56, paddingHorizontal: 4 }}><Avatar id={d.settings.avatarId} uri={d.youtube.channel?.thumb} name={d.settings.channel} /><Txt bold numberOfLines={2} style={{ flex: 1 }}>{d.settings.channel || 'Seu canal'}</Txt></Row>}
       <Pressable role="button" aria-label="Nova ideia" onPress={newIdea} style={({ pressed }) => ({ minHeight: 48, borderRadius: 12, backgroundColor: PINK, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginVertical: 8, opacity: pressed ? 0.8 : 1 })}><Icon name="plus" color={ON_PINK} /><Txt bold color={ON_PINK}>Nova ideia</Txt></Pressable>
       {MAIN.map(item)}
       <View style={{ height: 1, backgroundColor: c.line, marginVertical: 8 }} />
@@ -210,7 +222,9 @@ export function Shell() {
       {searching && <Busca />}
       <YoutubeSheet />
       <UpdateSheet />
+      <JourneySheet />
       <Overlays />
+      <LevelUpHost />
     </View>
   )
 }

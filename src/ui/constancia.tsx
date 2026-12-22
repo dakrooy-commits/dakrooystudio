@@ -13,6 +13,7 @@ import { DateButton } from './dates'
 import { Bar } from './familia'
 import { play } from '../lib/som'
 import { rain } from './juice'
+import { LearnField } from './jornada'
 import { Icon } from './Icon'
 import { Sheet, toast } from './overlay'
 import { compact } from './post'
@@ -171,6 +172,7 @@ export function RecapCard() {
           {(op || s.mensagem) && <Txt v="meta" bold>Para esta semana</Txt>}
           {s.mensagem && <Txt v="meta">{s.mensagem}</Txt>}
           {op && <Link label={`${op.post.title}: ${op.reason}`} onPress={() => openPost(op.post.id)} />}
+          <LearnField />
         </View>
       )}
     </View>

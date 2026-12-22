@@ -130,6 +130,10 @@ Os Shorts são cortes dos vídeos longos. Na ficha do longo, **Shorts deste víd
 - **Experimentos**: uma hipótese, os vídeos do teste e o restante do formato como padrão. Sincroniza com o iPhone. O app mostra a diferença, mas não afirma causa.
 - **Criar continuação**: nova ideia a partir de um vídeo publicado, com o mesmo tema e o link do original.
 
+## Jornada do criador
+
+XP, níveis e títulos tirados do trabalho real (`src/lib/jornada.ts`). Cada recompensa é um evento com chave fixa (`passo:<ficha>:<passo>`, `publicado:yt:<vídeo>`, `meta:<semana>`...) guardado em `journey.events`. Depois de toda mudança, `reconcile` compara o estado das fichas com o registro: dá o que é novo, religa o que voltou e desliga o que foi desmarcado (a ficha ainda existe). Excluir não tira XP. Na primeira vez, tudo que já existia vira histórico, sem XP; vídeos antigos importados do YouTube depois também não contam. Cada evento guarda o próprio XP e a versão das regras, então mudar os valores não mexe no que já foi ganho. Na sincronização, vale por evento a mudança mais recente, e XP de verdade vence o registro de histórico do outro aparelho. O modo jogo só esconde ou mostra; o registro é o mesmo.
+
 ## Vídeos do YouTube e fichas repetidas
 
 O vínculo entre ficha e vídeo é pelo ID do vídeo; depois de ligado, mudar o título no YouTube não cria outra ficha. Para ligar um vídeo novo a uma ficha ainda sem vínculo, o app compara título (igual ou parecido), formato e data. Com um candidato claro, liga sozinho; com dúvida, mostra **"vídeo do YouTube precisa de você"** em Hoje para você escolher a ficha ou criar uma nova. **Mesclar** (na ficha, ou em Ajustes → Procurar fichas duplicadas) junta duas fichas e pode ser desfeito.
@@ -155,6 +159,8 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `src/lib/constancia.ts` e `src/ui/constancia.tsx`: estoque, distribuição, ritmo, resumo e reaproveitamento
 - `src/lib/analise.ts` e `src/ui/analise.tsx`: fora da curva, famílias, temas, sugestões e experimentos
 - `src/lib/acoes.ts` e `src/ui/acoes.tsx`: adiar, preparar publicação, fixar e menu do cartão
+- `src/lib/jornada.ts` e `src/ui/jornada.tsx`: jornada do criador (XP, níveis, painel e subir de nível)
+- `src/ui/tinta.tsx`: formas de tinta (blocos que escorrem, manchas, barra líquida)
 - `src/lib/colar.ts`: colagem inteligente
 - `src/lib/som.ts` e `src/ui/juice.ts`: efeitos sonoros, faíscas, voo até o menu e o que reage a cada ação; as animações em CSS ficam em `src/ui/motion.ts`
 - `src/lib/familia.ts` e `src/ui/familia.tsx`: famílias (longo + Shorts), passos e próxima ação
@@ -173,6 +179,7 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `tests/constancia.py`: estoque, preencher dias vazios, distribuir, comemoração da meta, resumo e calendário
 - `tests/familias.py`: Shorts ligados ao longo, passos, agrupar, calendário e exclusão
 - `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e Reduzir animações
+- `tests/jornada.py` e `tests/jornada.test.ts`: XP sem duplicar, desmarcar corrige, histórico sem XP, PC e iPhone juntos, subir de nível uma vez, modo produtividade
 - `tests/suco.py`: sons (contados no Web Audio), botão afundando, faíscas, voo até o menu e os ajustes que desligam
 - `tests/rotina.py`: preparar publicação, adiar, fixar, menu do cartão, recentes, `?nova=`, texto longo como roteiro e sons
 - `tests/analise.test.ts` (no `npm test`): fora da curva, temas, sugestões, experimentos, adiar e preparar publicação

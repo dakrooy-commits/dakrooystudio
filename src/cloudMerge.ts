@@ -1,5 +1,6 @@
 import { FIELDS } from './model'
-import type { Data, Experiment, Post, Settings, YoutubeState } from './types'
+import type { Data, Experiment, Journey, Post, Settings, YoutubeState } from './types'
+import { mergeJourney } from './lib/jornada'
 
 /** O que vai para a nuvem. Preferências de tela (filtros, rascunho) ficam em cada aparelho. */
 export interface Synced {
@@ -12,13 +13,14 @@ export interface Synced {
   sAt?: Record<string, string>
   youtube: YoutubeState
   experiments?: Experiment[]
+  journey?: Journey
 }
 
 const KEEP_DELETED = 120 * 864e5
 
 export function pick(d: Data): Synced {
   const { error, ...youtube } = d.youtube
-  return { app: 'estudio-do-canal', v: 1, posts: d.posts, deleted: d.deleted, settings: d.settings, settingsAt: d.settingsAt, sAt: d.sAt, youtube, experiments: d.experiments }
+  return { app: 'estudio-do-canal', v: 1, posts: d.posts, deleted: d.deleted, settings: d.settings, settingsAt: d.settingsAt, sAt: d.sAt, youtube, experiments: d.experiments, journey: d.journey }
 }
 
 /** Texto estável para comparar duas versões: mesma ordem de postagens e de chaves. */
@@ -119,7 +121,7 @@ export function mergeCloud(local: Synced, remote: Synced, now = Date.now()): Syn
     if (!o || e.updatedAt > o.updatedAt || (e.updatedAt === o.updatedAt && JSON.stringify(e) > JSON.stringify(o))) exps.set(e.id, e)
   }
   const experiments = [...exps.values()].filter((e) => !(deleted[e.id] && deleted[e.id] >= e.updatedAt)).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
-  return { app: 'estudio-do-canal', v: 1, posts, deleted, settings: s.settings, settingsAt: s.settingsAt, sAt: s.sAt, youtube: y.youtube, experiments }
+  return { app: 'estudio-do-canal', v: 1, posts, deleted, settings: s.settings, settingsAt: s.settingsAt, sAt: s.sAt, youtube: y.youtube, experiments, journey: mergeJourney(local.journey, remote.journey) }
 }
 
 /** Escreve o resultado no estado do app, sem mexer nas preferências de tela. */
@@ -130,6 +132,7 @@ export function apply(d: Data, m: Synced) {
   d.settingsAt = m.settingsAt
   d.sAt = m.sAt ?? {}
   d.experiments = m.experiments ?? []
+  if (m.journey) d.journey = m.journey
   d.youtube = { ...m.youtube, error: d.youtube.error }
 }
 

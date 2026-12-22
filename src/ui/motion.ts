@@ -74,6 +74,17 @@ html.reduz [data-confetti] { display: none }
   html:not(.reduz) [data-count] { animation: e-rise 500ms cubic-bezier(.3,1.4,.5,1) both }
   html:not(.reduz) [data-bar-full] { background-image: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.75) 50%, transparent 80%); background-size: 200% 100%; background-repeat: no-repeat; animation: e-sheen 900ms 300ms ease-out both }
 }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduz) [data-liquid] { position: relative; overflow: hidden; transition: width 900ms cubic-bezier(.34,1.45,.5,1) }
+  html:not(.reduz) [data-liquid]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0 30%, rgba(255,255,255,.45) 45%, transparent 60% 100%); background-size: 220% 100%; animation: e-flow 2.6s linear infinite }
+  html:not(.reduz) [data-liquid]::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.35) }
+  html:not(.reduz) [data-levelup] { animation: e-splat 720ms cubic-bezier(.25,1.6,.45,1) both, e-out 420ms 2.75s ease-in forwards }
+  html:not(.reduz) [data-lvnum] { animation: e-boing 600ms 380ms cubic-bezier(.3,1.8,.5,1) both }
+}
+html.reduz [data-levelup] { animation: e-out 300ms 2.8s forwards }
+@keyframes e-flow { from { background-position: 120% 0 } to { background-position: -120% 0 } }
+@keyframes e-splat { 0% { opacity: 0; transform: scale(.2) rotate(-25deg) } 55% { opacity: 1; transform: scale(1.12) rotate(4deg) } 100% { transform: scale(1) rotate(0) } }
+@keyframes e-out { to { opacity: 0; transform: scale(.85) } }
 @keyframes e-boing { 0% { transform: scale(1) } 30% { transform: scale(1.14, .9) } 55% { transform: scale(.94, 1.06) } 75% { transform: scale(1.03, .98) } 100% { transform: scale(1) } }
 @keyframes e-ring { from { opacity: .9; transform: scale(.8) } to { opacity: 0; transform: scale(1.9) } }
 @keyframes e-draw { to { stroke-dashoffset: 0 } }

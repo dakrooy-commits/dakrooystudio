@@ -6,7 +6,9 @@
  */
 import { play, unlock } from '../lib/som'
 import { progress } from '../lib/familia'
-import { get, useStore } from '../store'
+import { celebrated, get, useStore } from '../store'
+import { gameOn, levelOf, xpOf } from '../lib/jornada'
+import { showLevelUp } from './jornada'
 import type { Data, Post } from '../types'
 import { web } from '../theme'
 
@@ -78,11 +80,11 @@ export function ring(x = lastPoint.x, y = lastPoint.y, color = PINK) {
 /** Bolinha que voa do toque até um item do menu, que pula ao receber. */
 export function flyTo(nav: string) {
   if (!web || reduced()) return
-  const target = document.querySelector<HTMLElement>(`[data-nav="${nav}"]`)
-  if (!target || !target.offsetParent) return
+  const target = [...document.querySelectorAll<HTMLElement>(`[data-nav="${nav}"]`)].find((x) => x.offsetParent)
+  if (!target) return
   const r = target.getBoundingClientRect()
   const from = lastPoint.x || lastPoint.y ? lastPoint : { x: innerWidth / 2, y: innerHeight / 2 }
-  const tx = r.left + 28, ty = r.top + r.height / 2
+  const tx = nav === 'jornada' ? r.left + r.width / 2 : r.left + 28, ty = r.top + r.height / 2
   const s = document.createElement('span')
   s.style.cssText = `position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:${PINK};box-shadow:0 0 0 4px rgba(251,60,121,.25)`
   fx().appendChild(s)
@@ -100,8 +102,39 @@ export function flyTo(nav: string) {
   }
 }
 
+/** "+150 XP" subindo do toque, e uma bolinha que voa até o avatar da jornada. */
+export function floatXp(n: number) {
+  if (!web) return
+  setTimeout(() => play('xp'), 140)
+  if (reduced()) return
+  const s = document.createElement('span')
+  s.textContent = `+${n} XP`
+  s.style.cssText = `position:absolute;left:${lastPoint.x}px;top:${lastPoint.y}px;padding:4px 10px;border-radius:999px;background:#2B282F;color:${PINK};font:800 18px 'BarlowCondensed_800ExtraBold',sans-serif;letter-spacing:.5px;white-space:nowrap;box-shadow:0 0 0 2px ${PINK}`
+  fx().appendChild(s)
+  s.animate([
+    { transform: 'translate(-50%,-30%) scale(.5)', opacity: 0 },
+    { transform: 'translate(-50%,-120%) scale(1.15)', opacity: 1, offset: 0.25 },
+    { transform: 'translate(-50%,-150%) scale(1)', opacity: 1, offset: 0.7 },
+    { transform: 'translate(-50%,-210%) scale(.9)', opacity: 0 },
+  ], { duration: 1100, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => s.remove()
+  setTimeout(() => flyTo('jornada'), 250)
+}
+let levelTimer: ReturnType<typeof setTimeout> | undefined
+/** Ganhou XP? Mostra; passou de nível? Comemora uma vez (e registra, para o outro aparelho não repetir). */
+function journey(prev: Data, next: Data) {
+  if (prev.journey === next.journey || !gameOn(next)) return
+  const a = xpOf(prev.journey), b = xpOf(next.journey)
+  if (b > a && fresh() && next.journey.introAt) floatXp(b - a)
+  const lv = levelOf(b).level
+  if (lv > (next.journey.level ?? 1) && next.journey.introAt) {
+    clearTimeout(levelTimer)
+    levelTimer = setTimeout(() => { celebrated(lv); showLevelUp(lv) }, 650)
+  }
+}
+
 /** Reage ao que mudou nos dados por causa de um toque seu. */
 function watch(prev: Data, next: Data) {
+  journey(prev, next)
   if (!fresh() || prev.posts === next.posts) return
   if (performance.now() - undoing < 600) return
   const before = new Map(prev.posts.map((p) => [p.id, p]))

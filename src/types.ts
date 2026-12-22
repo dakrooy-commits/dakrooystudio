@@ -84,6 +84,37 @@ export interface YoutubeState {
   warning?: string
 }
 
+/** Jornada do criador. */
+export type JKind = 'ideia' | 'producao' | 'passo' | 'publicado' | 'meta' | 'experimento' | 'aprendizado'
+/** Uma recompensa. A chave (id) é fixa: a mesma ação nunca rende duas vezes, em nenhum aparelho. */
+export interface JEvent {
+  id: string
+  kind: JKind
+  ref?: string
+  step?: string
+  /** Dia da ideia (limite diário). */
+  day?: string
+  at: string
+  xp: number
+  /** Já existia antes da jornada começar: registrado, sem XP. */
+  hist?: boolean
+  /** Desligado (passo desmarcado, por exemplo). */
+  off?: string
+  /** Última mudança, para juntar PC e iPhone. Vazio no histórico. */
+  t: string
+  v: number
+}
+export interface Journey {
+  startedAt?: string
+  events: Record<string, JEvent>
+  /** Aprendizado escrito por semana (início da semana). */
+  learn: Record<string, { text: string; at: string }>
+  /** Maior nível já comemorado (não repete em outro aparelho). */
+  level?: number
+  /** Quando a apresentação da jornada foi vista. */
+  introAt?: string
+}
+
 /** Hipótese testada com vídeos do próprio canal (tela Números). */
 export interface Experiment {
   id: string
@@ -112,6 +143,8 @@ export interface Settings {
   volume?: 'baixo' | 'medio' | 'alto'
   /** Clique suave ao tocar em botões (ligado quando não definido). */
   taps?: boolean
+  /** Modo jogo: perfil, XP e níveis à mostra (ligado quando não definido). */
+  game?: boolean
   /** Atalho global de captura no Windows ('' = desligado). */
   hotkey?: string
 }
@@ -139,6 +172,8 @@ export interface Data {
   /** Quando cada ajuste mudou (sincronização campo a campo). */
   sAt: Record<string, string>
   experiments: Experiment[]
+  /** Jornada do criador (XP e níveis). Sincroniza. */
+  journey: Journey
   /** Formato dos dados: 1 = com datas por campo (2.5). */
   rev?: number
 }

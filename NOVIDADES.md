@@ -1,3 +1,16 @@
+# Versão 3.2.0: Jornada do criador
+
+O canal virou personagem: o trabalho de verdade rende XP, níveis e títulos. E um visual novo, de tinta escorrendo.
+
+- Card da jornada no topo de Hoje e na barra lateral: avatar com o nível, título, barra de XP líquida e dias de jornada. Toque para ver o painel com os últimos ganhos, como ganhar XP, os títulos e o histórico do canal.
+- XP só pelo trabalho: passos de produção, ideia que vira produção, publicar, bater a meta da semana, concluir um experimento e escrever o aprendizado da semana. Vídeo que foi mal rende o mesmo XP.
+- Ideias: só as 3 primeiras do dia rendem XP (o grosso vem quando a ideia vira produção).
+- Nunca soma duas vezes: cada coisa tem uma chave fixa, igual no PC e no iPhone. Desmarcar um passo só corrige o registro; marcar de novo não dá XP extra. Excluir uma ficha não tira nada, e nada se perde por descansar.
+- O que o canal já tinha antes fica reconhecido no histórico, sem XP. O XP conta a partir de hoje.
+- "+150 XP" sobe do clique e voa até o avatar. Subir de nível solta uma mancha de tinta com o número novo (uma vez só, também no outro aparelho), sem travar a tela.
+- Modo jogo ou modo produtividade (Ajustes → Jornada do criador). Desligado, o XP continua sendo registrado.
+- Visual: tinta escorrendo no card da jornada e no cartaz de Hoje, chips no estilo contorno/preenchido e o avatar do canal do YouTube quando você não escolheu um.
+
 # Versão 3.1.0
 
 O app ficou mais gostoso de usar: cada coisa que você faz tem um som e uma resposta na tela.
