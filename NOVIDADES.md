@@ -1,3 +1,26 @@
+# Versão 3.5.0: Personalização, animações e atualização sozinha
+
+**Atualiza sozinho**
+- O programa olha a pasta release do projeto a cada 2 minutos (e o GitHub a cada 6 horas). Chegou versão nova, ele avisa e já deixa tudo pronto.
+- Ela se instala quando você fecha o programa, sem abrir nada na sua frente: na próxima vez ele já abre atualizado. Se preferir na hora, "Atualizar agora".
+- Em Ajustes → Versão dá para escolher "Só quando eu pedir" e trocar a pasta. Não precisa mais do publicar-versao.bat.
+
+**Personalização (Ajustes → Aparência)**
+- Sua cor: além das 6 prontas, qualquer cor, pelo seletor ou pelo código (#RRGGBB). Cor muito clara ou muito escura é ajustada só o bastante para aparecer.
+- O ícone muda junto com a cor: na janela, na barra de tarefas e nos atalhos do Windows (e na aba do navegador).
+- Tema Meia-noite: escuro quase preto.
+- Fundo: liso, gotas de tinta ou bolhas que flutuam devagar.
+- Espaçamento: Compacto mostra mais coisas por tela.
+
+**Animações**
+- Trocar de aba: a tela nova aparece de dentro de uma mancha de tinta que cresce a partir do toque, e a pílula do menu escorrega com um balanço.
+- Passo concluído: a linha se dobra numa gota de tinta que voa até a barra de XP (ou cai e respinga, sem o modo jogo). A bolinha que voava virou gota.
+- Tela de abertura: uma orquídea se desenhando em tinta enquanto o programa carrega.
+- Animações: Seguir o sistema, Todas ou Reduzidas (nada pula nem voa; as coisas só aparecem suavemente).
+
+**Correções**
+- Partes que ainda ficavam rosa com outra cor (botão ao passar o mouse, aba do celular, capas sem imagem, confete) agora seguem a cor escolhida.
+
 # Versão 3.4.1: OrchidStudio e cores
 
 - O programa agora se chama OrchidStudio: na janela, nos atalhos do Windows e no app do iPhone. Seus dados, a sincronização e o botão de atualizar continuam os mesmos.

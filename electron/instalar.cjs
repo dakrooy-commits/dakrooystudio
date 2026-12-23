@@ -49,17 +49,40 @@ function cleanShortcuts() {
   }
   return n
 }
+const pinned = () => path.join(app.getPath('appData'), 'Microsoft', 'Internet Explorer', 'Quick Launch', 'User Pinned', 'TaskBar')
+/** Ícone dos atalhos: o da cor escolhida (Ajustes → Aparência), se houver, ou o rosa de sempre. */
+function iconFile() {
+  const mine = require('./icone.cjs').custom()
+  if (mine) return mine
+  const ico = path.join(target(), 'resources', 'icon.ico')
+  return fs.existsSync(ico) ? ico : path.join(target(), exe())
+}
 function shortcuts() {
   if (process.platform !== 'win32') return
   cleanShortcuts()
-  const ico = path.join(target(), 'resources', 'icon.ico')
-  const link = { target: path.join(target(), exe()), cwd: target(), description: 'OrchidStudio', icon: fs.existsSync(ico) ? ico : path.join(target(), exe()), iconIndex: 0, appUserModelId: 'br.estudio.canal' }
+  const link = { target: path.join(target(), exe()), cwd: target(), description: 'OrchidStudio', icon: iconFile(), iconIndex: 0, appUserModelId: 'br.estudio.canal' }
   for (const dir of [app.getPath('desktop'), startMenu()]) {
     // 'create' substitui o atalho existente: atualizar já conserta ícone e caminho.
     try { shell.writeShortcutLink(path.join(dir, 'OrchidStudio.lnk'), 'create', link) } catch {}
     // Nome novo (3.4.1): o atalho com o nome antigo sai, para não ficarem dois iguais.
     for (const old of ['Estúdio do canal.lnk', 'Estudio do canal.lnk']) { try { fs.unlinkSync(path.join(dir, old)) } catch {} }
   }
+}
+/** Cor nova: troca o ícone dos atalhos que abrem este programa (Área de Trabalho, Menu Iniciar e barra de tarefas). */
+function refreshIcons() {
+  if (process.platform !== 'win32' || !installed()) return
+  const mine = path.join(target(), exe())
+  const icon = iconFile()
+  for (const dir of [app.getPath('desktop'), startMenu(), pinned()]) {
+    let names = []
+    try { names = fs.readdirSync(dir).filter((f) => /\.lnk$/i.test(f)) } catch { continue }
+    for (const f of names) {
+      const file = path.join(dir, f)
+      try { const l = shell.readShortcutLink(file); if (same(l.target || '', mine)) shell.writeShortcutLink(file, 'update', { icon, iconIndex: 0 }) } catch {}
+    }
+  }
+  // Pede ao Windows para redesenhar os ícones (sem isso a barra de tarefas pode demorar a mudar).
+  try { spawn(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'ie4uinit.exe'), ['-show'], { detached: true, stdio: 'ignore', windowsHide: true }).unref() } catch {}
 }
 function splash() {
   const w = new BrowserWindow({ width: 420, height: 220, frame: false, resizable: false, backgroundColor: '#FB3C79', show: true, webPreferences: { sandbox: true } })
@@ -104,19 +127,22 @@ async function handle() {
   }
   if (!portable()) return false
   const updating = process.argv.includes('--atualizar')
+  // Atualização ao fechar o programa: instala em silêncio e não reabre (na próxima vez já abre a nova).
+  const quiet = process.argv.includes('--sem-abrir')
   if (!updating && installedVersion() === pkg.version && fs.existsSync(path.join(target(), exe()))) { launch(); return true }
   let w
   try {
     await app.whenReady()
-    w = splash()
+    if (!quiet) w = splash()
     await install()
-    launch()
+    if (!quiet) launch()
     return true
   } catch (e) {
     console.error('instalação', e)
-    return false
+    // Em silêncio, se não deu (a versão antiga foi aberta de novo, por exemplo), tenta de novo no próximo fechamento.
+    return quiet
   } finally {
     w?.destroy()
   }
 }
-module.exports = { handle, installed, target }
+module.exports = { handle, installed, target, refreshIcons }

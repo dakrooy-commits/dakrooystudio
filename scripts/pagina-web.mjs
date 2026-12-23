@@ -16,6 +16,9 @@ execSync(`npx expo export --platform web --output-dir ${OUT}`, {
   env: { ...process.env, EXPO_PUBLIC_BASE: BASE, EXPO_PUBLIC_GOOGLE_CLIENT: process.env.ESTUDIO_WEB_CLIENT || cfg.googleWebClient || '', EXPO_PUBLIC_GOOGLE_MOCK: process.env.ESTUDIO_GOOGLE_MOCK || '' },
 })
 
+// Tela de abertura (orquídea desenhando) no index.html.
+execSync(`node scripts/abertura.mjs ${OUT}`, { stdio: 'inherit' })
+
 // Ícones da Tela de Início, a partir de assets/icon.png (feitos uma vez em assets/web/).
 for (const n of [180, 192, 512]) fs.copyFileSync(path.join('assets', 'web', `icon-${n}.png`), path.join(OUT, `icon-${n}.png`))
 
@@ -53,7 +56,7 @@ html = html
     '<meta name="mobile-web-app-capable" content="yes"/>',
     '<meta name="apple-mobile-web-app-title" content="OrchidStudio"/>',
     '<meta name="apple-mobile-web-app-status-bar-style" content="default"/>',
-    '<meta name="theme-color" content="#FB3C79"/>',
+    '<meta name="theme-color" content="#FFFFFF"/>',
     `<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('${BASE}/sw.js',{scope:'${BASE}/'}).catch(()=>{}))</script>`,
     '</head>',
   ].join(''))

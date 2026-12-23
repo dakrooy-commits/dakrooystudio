@@ -45,10 +45,10 @@ with sync_playwright() as p:
         shot('f3-solto'); ok('arrastar: cartão levantado, coluna destacada, encaixe com pulso, sem sobras')
         btn('Desfazer').click(); g.wait_for_timeout(300); assert g.locator('[data-over]').nth(0).get_by_role('button', name='Abrir Inventário do molodoy').count() == 1; ok('desfazer a mudança de etapa')
         # reduzir animações
-        g.keyboard.press('Control+6'); btn('Reduzir animações').click() if btn('Reduzir animações').count() else g.get_by_role('switch', name='Reduzir animações').click()
+        g.keyboard.press('Control+6'); btn('Reduzidas').click()
         g.wait_for_timeout(200); assert g.evaluate("document.documentElement.classList.contains('reduz')")
-        g.keyboard.press('Control+k'); g.wait_for_timeout(50); assert anim('[role="dialog"][aria-modal="true"]') == 'none'; g.keyboard.press('Escape')
-        ok('Reduzir animações desliga tudo')
+        g.keyboard.press('Control+k'); g.wait_for_timeout(50); assert anim('[role="dialog"][aria-modal="true"]') in ('none', 'e-fade'); g.keyboard.press('Escape')
+        ok('Animações reduzidas: nada se mexe (no máximo um esmaecer suave)')
         g.set_viewport_size({'width': 390, 'height': 844}); g.wait_for_timeout(300); g.get_by_role('tab', name='Hoje').click(); g.get_by_role('button', name='Buscar').first.click(); g.wait_for_timeout(300); shot('m-paleta')
         print('erros', errs); assert not errs
     except Exception:

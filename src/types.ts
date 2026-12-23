@@ -165,9 +165,14 @@ export interface Settings {
   days: number[]
   goalShort: number
   goalLongo: number
-  theme: 'claro' | 'escuro' | 'sistema'
+  theme: 'claro' | 'escuro' | 'sistema' | 'meianoite'
   /** Cor de destaque (rosa quando não definida). */
-  accent?: import('./theme').AccentId
+  accent?: import('./theme').Accent
+  /** Fundo atrás das telas: liso, gotas paradas ou bolhas que se mexem devagar. */
+  backdrop?: 'liso' | 'gotas' | 'bolhas'
+  density?: 'confortavel' | 'compacta'
+  /** Animações: seguir o sistema, todas ou reduzidas (o antigo reduceMotion vira "reduzidas"). */
+  motion?: 'sistema' | 'todas' | 'reduzidas'
   reduceMotion: boolean
   timezone: string
   onboarded: boolean

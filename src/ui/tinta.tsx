@@ -94,3 +94,36 @@ export function LiquidBar({ pct, height = 14, track, label }: { pct: number; hei
     </View>
   )
 }
+
+/**
+ * Fundo atrás das telas (Ajustes → Aparência): manchas de tinta bem clarinhas na cor de destaque.
+ * "gotas" ficam paradas; "bolhas" flutuam devagar (param com animações reduzidas).
+ * Fica atrás de tudo e não recebe toques; os cartões continuam com o fundo liso por cima.
+ */
+const SPOTS: [number, number, number, number][] = [
+  // x, y (fração da tela), raio (fração do menor lado), opacidade relativa
+  [0.92, 0.08, 0.34, 1], [0.04, 0.9, 0.4, 0.9], [0.1, 0.32, 0.12, 0.7], [0.78, 0.84, 0.2, 0.8], [0.45, 0.02, 0.09, 0.6],
+]
+export function InkBackdrop({ kind }: { kind?: 'liso' | 'gotas' | 'bolhas' }) {
+  const c = useColors()
+  const [s, set] = useState({ w: 0, h: 0 })
+  if (!kind || kind === 'liso') return null
+  const base = c.midnight ? 0.11 : c.dark ? 0.1 : 0.075
+  const m = Math.min(s.w, s.h)
+  return (
+    <View pointerEvents="none" aria-hidden dataSet={{ backdrop: kind }} onLayout={(e) => set({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, overflow: 'hidden' }}>
+      {s.w > 0 && SPOTS.map(([x, y, r, o], i) => {
+        const R = Math.max(40, r * m)
+        return (
+          <View key={i} dataSet={kind === 'bolhas' ? { drift: String(i) } : undefined} style={{ position: 'absolute', left: x * s.w - R * 1.3, top: y * s.h - R * 1.3, width: R * 2.6, height: R * 2.6 }}>
+            <Svg width={R * 2.6} height={R * 2.6}>
+              <Path d={splatPath(R * 1.3, R * 1.3, R, 11 + i * 7, 7 + (i % 3))} fill={PINK} opacity={base * o} />
+              {i < 2 && <Circle cx={R * 1.3 + R * 1.05} cy={R * 1.3 + R * 0.95} r={R * 0.1} fill={PINK} opacity={base * o} />}
+            </Svg>
+          </View>
+        )
+      })}
+    </View>
+  )
+}

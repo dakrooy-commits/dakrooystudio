@@ -6,11 +6,14 @@ export interface Desktop {
   del(key: string): Promise<void>
   saveFile(name: string, content: string): Promise<boolean>
   notify(title: string, body: string): void
+  setIcon?(dataUrl: string | null): Promise<boolean>
   setHotkey?(acc: string): Promise<boolean>
   quickCapture?(text: string): void
   onQuickCapture?(cb: (text: string) => void): () => void
   testQuick?(): Promise<void>
-  checkUpdate(): Promise<UpdateInfo>
+  checkUpdate(o?: { github?: boolean }): Promise<UpdateInfo>
+  updatePrefs?(p?: Partial<UpdatePrefs>): Promise<UpdatePrefs>
+  chooseUpdateFolder?(): Promise<UpdatePrefs | null>
   installUpdate(): Promise<{ ok: boolean; error?: string; path?: string }>
   onUpdateProgress(cb: (pct: number) => void): () => void
   yt: {
@@ -62,4 +65,14 @@ export interface UpdateInfo {
   canInstall?: boolean
   date?: string
   error?: string
+  /** De onde veio a versão nova: a pasta release do PC ou o GitHub. */
+  source?: 'pasta' | 'github'
+  folder?: string
+  folderFound?: boolean
+  /** Tem versão nova na pasta, mas o arquivo ainda está chegando (OneDrive). */
+  waiting?: boolean
+  /** Já copiada e conferida: entra ao fechar o programa. */
+  ready?: boolean
+  auto?: 'fechar' | 'perguntar'
 }
+export interface UpdatePrefs { modo: 'fechar' | 'perguntar'; pasta: string }

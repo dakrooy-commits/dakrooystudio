@@ -6,7 +6,7 @@ import { childrenOf } from '../lib/familia'
 import { dayOf, longDay, shortDay, toIso } from '../lib/date'
 import { openPost } from '../nav'
 import { get, setPost, setUi, today, useData } from '../store'
-import { PINK, useColors } from '../theme'
+import { mix, PINK, useColors } from '../theme'
 import type { Post } from '../types'
 import { Btn, Link, Pick, Row, Txt } from './base'
 import { DateButton } from './dates'
@@ -141,7 +141,7 @@ function Confetti() {
   return (
     <View pointerEvents="none" dataSet={{ confetti: '1' }} style={{ position: 'absolute', inset: 0, overflow: 'hidden', zIndex: 5 }}>
       {bits.map((i) => (
-        <View key={i} dataSet={{ bit: String(i % 4) }} style={{ position: 'absolute', left: `${(i * 37) % 100}%`, top: -8, width: 6, height: 10, borderRadius: 2, backgroundColor: i % 3 ? PINK : '#FFB3CB', transform: [{ rotate: `${(i * 47) % 180}deg` }] }} />
+        <View key={i} dataSet={{ bit: String(i % 4) }} style={{ position: 'absolute', left: `${(i * 37) % 100}%`, top: -8, width: 6, height: 10, borderRadius: 2, backgroundColor: i % 3 ? PINK : mix(PINK, '#FFFFFF', 0.55), transform: [{ rotate: `${(i * 47) % 180}deg` }] }} />
       ))}
     </View>
   )

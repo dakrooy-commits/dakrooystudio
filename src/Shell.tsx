@@ -6,7 +6,7 @@ import { copy } from './lib/copy'
 import { dayOf } from './lib/date'
 import { desktop } from './lib/kv'
 import { refreshStatus, useYt } from './lib/youtube'
-import { canUpdate, checkUpdate, useUpdates } from './lib/updates'
+import { announce, canUpdate, checkUpdate, useUpdates, welcomeNewVersion } from './lib/updates'
 import { startPonte } from './lib/ponte'
 import { back, openPost, root, useNav, type RootName } from './nav'
 import { posts } from './select'
@@ -14,7 +14,7 @@ import { stale, sync } from './sync'
 import { startCloud } from './cloud'
 import { CloudBanner, CloudTag } from './ui/nuvem'
 import { capture, flush, flushNow, get, setUi, today, useData, useStore } from './store'
-import { ON_PINK, PINK, useColors, useWide, web } from './theme'
+import { ACCENT, motionReduced, ON_PINK, PINK, tap, useColors, useOsReduced, useWide, web } from './theme'
 import { Avatar, Btn, Row, Tag, Txt } from './ui/base'
 import { Icon, type IconName } from './ui/Icon'
 import { closeTop, Overlays, toast } from './ui/overlay'
@@ -23,10 +23,11 @@ import { sugerir } from './ui/autoedit'
 import { DupesSheet, MergeSheet, PendingSheet } from './ui/duplicadas'
 import { reading } from './ui/roteiro'
 import { flyTo, installJuice } from './ui/juice'
+import { applyIcon } from './ui/icone'
 import { JourneySheet, LevelAvatar, LevelUpHost, useJourneyUi } from './ui/jornada'
 import { BadgeToastHost, BossSheet } from './ui/conquistas'
 import { CampaignResultsHost } from './ui/missoes'
-import { LiquidBar } from './ui/tinta'
+import { InkBackdrop, LiquidBar } from './ui/tinta'
 import { gameOn, levelOf, titleOf, xpOf } from './lib/jornada'
 import { play } from './lib/som'
 import { Calendario } from './screens/Calendario'
@@ -45,17 +46,22 @@ function Side() {
   const c = useColors()
   const at = useNav((s) => s.at)
   const save = useStore((s) => s.save)
+  // Posição de cada item: a pílula do item atual escorrega de um para o outro.
+  const [pos, setPos] = useState<Record<string, { y: number; h: number }>>({})
+  const here = pos[at]
   const item = ([k, l, i]: [RootName, string, IconName]) => {
     const on = at === k
     return (
       <Pressable key={k} role="link" aria-label={l} aria-current={on ? 'page' : undefined} dataSet={{ nav: k }} onPress={() => root(k)}
-        style={({ hovered }: any) => ({ minHeight: 44, borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, backgroundColor: on ? c.sel : hovered ? c.soft : 'transparent' })}>
+        onLayout={(e) => { const { y, height } = e.nativeEvent.layout; setPos((p) => (p[k]?.y === y && p[k]?.h === height ? p : { ...p, [k]: { y, h: height } })) }}
+        style={({ hovered }: any) => ({ minHeight: tap(44), borderRadius: 12, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, backgroundColor: on ? (here ? 'transparent' : c.sel) : hovered ? c.soft : 'transparent' })}>
         <Icon name={i} color={c.ink} fill={on} /><Txt bold={on}>{l}</Txt>
       </Pressable>
     )
   }
   return (
     <View role="navigation" style={{ width: 224, borderRightWidth: 1, borderColor: c.line, padding: 12, gap: 4 }}>
+      {here && <View aria-hidden dataSet={{ navpill: '1' }} style={{ position: 'absolute', left: 12, right: 12, top: 0, height: here.h, transform: [{ translateY: here.y }] }}><View key={at} dataSet={{ goo: '1' }} style={{ flex: 1, borderRadius: 12, backgroundColor: c.sel }} /></View>}
       {gameOn(d) ? (
         <Pressable role="button" aria-label="Abrir a jornada do criador" onPress={() => useJourneyUi.setState({ open: true })} style={({ hovered }: any) => ({ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 56, padding: 4, borderRadius: 14, backgroundColor: hovered ? c.soft : 'transparent' })}>
           <LevelAvatar d={d} size={44} ring={c.bg} nav />
@@ -109,7 +115,7 @@ function Tabs() {
     return (
       <Pressable key={k} role="tab" aria-selected={on} aria-label={l} dataSet={{ nav: k }} onPress={() => root(k)} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 60, gap: 2 }}>
         <View style={{ width: 60, height: 32, alignItems: 'center', justifyContent: 'center' }}>
-          {on && <Svg width={60} height={34} viewBox="0 0 60 34" style={{ position: 'absolute' }}><Path d="M4 18 C2 5 16 -2 30 2 C42 5 58 2 58 16 C58 30 44 28 32 32 C18 36 6 31 4 18 Z" fill={c.dark ? '#6A3350' : '#FFC4D8'} /></Svg>}
+          {on && <View dataSet={{ tabblob: '1' }} style={{ position: 'absolute' }}><Svg width={60} height={34} viewBox="0 0 60 34"><Path d="M4 18 C2 5 16 -2 30 2 C42 5 58 2 58 16 C58 30 44 28 32 32 C18 36 6 31 4 18 Z" fill={c.tint} /></Svg></View>}
           <Icon name={i} size={22} color={c.ink} fill={on} />
         </View>
         <Txt v="meta" bold={on} numberOfLines={1} style={{ fontSize: 12, lineHeight: 16 }}>{l}</Txt>
@@ -156,17 +162,25 @@ export function Shell() {
   const inset = useSafeAreaInsets()
   const { at, capture: cap, searching } = useNav()
   const connected = useYt((s) => s.connected)
+  const reducedNow = motionReduced(d.settings, useOsReduced())
   const [, tick] = useState(0)
   useEffect(() => {
     refreshStatus().catch(() => {}).finally(startCloud)
-    const u = canUpdate ? setTimeout(() => checkUpdate(), 8000) : undefined
-    const uu = canUpdate ? setInterval(() => checkUpdate(), 6 * 3600e3) : undefined
+    // Versões novas: a pasta release do PC a cada 2 minutos (é só ler um arquivo), o GitHub a cada 6 horas.
+    const found = (i?: Parameters<typeof announce>[0]) => announce(i, toast)
+    const u = canUpdate ? setTimeout(() => checkUpdate().then((i) => { if (i) welcomeNewVersion(i.current, toast); found(i) }), 6000) : undefined
+    const uu = canUpdate ? setInterval(() => checkUpdate().then(found), 6 * 3600e3) : undefined
+    const ul = canUpdate ? setInterval(() => checkUpdate({ github: false }).then(found), 120e3) : undefined
+    const focus = () => { if (canUpdate) checkUpdate({ github: false }).then(found) }
+    if (web) addEventListener('focus', focus)
     const t = setInterval(() => { tick((n) => n + 1); remind(); if (stale()) sync(true) }, 60000)
     const s = AppState.addEventListener('change', (x) => { if (x !== 'active') flushNow(); else tick((n) => n + 1) })
     const b = BackHandler.addEventListener('hardwareBackPress', () => closeTop() || back())
-    return () => { clearInterval(t); clearTimeout(u); clearInterval(uu); s.remove(); b.remove() }
+    return () => { clearInterval(t); clearTimeout(u); clearInterval(uu); clearInterval(ul); if (web) removeEventListener('focus', focus); s.remove(); b.remove() }
   }, [])
   useEffect(() => installJuice(), [])
+  // Ícone na cor de destaque (o Shell é recriado quando a cor muda).
+  useEffect(() => { applyIcon(PINK, ACCENT === 'rosa') }, [])
   useEffect(() => { if (connected && stale()) sync(true) }, [connected])
   // Ponte com o AutoEdit: só no programa do PC (no celular e no navegador não faz nada)
   useEffect(() => startPonte({
@@ -207,13 +221,16 @@ export function Shell() {
   useEffect(() => {
     if (!web) return
     document.documentElement.style.colorScheme = c.dark ? 'dark' : 'light'
-    document.documentElement.classList.toggle('reduz', d.settings.reduceMotion)
+    document.documentElement.classList.toggle('reduz', reducedNow)
+    document.documentElement.classList.toggle('meianoite', c.midnight)
     document.body.style.backgroundColor = c.bg
-  }, [c.dark, d.settings.reduceMotion])
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', c.bg)
+  }, [c.dark, c.bg, reducedNow])
   if (!d.settings.onboarded) return <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top, paddingBottom: inset.bottom }}><BoasVindas /><Overlays /></View>
   const Screen = SCREENS[at]
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: inset.top }}>
+      <InkBackdrop kind={d.settings.backdrop} />
       <SaveBanner />
       <CloudBanner />
       <View style={{ flex: 1, flexDirection: 'row' }}>

@@ -3,7 +3,7 @@ import { Animated, Image, Pressable, ScrollView, Text, TextInput, useWindowDimen
 import Svg from 'react-native-svg'
 import { useMedia } from '../lib/media'
 import { scrollPos } from '../store'
-import { ON_PINK, PINK, PLUM, useColors, useReduced, useWide, web } from '../theme'
+import { mix, ON_PINK, PINK, PLUM, sp, tap, useColors, useReduced, useWide, web } from '../theme'
 import type { Format } from '../types'
 import { Icon, type IconName } from './Icon'
 import { Stains } from './Mascot'
@@ -32,8 +32,8 @@ export function Btn({ label, onPress, kind = 'line', icon, disabled, small, styl
   return (
     <Pressable role="button" aria-disabled={disabled} disabled={disabled} onPress={onPress}
       style={({ pressed, hovered }: any) => [{
-        minHeight: 44, paddingHorizontal: small ? 12 : 20, paddingVertical: 10, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-        backgroundColor: kind === 'pink' ? (hovered ? '#FF5A8D' : PINK) : kind === 'solid' ? c.solid : hovered ? c.sel : 'transparent',
+        minHeight: tap(44), paddingHorizontal: sp(small ? 12 : 20), paddingVertical: sp(10), borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+        backgroundColor: kind === 'pink' ? (hovered ? mix(PINK, '#FFFFFF', 0.15) : PINK) : kind === 'solid' ? c.solid : hovered ? c.sel : 'transparent',
         borderWidth: kind === 'line' || kind === 'danger' ? 1 : 0, borderColor: c.field, opacity: disabled ? 0.45 : pressed ? 0.75 : 1,
       }, style]}>
       {icon && <Icon name={icon as IconName} size={18} color={fg} />}
@@ -81,7 +81,7 @@ export function Pick<V extends string>({ label, value, options, onChange }: { la
 export function Switch({ label, on, onChange }: { label: string; on: boolean; onChange: (v: boolean) => void }) {
   const c = useColors()
   return (
-    <Pressable role="switch" aria-checked={on} aria-label={label} onPress={() => onChange(!on)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+    <Pressable role="switch" aria-checked={on} aria-label={label} onPress={() => onChange(!on)} style={{ minHeight: tap(44), flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
       <Txt style={{ flex: 1 }}>{label}</Txt>
       <View dataSet={{ track: '1' }} style={{ width: 48, height: 28, borderRadius: 14, padding: 3, backgroundColor: on ? PINK : c.field }}>
         <View dataSet={{ thumb: '1' }} style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: '#fff', transform: [{ translateX: on ? 20 : 0 }], boxShadow: '0 1px 3px rgba(0,0,0,.25)' } as any} />
@@ -108,7 +108,7 @@ export function Field({ label, hint, error, style, inputStyle, hideLabel, onFocu
         onFocus={(e) => { setF(true); onFocus?.(e) }} onBlur={(e) => { setF(false); onBlur?.(e) }}
         style={[{
           fontFamily: F.r, fontSize: 16, color: c.ink, minHeight: p.multiline ? 88 : 48, borderRadius: 12, borderWidth: f ? 2 : 1, borderColor: error ? c.link : f ? PINK : c.field,
-          paddingHorizontal: f ? 13 : 14, paddingVertical: f ? 10 : 11, backgroundColor: c.bg, textAlignVertical: p.multiline ? 'top' : 'center',
+          paddingHorizontal: f ? 13 : 14, paddingVertical: sp(f ? 10 : 11), backgroundColor: c.bg, textAlignVertical: p.multiline ? 'top' : 'center',
         },  web ? ({ outlineStyle: 'none', lineHeight: 24 } as any) : null, inputStyle]} />
       {error ? <Txt v="meta" color={c.link} role="alert">{error}</Txt> : hint ? <Txt v="meta" sub>{hint}</Txt> : null}
     </View>
@@ -126,13 +126,13 @@ export function Check({ on, label, onPress, children, right, keep }: { keep?: bo
     Animated.timing(s, { toValue: 1, duration: 200, useNativeDriver: !web }).start()
   }, [on])
   return (
-    <Row style={{ minHeight: 48, gap: 4 }}>
+    <Row style={{ minHeight: tap(48), gap: 4 }}>
       <Pressable role="checkbox" aria-checked={on} aria-label={label} onPress={onPress} style={{ width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View dataSet={{ box: '1' }} style={{ width: 24, height: 24, borderRadius: 8, borderWidth: 2, borderColor: on ? PINK : c.field, backgroundColor: on ? PINK : 'transparent', alignItems: 'center', justifyContent: 'center', transform: [{ scale: s }] }}>
           {on && <Icon name="check" size={16} color={ON_PINK} />}
         </Animated.View>
       </Pressable>
-      <View style={{ flex: 1, paddingVertical: 8 }}>
+      <View style={{ flex: 1, paddingVertical: sp(8) }}>
         <Txt style={on && !keep ? { color: c.sub, textDecorationLine: 'line-through' } : null}>{label}</Txt>
         {children}
       </View>
@@ -168,7 +168,7 @@ export function Cover({ id, uri: remote, title, format = 'longo', ratio, fit = '
     <View style={{ width: '100%', aspectRatio: ar, borderRadius: radius, overflow: 'hidden', backgroundColor: c.sel }}>
       {uri ? <Image source={{ uri }} style={{ width: '100%', height: '100%' }} resizeMode={fit} accessibilityLabel={`Capa de ${title}`} /> : (
         <>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '34%', backgroundColor: c.dark ? '#5B3148' : '#FFC4D8' }} aria-hidden>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: '34%', backgroundColor: c.tint }} aria-hidden>
             <Svg width="100%" height="100%" viewBox="0 0 400 110" preserveAspectRatio="xMidYMid slice"><Stains color={PLUM} opacity={c.dark ? 0.4 : 0.12} /></Svg>
           </View>
           {!bare && <Txt v={big ? 'h2' : 'h3'} numberOfLines={ar < 1 ? 6 : 3} style={{ padding: big ? 20 : 12, fontSize: big ? 22 : 16, lineHeight: big ? 28 : 21 }}>{title}</Txt>}
@@ -210,15 +210,15 @@ function PageIn({ k, children, max = 1120, pad = true, style }: PageProps) {
         if (want.current && h > want.current) { const y = want.current; ref.current?.scrollTo({ y, animated: false }); setTimeout(() => { want.current = 0 }, 120) }
       }}
       onScrollBeginDrag={() => { want.current = 0 }}
-      contentContainerStyle={[{ paddingHorizontal: pad ? (wide ? 32 : 20) : 0, paddingTop: wide ? 28 : 16, paddingBottom: 48, width: '100%', maxWidth: max, alignSelf: wide ? 'flex-start' : 'center', gap: 20 }, style]}>
+      contentContainerStyle={[{ paddingHorizontal: pad ? sp(wide ? 32 : 20) : 0, paddingTop: sp(wide ? 28 : 16), paddingBottom: 48, width: '100%', maxWidth: max, alignSelf: wide ? 'flex-start' : 'center', gap: sp(20) }, style]}>
       {children}
     </ScrollView>
   )
 }
 export function Section({ title, right, children }: { title: string; right?: ReactNode; children: ReactNode }) {
   return (
-    <View style={{ gap: 8 }}>
-      <Row style={{ justifyContent: 'space-between', minHeight: 44, gap: 8 }}><Txt v="h3" role="heading" aria-level={2} style={{ flex: 1 }}>{title}</Txt>{right}</Row>
+    <View style={{ gap: sp(8) }}>
+      <Row style={{ justifyContent: 'space-between', minHeight: tap(44), gap: 8 }}><Txt v="h3" role="heading" aria-level={2} style={{ flex: 1 }}>{title}</Txt>{right}</Row>
       {children}
     </View>
   )
@@ -226,7 +226,7 @@ export function Section({ title, right, children }: { title: string; right?: Rea
 export const Line = () => { const c = useColors(); return <View style={{ height: 1, backgroundColor: c.line }} /> }
 export function Card({ style, ...p }: ViewProps) {
   const c = useColors()
-  return <View {...p} style={[{ backgroundColor: c.raised, borderWidth: 1, borderColor: c.dark ? c.raised : c.line, borderRadius: 16, padding: 16 }, style]} />
+  return <View {...p} style={[{ backgroundColor: c.raised, borderWidth: 1, borderColor: c.dark ? c.raised : c.line, borderRadius: 16, padding: sp(16) }, style]} />
 }
 /** Arrastar com o mouse; no toque use os botões de mover. */
 export function useDrag(data: string | null, onDrop?: (data: string) => void) {

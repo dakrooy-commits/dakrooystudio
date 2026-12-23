@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { createElement, useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { exportText, pickText } from '../lib/files'
+import { desktop } from '../lib/kv'
 import { dayOf, deviceTz, shortDay, WDL } from '../lib/date'
 import { pickImage } from '../lib/media'
 import { plain, plural } from '../lib/text'
@@ -8,12 +9,13 @@ import { firstLine, looksLikeScript, youtubeTitle } from '../lib/colar'
 import { play } from '../lib/som'
 import { burst } from '../ui/juice'
 import { useYt, ytAvailable } from '../lib/youtube'
-import { canUpdate, checkUpdate, installUpdate, useUpdates } from '../lib/updates'
+import { canUpdate, checkUpdate, chooseUpdateFolder, installUpdate, loadUpdatePrefs, setUpdatePrefs, useUpdates } from '../lib/updates'
 import { openPost, root, useNav, type RootName } from '../nav'
 import { search } from '../select'
 import { connect, disconnect, sync } from '../sync'
-import { addPost, capture, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
-import { ACCENTS, contrast, PINK, useColors, useWide, web } from '../theme'
+import { addPost, capture, get, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
+import { ACCENTS, isHex, motionReduced, onColor, PINK, usable, useColors, useWide, web } from '../theme'
+import Svg, { Path } from 'react-native-svg'
 import type { Format, Post, Settings } from '../types'
 import { Avatar, Btn, Field, IconBtn, Line, Link, Page, Pick, Row, Section, Switch, Tag, Txt } from '../ui/base'
 import { Icon, type IconName } from '../ui/Icon'
@@ -187,46 +189,63 @@ export function UpdateSheet() {
   if (!open || !info?.available) return null
   const busy = installing != null
   const close = () => { if (!busy) useUpdates.setState({ open: false, installError: undefined }) }
-  const browser = () => openUrl(info.download ?? info.page!)
+  const browser = () => info.download || info.page ? openUrl(info.download ?? info.page!) : undefined
+  const pasta = info.source === 'pasta'
+  const verb = pasta ? 'Preparando' : 'Baixando'
   return (
     <Sheet title={`Versão ${info.latest} disponível`} onClose={close} width={520}
       footer={info.canInstall
-        ? <><Btn kind="pink" icon="download" label={installed ? 'Abrindo a versão nova' : busy ? `Baixando ${installing}%` : 'Atualizar agora'} disabled={busy || installed} onPress={installUpdate} />{!busy && !installed && <Btn label="Depois" onPress={close} />}</>
-        : <><Btn kind="pink" icon="download" label="Baixar a versão nova" onPress={browser} /><Btn label="Depois" onPress={close} /></>}>
-      <Txt sub>Você está na versão {info.current}.</Txt>
+        ? <><Btn kind="pink" icon="download" label={installed ? 'Abrindo a versão nova' : busy ? `${verb} ${installing}%` : 'Atualizar agora'} disabled={busy || installed} onPress={installUpdate} />{!busy && !installed && <Btn label="Depois" onPress={close} />}</>
+        : <>{!pasta && <Btn kind="pink" icon="download" label="Baixar a versão nova" onPress={browser} />}<Btn label="Depois" onPress={close} /></>}>
+      <Txt sub>Você está na versão {info.current}.{pasta ? ' A nova chegou pela pasta release do seu PC.' : ''}</Txt>
       {info.notes ? <View style={{ gap: 4 }}><Txt v="meta" bold>O que mudou</Txt><Txt>{info.notes}</Txt></View> : null}
-      {busy && <View role="progressbar" aria-valuenow={installing} aria-valuemax={100} aria-label="Download da atualização" style={{ height: 6, borderRadius: 3, backgroundColor: '#E3DDE6', overflow: 'hidden' }}><View style={{ width: `${installing}%`, height: 6, backgroundColor: PINK }} /></View>}
+      {busy && <View role="progressbar" aria-valuenow={installing} aria-valuemax={100} aria-label={pasta ? 'Preparando a atualização' : 'Download da atualização'} style={{ height: 6, borderRadius: 3, backgroundColor: '#E3DDE6', overflow: 'hidden' }}><View style={{ width: `${installing}%`, height: 6, backgroundColor: PINK }} /></View>}
       {installed ? <Txt>A versão nova vai abrir em instantes e esta janela fecha sozinha.</Txt>
-        : info.canInstall ? <Txt v="meta" sub>O programa baixa a versão nova, instala e abre de novo sozinho. Suas postagens, ajustes e conexões continuam.</Txt>
+        : info.canInstall ? <Txt v="meta" sub>{info.auto === 'fechar' ? 'Não precisa fazer nada: quando você fechar o programa, a versão nova se instala sozinha e na próxima vez ele já abre atualizado. "Atualizar agora" faz isso na hora e reabre. ' : 'O programa instala a versão nova e abre de novo sozinho. '}Suas postagens, ajustes e conexões continuam.</Txt>
           : <View style={{ gap: 4 }}>
             <Txt v="meta" bold>Como atualizar</Txt>
-            <Txt v="meta">1. Baixe o arquivo novo.</Txt>
-            <Txt v="meta">2. Feche este programa.</Txt>
-            <Txt v="meta">3. Abra o arquivo novo. Pode apagar o antigo depois.</Txt>
+            <Txt v="meta">1. {pasta ? 'Feche este programa.' : 'Baixe o arquivo novo.'}</Txt>
+            <Txt v="meta">2. {pasta ? 'Abra o arquivo novo da pasta release.' : 'Feche este programa.'}</Txt>
+            {!pasta && <Txt v="meta">3. Abra o arquivo novo. Pode apagar o antigo depois.</Txt>}
             <Txt v="meta" sub>Suas postagens, ajustes e a conexão com o YouTube continuam: eles ficam guardados fora do programa.</Txt>
           </View>}
-      {installError ? <View style={{ gap: 4 }}><Txt v="meta" color="#B51950" role="alert">{installError}</Txt><Link label="Baixar pelo navegador" onPress={browser} /></View> : null}
+      {installError ? <View style={{ gap: 4 }}><Txt v="meta" color="#B51950" role="alert">{installError}</Txt>{!pasta && <Link label="Baixar pelo navegador" onPress={browser} />}</View> : null}
     </Sheet>
   )
 }
 function VersionSection() {
-  const { info, checking } = useUpdates()
-  useEffect(() => { if (!info) checkUpdate() }, [])
+  const { info, checking, prefs } = useUpdates()
+  // Ao abrir Ajustes: olha a pasta de novo (rápido) para mostrar se a versão nova já está pronta.
+  useEffect(() => { if (!info) checkUpdate(); else checkUpdate({ github: false }); if (!prefs) loadUpdatePrefs() }, [])
   const ask = async () => {
     const r = await checkUpdate()
     if (!r) return
-    if (r.error) toast(r.error)
+    if (r.available) useUpdates.setState({ open: true })
+    else if (r.waiting) toast('A versão nova ainda está chegando na pasta. Tente de novo em um minuto.')
+    else if (r.error) toast(r.error)
     else if (!r.configured) toast('O endereço das versões ainda não foi configurado.')
-    else if (r.available) useUpdates.setState({ open: true })
     else toast(r.latest === null ? 'Ainda não há versões publicadas.' : 'Você está na versão mais recente.')
   }
+  const modo = prefs?.modo ?? info?.auto ?? 'fechar'
   return (
     <Section title="Versão">
-      <Txt sub>Você está na versão {info?.current ?? '…'}.{info?.available ? ` A ${info.latest} está disponível.` : ''}</Txt>
+      <Txt sub>Você está na versão {info?.current ?? '…'}.{info?.available ? ` A ${info.latest} está disponível${info.ready && modo === 'fechar' ? ' e entra quando você fechar o programa' : ''}.` : ''}</Txt>
       <Row wrap style={{ gap: 8 }}>
         {info?.available ? <Btn kind="pink" icon="download" label={`Atualizar para ${info.latest}`} onPress={() => useUpdates.setState({ open: true })} /> : null}
         <Btn icon="rotate-ccw" label={checking ? 'Procurando' : 'Procurar atualização'} disabled={checking} onPress={ask} />
       </Row>
+      {desktop?.updatePrefs && <>
+        <Pick label="Instalar versões novas" value={modo} options={[['fechar', 'Sozinho, ao fechar o programa'], ['perguntar', 'Só quando eu pedir']]} onChange={(m) => setUpdatePrefs({ modo: m })} />
+        <View style={{ gap: 4 }}>
+          <Txt v="meta" bold>Pasta das versões</Txt>
+          <Txt v="meta" sub selectable>{info?.folder ?? '…'}</Txt>
+          <Txt v="meta" sub>{info?.waiting ? 'Tem versão nova chegando nessa pasta. Assim que o OneDrive terminar de copiar, ela aparece aqui.' : info?.folderFound ? 'O programa olha essa pasta a cada 2 minutos e também o GitHub. Quando aparece versão nova, ele avisa sozinho.' : 'Ainda não tem versão nessa pasta. O programa continua olhando ela e o GitHub sozinho.'}</Txt>
+          <Row wrap style={{ gap: 8 }}>
+            <Btn small icon="folder" label="Trocar pasta" onPress={chooseUpdateFolder} />
+            {prefs?.pasta ? <Btn small label="Usar a pasta padrão" onPress={() => setUpdatePrefs({ pasta: '' })} /> : null}
+          </Row>
+        </View>
+      </>}
     </Section>
   )
 }
@@ -244,32 +263,99 @@ const Goals = ({ s }: { s: Settings }) => (
 const Days = ({ s }: { s: Settings }) => (
   <View style={{ gap: 4 }}><Txt v="meta" bold>Dias de postar</Txt><Row wrap style={{ gap: 6 }}>{[1, 2, 3, 4, 5, 6, 0].map((x) => <Btn key={x} small kind={s.days.includes(x) ? 'solid' : 'line'} label={WDL[x].split('-')[0]} onPress={() => setSettings({ days: s.days.includes(x) ? s.days.filter((y) => y !== x) : [...s.days, x] })} />)}</Row></View>
 )
-/** Cor de destaque: seis opções prontas no lugar do rosa. */
+/** Cor de destaque: seis opções prontas no lugar do rosa, ou qualquer cor. */
+const RAINBOW = ['#FB3C79', '#FF7A30', '#FFC21A', '#22B573', '#3D8BFF', '#B45CF0']
+function Wheel({ size }: { size: number }) {
+  const r = size / 2
+  return (
+    <Svg width={size} height={size}>
+      {RAINBOW.map((col, i) => {
+        const a0 = (i / 6) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1) / 6) * Math.PI * 2 - Math.PI / 2
+        return <Path key={col} d={`M${r} ${r} L${r + r * Math.cos(a0)} ${r + r * Math.sin(a0)} A${r} ${r} 0 0 1 ${r + r * Math.cos(a1)} ${r + r * Math.sin(a1)} Z`} fill={col} />
+      })}
+    </Svg>
+  )
+}
 function AccentPicker({ s }: { s: Settings }) {
   const c = useColors()
   const cur = s.accent ?? 'rosa'
+  const free = isHex(cur)
+  const [open, setOpen] = useState(free)
+  const swatch = (key: string, name: string, color: string | null, on: boolean, press: () => void) => (
+    <Pressable key={key} role="radio" aria-checked={on} aria-label={name} onPress={press} style={{ alignItems: 'center', gap: 4, minWidth: 64 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, padding: 3, borderWidth: 2, borderColor: on ? c.ink : 'transparent' }}>
+        <View style={{ flex: 1, borderRadius: 18, overflow: 'hidden', backgroundColor: color ?? 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {!color && <View style={{ position: 'absolute' }}><Wheel size={34} /></View>}
+          {on && <Icon name="check" size={18} color={color ? onColor(color) : '#1C181F'} />}
+        </View>
+      </View>
+      <Txt v="meta" bold={on}>{name}</Txt>
+    </Pressable>
+  )
   return (
     <View style={{ gap: 8 }}>
       <Txt v="meta" bold>Cor de destaque</Txt>
       <Row wrap role="radiogroup" aria-label="Cor de destaque" style={{ gap: 14 }}>
-        {ACCENTS.map(([id, name, hex]) => {
-          const on = cur === id
-          return (
-            <Pressable key={id} role="radio" aria-checked={on} aria-label={name} onPress={() => setSettings({ accent: id })} style={{ alignItems: 'center', gap: 4, minWidth: 64 }}>
-              <View style={{ width: 44, height: 44, borderRadius: 22, padding: 3, borderWidth: 2, borderColor: on ? c.ink : 'transparent' }}>
-                <View style={{ flex: 1, borderRadius: 18, backgroundColor: hex, alignItems: 'center', justifyContent: 'center' }}>
-                  {on && <Icon name="check" size={18} color={contrast(hex, '#1C181F') >= contrast(hex, '#FFFFFF') ? '#1C181F' : '#FFFFFF'} />}
-                </View>
-              </View>
-              <Txt v="meta" bold={on}>{name}</Txt>
-            </Pressable>
-          )
-        })}
+        {ACCENTS.map(([id, name, hex]) => swatch(id, name, hex, cur === id, () => { setOpen(false); setSettings({ accent: id }) }))}
+        {swatch('livre', 'Sua cor', free ? PINK : null, free, () => setOpen(true))}
       </Row>
+      {open && <FreeColor value={free ? cur : PINK} />}
+      <Txt v="meta" sub>O ícone do programa muda junto{desktop ? ' (na janela, na barra de tarefas e nos atalhos)' : ' (na aba do navegador)'}.</Txt>
     </View>
   )
 }
-const Theme = ({ s }: { s: Settings }) => <Pick label="Tema" value={s.theme} options={[['claro', 'Claro'], ['escuro', 'Escuro'], ['sistema', 'Sistema']]} onChange={(theme) => setSettings({ theme })} />
+/** Cor livre: o seletor do sistema ou o código (#RRGGBB). Muda quando você solta a cor, não a cada arrastada. */
+function FreeColor({ value }: { value: string }) {
+  const c = useColors()
+  const [txt, setTxt] = useState(value.toUpperCase())
+  const [err, setErr] = useState('')
+  const ref = useRef<HTMLInputElement | null>(null)
+  const commit = (v: string) => {
+    const x = v.trim().replace(/^([0-9a-f]{6})$/i, '#$1').toUpperCase()
+    if (!isHex(x)) { setErr('Use o formato #RRGGBB, por exemplo #3D8BFF.'); return }
+    setErr(''); setTxt(x)
+    if (x !== (isHex(get().settings.accent) ? get().settings.accent!.toUpperCase() : '')) setSettings({ accent: x })
+  }
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const f = () => commit(el.value)
+    el.addEventListener('change', f)
+    return () => el.removeEventListener('change', f)
+  }, [])
+  const adjusted = isHex(txt) && usable(txt) !== txt
+  return (
+    <View style={{ gap: 8, padding: 12, borderRadius: 14, borderWidth: 1, borderColor: c.line }}>
+      <Row wrap style={{ gap: 12, alignItems: 'flex-end' }}>
+        {web && createElement('input', {
+          ref, type: 'color', defaultValue: isHex(txt) ? txt.toLowerCase() : '#fb3c79', 'aria-label': 'Escolher a cor',
+          onInput: (e: any) => setTxt(String(e.target.value).toUpperCase()),
+          style: { width: 64, height: 48, border: `1px solid ${c.field}`, borderRadius: 12, padding: 4, background: c.bg, cursor: 'pointer' },
+        })}
+        <Field label="Código da cor" value={txt} onChangeText={(t) => { setTxt(t); setErr('') }} onSubmitEditing={() => commit(txt)} autoCapitalize="characters" autoCorrect={false} style={{ width: 160 }} error={err || undefined} />
+        <Btn label="Usar esta cor" onPress={() => commit(txt)} />
+      </Row>
+      <Txt v="meta" sub>{adjusted ? 'Essa cor é muito clara ou muito escura para aparecer bem nos dois temas, então o programa ajusta um pouquinho o tom.' : 'Os textos em cima da cor ficam escuros ou brancos sozinhos, o que for mais fácil de ler.'}</Txt>
+    </View>
+  )
+}
+const Theme = ({ s }: { s: Settings }) => <Pick label="Tema" value={s.theme} options={[['claro', 'Claro'], ['escuro', 'Escuro'], ['meianoite', 'Meia-noite'], ['sistema', 'Sistema']]} onChange={(theme) => setSettings({ theme })} />
+const Backdrop = ({ s }: { s: Settings }) => (
+  <View style={{ gap: 4 }}>
+    <Pick label="Fundo" value={s.backdrop ?? 'liso'} options={[['liso', 'Liso'], ['gotas', 'Gotas de tinta'], ['bolhas', 'Bolhas que flutuam']]} onChange={(backdrop) => setSettings({ backdrop })} />
+    {s.backdrop === 'bolhas' && motionReduced(s, false) && <Txt v="meta" sub>Com as animações reduzidas, as bolhas ficam paradas.</Txt>}
+  </View>
+)
+const Density = ({ s }: { s: Settings }) => <Pick label="Espaçamento" value={s.density ?? 'confortavel'} options={[['confortavel', 'Confortável'], ['compacta', 'Compacto']]} onChange={(density) => setSettings({ density })} />
+const Motion = ({ s }: { s: Settings }) => {
+  const v = s.motion ?? (s.reduceMotion ? 'reduzidas' : 'sistema')
+  return (
+    <View style={{ gap: 4 }}>
+      <Pick label="Animações" value={v} options={[['sistema', 'Seguir o sistema'], ['todas', 'Todas'], ['reduzidas', 'Reduzidas']]} onChange={(motion) => setSettings({ motion, reduceMotion: motion === 'reduzidas' })} />
+      <Txt v="meta" sub>{v === 'reduzidas' ? 'Nada pula, voa ou balança: as coisas só aparecem suavemente.' : v === 'todas' ? 'Todas as animações, mesmo se o aparelho pedir menos movimento.' : 'Usa a preferência de movimento do seu aparelho.'}</Txt>
+    </View>
+  )
+}
 
 export function Ajustes() {
   const d = useData()
@@ -306,7 +392,7 @@ export function Ajustes() {
         <Pick label="Fuso" value={s.timezone} options={zones.map((z) => [z, zoneName(z)] as [string, string])} onChange={(timezone) => setSettings({ timezone })} />
       </Section>
       <Line />
-      <Section title="Aparência"><Theme s={s} /><AccentPicker s={s} /></Section>
+      <Section title="Aparência"><Theme s={s} /><AccentPicker s={s} /><Backdrop s={s} /><Density s={s} /></Section>
       <Line />
       <Section title="Jornada do criador">
         <Switch label="Modo jogo (perfil, XP e níveis à mostra)" on={s.game !== false} onChange={(game) => setSettings({ game })} />
@@ -321,7 +407,7 @@ export function Ajustes() {
           <Btn small icon="volume-2" label="Ouvir um exemplo" onPress={() => { play('publicado'); burst() }} style={{ alignSelf: 'flex-start' }} />
           <Txt v="meta" sub>Com o iPhone no modo silencioso, os sons não tocam.</Txt>
         </>}
-        <Switch label="Reduzir animações" on={s.reduceMotion} onChange={(reduceMotion) => setSettings({ reduceMotion })} />
+        <Motion s={s} />
       </Section>
       {window.estudio?.setHotkey && <><Line /><Section title="Atalho para nova ideia">
         <Txt sub>Com o programa aberto (mesmo minimizado), esse atalho abre uma janelinha: digite e Enter.</Txt>

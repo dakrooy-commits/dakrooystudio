@@ -146,9 +146,18 @@ XP, níveis e títulos tirados do trabalho real (`src/lib/jornada.ts`). Cada rec
 - **Campanhas** (`src/lib/campanha.ts`): vídeo longo + Shorts ligados. Concluída quando o longo está publicado e os Shorts planejados saíram, ou quando você encerra à mão. Rende a recompensa `campanha:<longo>` uma vez, e só para vídeos publicados depois do início da jornada.
 - **Conquistas** (`src/lib/conquistas.ts`) e **chefões** (`src/lib/chefes.ts`): avaliados junto com o XP depois de toda mudança, a partir dos fatos do canal (`src/lib/fatos.ts`). Desbloqueio é permanente. Na primeira avaliação, o que já valia fica marcado como histórico (sem festa). Na sincronização, vale o desbloqueio de verdade sobre o reconhecimento do outro aparelho.
 
-## Cores
+## Aparência
 
-Ajustes → Aparência → Cor de destaque troca o rosa por Orquídea, Azul, Turquesa, Verde ou Laranja (`ACCENTS` e `applyAccent` em `src/theme.ts`). Os tons claros e a cor de texto são calculados para manter contraste de 4,5:1 nos dois temas; o Rosa mantém os tons originais. Sincroniza como os outros ajustes.
+Ajustes → Aparência (`src/theme.ts`):
+- **Cor de destaque**: 6 prontas (`ACCENTS`) ou uma cor livre (`#RRGGBB`). `applyAccent` calcula os tons claros, o tom de seleção (`tint`) e a cor do texto com contraste de 4,5:1 nos temas; `usable` ajusta cores quase brancas ou quase pretas. O Rosa mantém os tons originais.
+- **Ícone na cor**: `src/ui/icone.ts` repinta o ícone (o mascote continua branco). No PC vai para `electron/icone.cjs`, que grava um `.ico` junto dos dados e troca a janela e os atalhos (Área de Trabalho, Menu Iniciar e barra de tarefas); na web, a aba do navegador.
+- **Tema**: Claro, Escuro, Meia-noite (quase preto) ou Sistema.
+- **Fundo**: liso, gotas ou bolhas (`InkBackdrop` em `src/ui/tinta.tsx`).
+- **Espaçamento**: Confortável ou Compacto (`sp` e `tap` nos componentes de `src/ui/base.tsx`).
+- **Animações** (em Sons e animações): Seguir o sistema, Todas ou Reduzidas (`motionReduced`). O CSS depende só da classe `reduz`, ligada pelo app.
+- **Abertura**: `scripts/abertura.mjs` coloca no `index.html` a orquídea que se desenha enquanto o app carrega (usa a cor e o fundo da última vez).
+
+Tudo sincroniza como os outros ajustes.
 
 ## Vídeos do YouTube e fichas repetidas
 
@@ -160,11 +169,12 @@ Em **Ajustes → Conectar o YouTube**, o app mostra o passo a passo do Google Cl
 
 ## Publicar uma versão nova
 
-1. Aumente `version` em `package.json` (por exemplo, de `2.1.0` para `2.1.1`).
-2. Escreva o que mudou em `NOVIDADES.md`.
-3. Rode `publicar-versao.bat`. Ele gera o `.exe` e cria a versão no GitHub com o GitHub CLI.
+1. Aumente `version` em `package.json` e escreva o que mudou em `NOVIDADES.md`.
+2. Gere o programa com `npm run windows:portatil`. Ele cria `release/OrchidStudio-VERSÃO.exe` e o `release/versao.json` (versão, nome do arquivo, tamanho, SHA-256 e novidades), com `scripts/versao-pasta.mjs`.
 
-O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mostra **Atualizar** na barra lateral, com o que mudou. **Atualizar agora** baixa o `.exe` novo, confere o tamanho e o hash do arquivo, fecha o programa; o `.exe` novo se instala por cima e abre. Os dados continuam, porque ficam fora do programa. Também dá para procurar na hora em **Ajustes → Versão**.
+Pronto. O programa olha a pasta `release` do projeto no OneDrive a cada 2 minutos e o GitHub a cada 6 horas (`electron/updates.cjs`). Quando acha versão nova, avisa e prepara em segundo plano: copia o `.exe`, confere tamanho e hash e, ao fechar o programa, roda o `.exe` novo com `--atualizar --sem-abrir`, que se instala por cima em silêncio. **Atualizar agora** faz o mesmo na hora e reabre. Arquivo pela metade (o OneDrive ainda copiando) ou com hash diferente não é usado. Em **Ajustes → Versão** dá para escolher "Só quando eu pedir" e trocar a pasta.
+
+`publicar-versao.bat` continua existindo só para quem quiser publicar também no GitHub (com o GitHub CLI).
 
 ## Código
 
@@ -178,7 +188,9 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `src/lib/jornada.ts` e `src/ui/jornada.tsx`: jornada do criador (XP, níveis, painel e subir de nível)
 - `src/lib/missoes.ts`, `src/lib/campanha.ts`, `src/lib/conquistas.ts`, `src/lib/chefes.ts`, `src/lib/fatos.ts`: regras das missões, campanhas, conquistas e chefões
 - `src/ui/missoes.tsx` e `src/ui/conquistas.tsx`: missões, campanha, resultados, medalhas, monstros e as festas
-- `src/ui/tinta.tsx`: formas de tinta (blocos que escorrem, manchas, barra líquida)
+- `src/ui/tinta.tsx`: formas de tinta (blocos que escorrem, manchas, barra líquida e o fundo de gotas e bolhas)
+- `src/ui/icone.ts` e `electron/icone.cjs`: ícone na cor escolhida
+- `scripts/abertura.mjs` e `src/ui/abertura.ts`: tela de abertura com a orquídea
 - `src/lib/colar.ts`: colagem inteligente
 - `src/lib/som.ts` e `src/ui/juice.ts`: efeitos sonoros, faíscas, voo até o menu e o que reage a cada ação; as animações em CSS ficam em `src/ui/motion.ts`
 - `src/lib/familia.ts` e `src/ui/familia.tsx`: famílias (longo + Shorts), passos e próxima ação
@@ -196,7 +208,9 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `tests/duplicadas.py`: confirmar vídeo em dúvida, procurar duplicadas e mesclar fichas
 - `tests/constancia.py`: estoque, preencher dias vazios, distribuir, comemoração da meta, resumo e calendário
 - `tests/familias.py`: Shorts ligados ao longo, passos, agrupar, calendário e exclusão
-- `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e Reduzir animações
+- `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e animações reduzidas
+- `tests/estetica.py`: abertura, cor livre, ícone da aba, meia-noite, fundo, compacto, troca de aba com tinta, passo que vira gota e os três níveis de animação
+- `tests/pasta-electron.py`: atualização sozinha pela pasta release (arquivo pela metade, hash errado, instalar ao fechar, só quando eu pedir) e o ícone na cor (`.ico`)
 - `tests/missoes.py` e `tests/conquistas.test.ts`: missões das fichas, campanha com resultados e +500 XP uma vez, conquistas e chefões (histórico sem festa, nunca voltam atrás), objetivo personalizado e sincronização
 - `tests/jornada.py` e `tests/jornada.test.ts`: XP sem duplicar, desmarcar corrige, histórico sem XP, PC e iPhone juntos, subir de nível uma vez, modo produtividade
 - `tests/cores.py`: nome OrchidStudio, cor de destaque que muda o app todo, fica salva e vale depois de abrir de novo

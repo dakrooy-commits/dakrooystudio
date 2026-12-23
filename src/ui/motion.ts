@@ -13,7 +13,6 @@ export function cardAnim(p: Post): string | undefined {
 }
 
 export const MOTION_CSS = `
-@media (prefers-reduced-motion: no-preference) {
   html:not(.reduz) [data-anim="in"] { animation: e-in 180ms cubic-bezier(.2,.8,.2,1) both }
   html:not(.reduz) [data-anim="pulse"] { animation: e-pulse 260ms cubic-bezier(.2,.8,.2,1) }
   html:not(.reduz) [data-anim="pop"] { animation: e-pop 240ms cubic-bezier(.3,1.6,.5,1) }
@@ -25,16 +24,14 @@ export const MOTION_CSS = `
   html:not(.reduz) [data-card] { transition: transform 120ms ease-out, box-shadow 120ms ease-out }
   html:not(.reduz) [data-card]:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(28,24,31,.10) }
   html:not(.reduz) [data-over="true"] { transition: background-color 120ms ease-out }
-}
-@media (prefers-reduced-motion: no-preference) {
   html:not(.reduz) [data-confetti] [data-bit] { animation: e-cai 1.3s cubic-bezier(.2,.6,.4,1) forwards }
   html:not(.reduz) [data-confetti] [data-bit="1"] { animation-duration: 1.1s; animation-delay: 60ms }
   html:not(.reduz) [data-confetti] [data-bit="2"] { animation-duration: 1.45s; animation-delay: 120ms }
   html:not(.reduz) [data-confetti] [data-bit="3"] { animation-duration: 1.2s; animation-delay: 30ms }
   html:not(.reduz) [data-bar] { transition: width 400ms cubic-bezier(.2,.8,.2,1) }
-}
 html.reduz [data-confetti] { display: none }
-@media (prefers-reduced-motion: reduce) { [data-confetti] { display: none } }
+/* Reduzidas: nada se mexe, só aparece suave (opacidade não incomoda quem é sensível a movimento). */
+html.reduz [data-page], html.reduz [role="dialog"][aria-modal="true"], html.reduz [data-toast], html.reduz [data-backdrop] { animation: e-fade 140ms ease-out }
 @keyframes e-cai { 0% { opacity: 1; transform: translateY(0) rotate(0) } 100% { opacity: 0; transform: translateY(160px) rotate(260deg) } }
 @keyframes e-in { from { opacity: 0; transform: translateY(8px) } }
 @keyframes e-up { from { opacity: 0; transform: translateY(12px) scale(.985) } }
@@ -47,7 +44,6 @@ html.reduz [data-confetti] { display: none }
 .e-fantasma { position: fixed; top: -2000px; left: 0; transform: rotate(2deg); box-shadow: 0 14px 30px rgba(28,24,31,.22); border-radius: 16px; pointer-events: none }
 
 /* 3.1: apertar, soltar com mola, estalos e cascatas */
-@media (prefers-reduced-motion: no-preference) {
   html:not(.reduz) :where([role="button"],[role="link"],[role="switch"],[role="checkbox"],[role="tab"]) { transition: transform 460ms cubic-bezier(.34,1.9,.45,1), filter 160ms ease-out }
   html:not(.reduz) :where([role="button"],[role="link"],[role="switch"],[role="checkbox"],[role="tab"])[data-press] { transform: scale(var(--sq, .95)); transition: transform 70ms ease-out; filter: brightness(.97) }
   html:not(.reduz) [data-card] { transition: transform 260ms cubic-bezier(.34,1.6,.5,1), box-shadow 200ms ease-out }
@@ -73,15 +69,27 @@ html.reduz [data-confetti] { display: none }
   html:not(.reduz) [data-bump] svg { animation: e-gulp 520ms cubic-bezier(.3,1.8,.5,1) }
   html:not(.reduz) [data-count] { animation: e-rise 500ms cubic-bezier(.3,1.4,.5,1) both }
   html:not(.reduz) [data-bar-full] { background-image: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.75) 50%, transparent 80%); background-size: 200% 100%; background-repeat: no-repeat; animation: e-sheen 900ms 300ms ease-out both }
-}
-@media (prefers-reduced-motion: no-preference) {
   html:not(.reduz) [data-liquid] { position: relative; overflow: hidden; transition: width 900ms cubic-bezier(.34,1.45,.5,1) }
   html:not(.reduz) [data-liquid]::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 0 30%, rgba(255,255,255,.45) 45%, transparent 60% 100%); background-size: 220% 100%; animation: e-flow 2.6s linear infinite }
   html:not(.reduz) [data-liquid]::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 3px; border-radius: 3px; background: rgba(255,255,255,.35) }
   html:not(.reduz) [data-levelup] { animation: e-splat 720ms cubic-bezier(.25,1.6,.45,1) both, e-out 420ms 2.75s ease-in forwards }
   html:not(.reduz) [data-lvnum] { animation: e-boing 600ms 380ms cubic-bezier(.3,1.8,.5,1) both }
-}
 html.reduz [data-levelup] { animation: e-out 300ms 2.8s forwards }
+html:not(.reduz) [data-drift="0"] { animation: e-drift-a 46s ease-in-out infinite alternate }
+html:not(.reduz) [data-drift="1"] { animation: e-drift-b 58s ease-in-out infinite alternate }
+html:not(.reduz) [data-drift="2"] { animation: e-drift-b 38s ease-in-out infinite alternate-reverse }
+html:not(.reduz) [data-drift="3"] { animation: e-drift-a 52s ease-in-out infinite alternate-reverse }
+html:not(.reduz) [data-drift="4"] { animation: e-drift-a 34s ease-in-out infinite alternate }
+@keyframes e-drift-a { 0% { transform: translate(0,0) rotate(0) scale(1) } 50% { transform: translate(-40px,30px) rotate(12deg) scale(1.08) } 100% { transform: translate(20px,60px) rotate(-6deg) scale(.96) } }
+@keyframes e-drift-b { 0% { transform: translate(0,0) rotate(0) scale(1) } 50% { transform: translate(50px,-30px) rotate(-10deg) scale(.94) } 100% { transform: translate(10px,-60px) rotate(8deg) scale(1.06) } }
+/* 3.5: troca de aba com tinta, pílula do menu que escorre, gota que vira mancha */
+html.revela:not(.reduz) [data-page] { animation: e-revela 520ms cubic-bezier(.3,.75,.2,1) both !important }
+html.revela:not(.reduz) [data-page] [data-card] { animation: none }
+html:not(.reduz) [data-navpill] { transition: transform 460ms cubic-bezier(.34,1.45,.5,1), height 300ms ease-out }
+html:not(.reduz) [data-goo] { animation: e-goo 520ms cubic-bezier(.3,1.5,.5,1) }
+html:not(.reduz) [data-tabblob] { animation: e-goo 520ms cubic-bezier(.3,1.6,.5,1) }
+@keyframes e-revela { 0% { clip-path: circle(0px at var(--ox, 50%) var(--oy, 0px)); opacity: .6 } 30% { opacity: 1 } 100% { clip-path: circle(160vmax at var(--ox, 50%) var(--oy, 0px)) } }
+@keyframes e-goo { 0% { transform: scale(.55, 1.25) } 40% { transform: scale(1.12, .86) } 70% { transform: scale(.97, 1.04) } 100% { transform: none } }
 @keyframes e-flow { from { background-position: 120% 0 } to { background-position: -120% 0 } }
 @keyframes e-splat { 0% { opacity: 0; transform: scale(.2) rotate(-25deg) } 55% { opacity: 1; transform: scale(1.12) rotate(4deg) } 100% { transform: scale(1) rotate(0) } }
 @keyframes e-out { to { opacity: 0; transform: scale(.85) } }

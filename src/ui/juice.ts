@@ -16,12 +16,14 @@ import { nameOf } from '../lib/chefes'
 import type { BossMetric } from '../types'
 import type { Data, Post } from '../types'
 import { PINK, web } from '../theme'
+import { useNav } from '../nav'
 
 const COLORS = () => [PINK, '#FFB800', '#7C5CFF', '#21C08B', '#FF8A3D', '#4FB3FF']
 let lastInput = 0
 let lastPoint = { x: 0, y: 0 }
 let undoing = 0
-export const reduced = () => typeof document !== 'undefined' && (document.documentElement.classList.contains('reduz') || matchMedia('(prefers-reduced-motion: reduce)').matches)
+/** O Shell liga a classe "reduz" conforme Ajustes → Animações (que pode seguir o sistema). */
+export const reduced = () => typeof document !== 'undefined' && document.documentElement.classList.contains('reduz')
 const fresh = () => performance.now() - lastInput < 1200
 /** Chame antes de desfazer: o que voltar não toca como coisa nova. */
 export const markUndo = () => { undoing = performance.now(); play('undo') }
@@ -81,28 +83,71 @@ export function ring(x = lastPoint.x, y = lastPoint.y, color = PINK) {
   fx().appendChild(s)
   s.animate([{ transform: 'translate(-50%,-50%) scale(.4)', opacity: 0.9 }, { transform: 'translate(-50%,-50%) scale(3)', opacity: 0 }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => s.remove()
 }
-/** Bolinha que voa do toque até um item do menu, que pula ao receber. */
-export function flyTo(nav: string) {
+/**
+ * Gota de tinta que voa do toque até um item do menu (ou até o avatar da jornada).
+ * A ponta da gota fica para trás, virada contra o movimento; ao chegar, respinga e o item pula.
+ */
+export function flyTo(nav: string, from?: { x: number; y: number }) {
   if (!web || reduced()) return
   const target = [...document.querySelectorAll<HTMLElement>(`[data-nav="${nav}"]`)].find((x) => x.offsetParent)
   if (!target) return
   const r = target.getBoundingClientRect()
-  const from = lastPoint.x || lastPoint.y ? lastPoint : { x: innerWidth / 2, y: innerHeight / 2 }
+  const p0 = from ?? (lastPoint.x || lastPoint.y ? lastPoint : { x: innerWidth / 2, y: innerHeight / 2 })
   const tx = nav === 'jornada' ? r.left + r.width / 2 : r.left + 28, ty = r.top + r.height / 2
+  const mx = (p0.x + tx) / 2, my = Math.min(p0.y, ty) - 90
+  // A ponta do quadrado com cantos 50% 0 50% 50% aponta para cima e para a direita (-45°).
+  const tail = (ax: number, ay: number, bx: number, by: number) => (Math.atan2(by - ay, bx - ax) * 180) / Math.PI + 225
   const s = document.createElement('span')
-  s.style.cssText = `position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:${PINK};box-shadow:0 0 0 4px ${PINK}40`
+  s.style.cssText = `position:absolute;left:0;top:0;width:16px;height:16px;border-radius:50% 0 50% 50%;background:${PINK};box-shadow:0 2px 0 rgba(0,0,0,.12) inset`
   fx().appendChild(s)
-  const mx = (from.x + tx) / 2, my = Math.min(from.y, ty) - 90
+  const at = (x: number, y: number, a: number, k: number) => `translate(${x - 8}px,${y - 8}px) rotate(${a}deg) scale(${k})`
+  const a1 = tail(p0.x, p0.y, mx, my), a2 = tail(mx, my, tx, ty)
   const a = s.animate([
-    { transform: `translate(${from.x - 7}px,${from.y - 7}px) scale(.6)` },
-    { transform: `translate(${mx - 7}px,${my - 7}px) scale(1.25)`, offset: 0.5 },
-    { transform: `translate(${tx - 7}px,${ty - 7}px) scale(.5)` },
-  ], { duration: 560, easing: 'cubic-bezier(.45,0,.25,1)' })
+    { transform: at(p0.x, p0.y, a1, 0.5) },
+    { transform: at((p0.x + mx) / 2, (p0.y + my) / 2 - 20, a1, 1.15), offset: 0.28 },
+    { transform: at(mx, my, (a1 + a2) / 2, 1.05), offset: 0.5 },
+    { transform: at(tx, ty, a2, 0.55) },
+  ], { duration: 600, easing: 'cubic-bezier(.45,0,.25,1)' })
   a.onfinish = () => {
     s.remove()
     target.removeAttribute('data-bump'); void target.offsetWidth; target.setAttribute('data-bump', '1')
     setTimeout(() => target.removeAttribute('data-bump'), 600)
-    burst(tx, ty, 8, 0.6)
+    splash(tx, ty)
+  }
+}
+/** Respingo: gotinhas que saem para os lados e caem. */
+function splash(x: number, y: number) {
+  burst(x, y, 7, 0.55, [PINK])
+  ring(x, y)
+}
+/**
+ * Passo concluído: a linha (ou o cartão) "se dobra" numa gota no ponto do toque.
+ * Com o modo jogo, a gota segue para a barra de XP; sem ele, cai e respinga ali mesmo.
+ * É uma cópia por cima: o cartão de verdade não se mexe.
+ */
+export function foldDrop(toJourney: boolean) {
+  if (!web || reduced()) return
+  const p = { ...lastPoint }
+  const hit = document.elementFromPoint(p.x, p.y) as HTMLElement | null
+  const el = hit?.closest<HTMLElement>('[role="checkbox"]')?.parentElement ?? hit?.closest<HTMLElement>('[data-card]')
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  if (r.width < 20 || r.height < 10) return
+  const g = document.createElement('span')
+  g.style.cssText = `position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;border-radius:14px;background:${PINK};opacity:.22;transform-origin:${p.x - r.left}px ${p.y - r.top}px`
+  fx().appendChild(g)
+  const sx = 18 / r.width, sy = 18 / r.height
+  g.animate([
+    { transform: 'scale(1,1)', borderRadius: '14px', opacity: 0.22 },
+    { transform: `scale(${Math.min(1, sx * 4)},${Math.max(sy, 0.5)})`, opacity: 0.4, offset: 0.45 },
+    { transform: `scale(${sx},${sy})`, borderRadius: `${Math.max(r.width, r.height)}px`, opacity: 1 },
+  ], { duration: 280, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' }).onfinish = () => {
+    g.remove()
+    if (toJourney) return // a gota que voa para a jornada sai do floatXp, do mesmo ponto
+    const d = document.createElement('span')
+    d.style.cssText = `position:absolute;left:${p.x - 8}px;top:${p.y - 8}px;width:16px;height:16px;border-radius:50% 0 50% 50%;background:${PINK};transform:rotate(-45deg)`
+    fx().appendChild(d)
+    d.animate([{ transform: 'translateY(0) rotate(-45deg) scale(1)' }, { transform: 'translateY(26px) rotate(-45deg) scale(.7)', opacity: 0.9 }], { duration: 260, easing: 'cubic-bezier(.5,0,.9,.6)' }).onfinish = () => { d.remove(); splash(p.x, p.y + 30) }
   }
 }
 
@@ -121,7 +166,8 @@ export function floatXp(n: number) {
     { transform: 'translate(-50%,-150%) scale(1)', opacity: 1, offset: 0.7 },
     { transform: 'translate(-50%,-210%) scale(.9)', opacity: 0 },
   ], { duration: 1100, easing: 'cubic-bezier(.2,.8,.2,1)' }).onfinish = () => s.remove()
-  setTimeout(() => flyTo('jornada'), 250)
+  const from = { ...lastPoint }
+  setTimeout(() => flyTo('jornada', from), 250)
 }
 let levelTimer: ReturnType<typeof setTimeout> | undefined
 /** Ganhou XP? Mostra; passou de nível? Comemora uma vez (e registra, para o outro aparelho não repetir). */
@@ -182,12 +228,34 @@ function watch(prev: Data, next: Data) {
       const up = done(p) > done(o) || (!!p.ready && !o.ready)
       const pr = progress(p)
       const ratio = p.ready ? 1 : pr?.total ? pr.done / pr.total : 0
-      if (up) { play('check', ratio); if (ratio >= 1 || p.ready) burst(undefined, undefined, 18, 1); else burst(undefined, undefined, 7, 0.55) }
+      if (up) {
+        play('check', ratio)
+        if (ratio >= 1 || p.ready) burst(undefined, undefined, 18, 1)
+        else foldDrop(gameOn(next) && !!next.journey.introAt && xpOf(next.journey) > xpOf(prev.journey))
+      }
       else play('uncheck')
       return
     }
     if (!!o.pinned !== !!p.pinned) { play('pin'); if (p.pinned) ring(); return }
   }
+}
+
+let revealTimer: ReturnType<typeof setTimeout> | undefined
+/**
+ * Troca de aba: a tela nova aparece de dentro de uma mancha de tinta que cresce a partir do toque.
+ * Mede a tela atual (a nova ocupa o mesmo lugar) antes de o React trocar.
+ */
+function reveal() {
+  if (!web || reduced()) return
+  const page = [...document.querySelectorAll<HTMLElement>('[data-page]')].find((x) => x.offsetParent)
+  const h = document.documentElement
+  if (!page || !fresh()) { h.classList.remove('revela'); return }
+  const r = page.getBoundingClientRect()
+  h.style.setProperty('--ox', `${Math.round(lastPoint.x - r.left)}px`)
+  h.style.setProperty('--oy', `${Math.round(lastPoint.y - r.top)}px`)
+  h.classList.remove('revela'); void h.offsetWidth; h.classList.add('revela')
+  clearTimeout(revealTimer)
+  revealTimer = setTimeout(() => h.classList.remove('revela'), 700)
 }
 
 let installed = false
@@ -229,4 +297,5 @@ export function installJuice() {
     if (j) { j.setAttribute('data-just', '1'); setTimeout(() => j.removeAttribute('data-just'), 700) }
   }, true)
   useStore.subscribe((s, p) => { if (s.d !== p.d) watch(p.d, s.d) })
+  useNav.subscribe((s, p) => { if (s.at !== p.at) reveal() })
 }

@@ -11,7 +11,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Shell } from './src/Shell'
 import { initGoogle } from './src/lib/google'
 import { load, useData, useStore } from './src/store'
-import { applyAccent, useColors, web } from './src/theme'
+import { applyAccent, applyDensity, motionReduced, PINK, useColors, web } from './src/theme'
+import { closeOpening } from './src/ui/abertura'
 import { Btn, Txt } from './src/ui/base'
 import { MOTION_CSS } from './src/ui/motion'
 
@@ -27,12 +28,16 @@ if (web) {
 export default function App() {
   const [fonts, fontError] = useFonts({ BarlowCondensed_800ExtraBold, PlusJakartaSans_400Regular, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold })
   const { ready, loadError } = useStore()
-  const accent = useData().settings.accent
+  const { accent, density } = useData().settings
   applyAccent(accent)
+  applyDensity(density)
   const c = useColors()
   useEffect(() => { if (!leaving) load() }, [])
   const ok = (ready || loadError) && (fonts || !!fontError)
-  useEffect(() => { if (ok) SplashScreen.hideAsync().catch(() => {}) }, [ok])
+  useEffect(() => { if (ok) { SplashScreen.hideAsync().catch(() => {}); closeOpening() } }, [ok])
+  // A tela de abertura (no HTML, antes do app carregar) usa a cor e o fundo da última vez.
+  const reduz = motionReduced(useData().settings, web && typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => { if (web && ready) { try { localStorage.setItem('orchid-abertura', JSON.stringify({ cor: PINK, fundo: c.bg, reduz })) } catch {} } }, [ready, accent, c.bg, reduz])
   if (!ok) return null
   return (
     <SafeAreaProvider>
@@ -43,7 +48,7 @@ export default function App() {
           <Txt sub style={{ maxWidth: 440, textAlign: 'center' }}>O arquivo salvo não foi lido. Nada foi apagado. Feche outros programas que possam estar usando a pasta do app e tente de novo.</Txt>
           <Btn kind="pink" label="Tentar de novo" onPress={load} />
         </View>
-      ) : <Shell key={accent ?? 'rosa'} />}
+      ) : <Shell key={`${accent ?? 'rosa'}-${density ?? 'confortavel'}`} />}
     </SafeAreaProvider>
   )
 }

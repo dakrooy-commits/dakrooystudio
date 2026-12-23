@@ -61,7 +61,21 @@ ipcMain.handle('yt:get', (e, url) => { trusted(e); return yt.get(url) })
 ipcMain.handle('yt:request', (e, m, url, type, body) => { trusted(e); return yt.request(m, url, type, body) })
 ipcMain.handle('yt:connectDrive', (e) => { trusted(e); return yt.connectDrive() })
 ipcMain.handle('yt:status', (e) => { trusted(e); return yt.status() })
-ipcMain.handle('upd:check', (e) => { trusted(e); return updates.check() })
+ipcMain.handle('upd:check', (e, o) => { trusted(e); return updates.check({ github: !(o && o.github === false) }) })
+const icone = require('./icone.cjs')
+const baseIcon = () => (process.platform === 'win32' && app.isPackaged ? path.join(process.resourcesPath, 'icon.ico') : path.join(__dirname, '..', 'assets', 'icon.png'))
+ipcMain.handle('icone', (e, dataUrl) => {
+  trusted(e)
+  const file = icone.apply(win, typeof dataUrl === 'string' && dataUrl.startsWith('data:image/png;base64,') ? dataUrl : null, baseIcon(), () => instalar.refreshIcons())
+  return !!file
+})
+ipcMain.handle('upd:prefs', (e, p) => { trusted(e); return p ? updates.setPrefs(p) : updates.prefs() })
+ipcMain.handle('upd:pasta', async (e) => {
+  trusted(e)
+  const r = await dialog.showOpenDialog(win, { title: 'Pasta das versões novas', defaultPath: updates.folders()[0], properties: ['openDirectory'] })
+  if (r.canceled || !r.filePaths[0]) return null
+  return updates.setPrefs({ pasta: r.filePaths[0] })
+})
 ipcMain.handle('upd:install', (e) => { trusted(e); return updates.install((pct) => { if (!e.sender.isDestroyed()) e.sender.send('upd:progress', pct) }) })
 ipcMain.handle('yt:disconnect', (e, which) => { trusted(e); return yt.disconnect(which === 'drive' ? 'drive' : 'yt') })
 /* ---------- atalho global: janelinha de nova ideia ---------- */
@@ -88,7 +102,7 @@ ipcMain.handle('hotkey:set', (e, acc) => {
 })
 ipcMain.on('quick:send', (e, text) => { trusted(e); if (win && !win.isDestroyed()) win.webContents.send('quick:capture', String(text).slice(0, 5000)) })
 if (process.env.ESTUDIO_TEST_QUICK) ipcMain.handle('test:quick', () => openQuick())
-app.on('will-quit', () => globalShortcut.unregisterAll())
+app.on('will-quit', () => { globalShortcut.unregisterAll(); if (booted) updates.atClose() })
 ipcMain.on('notify', (e, title, body) => { trusted(e); if (Notification.isSupported()) new Notification({ title: String(title), body: String(body) }).show() })
 
 const external = (url) => { if (/^https?:\/\//i.test(url)) shell.openExternal(url) }
@@ -97,7 +111,8 @@ function open() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 390, minHeight: 600, show: false, title: 'OrchidStudio', backgroundColor: '#FB3C79', autoHideMenuBar: true,
     // No Windows, a barra de tarefas mostra melhor um .ico com vários tamanhos.
-    icon: process.platform === 'win32' && app.isPackaged ? path.join(process.resourcesPath, 'icon.ico') : path.join(__dirname, '..', 'assets', 'icon.png'),
+    // Cor escolhida em Ajustes → Aparência (já abre com ela, sem piscar o rosa).
+    icon: icone.custom() || baseIcon(),
     webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   })
   win.once('ready-to-show', () => win.show())
