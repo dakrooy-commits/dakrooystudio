@@ -1,7 +1,7 @@
 {
   "name": "estudio-do-canal",
-  "version": "3.4.0",
-  "main": "index.ts",
+  "version": "3.4.1",
+  "main": "electron/main.cjs",
   "dependencies": {
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
     "@expo-google-fonts/plus-jakarta-sans": "^0.4.2",
@@ -27,70 +27,10 @@
     "react-native-web": "^0.21.4",
     "zustand": "^5.1.0"
   },
-  "devDependencies": {
-    "@types/node": "^26.6.12",
-    "@types/react": "~19.3.0",
-    "electron": "^45.8.2",
-    "electron-builder": "^26.18.0",
-    "tsx": "^4.23.16",
-    "typescript": "~6.0.3"
-  },
-  "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "expo start --web",
-    "build:web": "expo export --platform web",
-    "windows": "npm run build:web && electron electron/main.cjs",
-    "test": "tsx --test tests/*.test.ts",
-    "typecheck": "tsc --noEmit",
-    "windows:portatil": "npm run build:web && electron-builder --win portable"
-  },
   "private": true,
   "productName": "Estúdio do canal",
   "description": "Planner de produção para canais do YouTube",
   "author": "Estúdio do canal",
-  "build": {
-    "appId": "br.estudio.canal",
-    "productName": "Estudio do canal",
-    "electronLanguages": [
-      "pt-BR",
-      "en-US"
-    ],
-    "extraMetadata": {
-      "main": "electron/main.cjs"
-    },
-    "files": [
-      "dist/**",
-      "electron/**",
-      "assets/icon.png",
-      "package.json",
-      "!node_modules"
-    ],
-    "directories": {
-      "output": "release"
-    },
-    "win": {
-      "target": [
-        {
-          "target": "portable",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "icon": "assets/icon.ico"
-    },
-    "portable": {
-      "artifactName": "Estudio-do-canal-${version}.exe"
-    },
-    "extraResources": [
-      {
-        "from": "assets/icon.ico",
-        "to": "icon.ico"
-      }
-    ]
-  },
   "updates": {
     "repo": "dakrooy-commits/dakrooystudio"
   }

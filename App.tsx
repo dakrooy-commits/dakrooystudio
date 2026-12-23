@@ -10,8 +10,8 @@ import { View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Shell } from './src/Shell'
 import { initGoogle } from './src/lib/google'
-import { load, useStore } from './src/store'
-import { useColors, web } from './src/theme'
+import { load, useData, useStore } from './src/store'
+import { applyAccent, useColors, web } from './src/theme'
 import { Btn, Txt } from './src/ui/base'
 import { MOTION_CSS } from './src/ui/motion'
 
@@ -20,13 +20,15 @@ SplashScreen.preventAutoHideAsync().catch(() => {})
 const leaving = initGoogle()
 if (web) {
   const s = document.createElement('style')
-  s.textContent = ':focus-visible{outline:3px solid #FB3C79;outline-offset:2px}input:focus-visible,textarea:focus-visible{outline:none}html,body,#root{height:100%}body{overflow:hidden}*{scrollbar-width:thin}' + MOTION_CSS
+  s.textContent = ':focus-visible{outline:3px solid var(--accent, #FB3C79);outline-offset:2px}input:focus-visible,textarea:focus-visible{outline:none}html,body,#root{height:100%}body{overflow:hidden}*{scrollbar-width:thin}' + MOTION_CSS
   document.head.append(s)
 }
 
 export default function App() {
   const [fonts, fontError] = useFonts({ BarlowCondensed_800ExtraBold, PlusJakartaSans_400Regular, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold })
   const { ready, loadError } = useStore()
+  const accent = useData().settings.accent
+  applyAccent(accent)
   const c = useColors()
   useEffect(() => { if (!leaving) load() }, [])
   const ok = (ready || loadError) && (fonts || !!fontError)
@@ -41,7 +43,7 @@ export default function App() {
           <Txt sub style={{ maxWidth: 440, textAlign: 'center' }}>O arquivo salvo não foi lido. Nada foi apagado. Feche outros programas que possam estar usando a pasta do app e tente de novo.</Txt>
           <Btn kind="pink" label="Tentar de novo" onPress={load} />
         </View>
-      ) : <Shell />}
+      ) : <Shell key={accent ?? 'rosa'} />}
     </SafeAreaProvider>
   )
 }

@@ -53,15 +53,17 @@ function shortcuts() {
   if (process.platform !== 'win32') return
   cleanShortcuts()
   const ico = path.join(target(), 'resources', 'icon.ico')
-  const link = { target: path.join(target(), exe()), cwd: target(), description: 'Estúdio do canal', icon: fs.existsSync(ico) ? ico : path.join(target(), exe()), iconIndex: 0, appUserModelId: 'br.estudio.canal' }
+  const link = { target: path.join(target(), exe()), cwd: target(), description: 'OrchidStudio', icon: fs.existsSync(ico) ? ico : path.join(target(), exe()), iconIndex: 0, appUserModelId: 'br.estudio.canal' }
   for (const dir of [app.getPath('desktop'), startMenu()]) {
     // 'create' substitui o atalho existente: atualizar já conserta ícone e caminho.
-    try { shell.writeShortcutLink(path.join(dir, 'Estúdio do canal.lnk'), 'create', link) } catch {}
+    try { shell.writeShortcutLink(path.join(dir, 'OrchidStudio.lnk'), 'create', link) } catch {}
+    // Nome novo (3.4.1): o atalho com o nome antigo sai, para não ficarem dois iguais.
+    for (const old of ['Estúdio do canal.lnk', 'Estudio do canal.lnk']) { try { fs.unlinkSync(path.join(dir, old)) } catch {} }
   }
 }
 function splash() {
   const w = new BrowserWindow({ width: 420, height: 220, frame: false, resizable: false, backgroundColor: '#FB3C79', show: true, webPreferences: { sandbox: true } })
-  w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;height:100vh;display:grid;place-items:center;font:600 18px system-ui;color:#1C181F;background:#FB3C79"><div style="text-align:center">Instalando o Estúdio do canal…<div style="font-weight:400;font-size:14px;margin-top:8px">Só desta vez. Depois ele abre rapidinho.</div></div>'))
+  w.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="margin:0;height:100vh;display:grid;place-items:center;font:600 18px system-ui;color:#1C181F;background:#FB3C79"><div style="text-align:center">Instalando o OrchidStudio…<div style="font-weight:400;font-size:14px;margin-top:8px">Só desta vez. Depois ele abre rapidinho.</div></div>'))
   return w
 }
 function launch() {

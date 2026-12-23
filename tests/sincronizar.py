@@ -49,7 +49,7 @@ with sync_playwright() as p:
         w = cx.new_page(); w.set_default_timeout(8000)
         w.on('pageerror', lambda e: errs.append('WEB ' + str(e)[:300]))
         wb = lambda n, **k: w.get_by_role('button', name=n, **k)
-        w.goto(URL); expect(w.get_by_text('Já usa o Estúdio do canal no PC?')).to_be_visible(); w.screenshot(path=f'{OUT}/s3-iphone-boas-vindas.png')
+        w.goto(URL); expect(w.get_by_text('Já usa o OrchidStudio no PC?')).to_be_visible(); w.screenshot(path=f'{OUT}/s3-iphone-boas-vindas.png')
         man = w.evaluate("fetch(document.querySelector('link[rel=manifest]').href).then(r => r.json())"); assert man['display'] == 'standalone' and man['start_url'] == '/dakrooystudio/'
         wb('Entrar com o Google').click()
         expect(w.get_by_text('Vídeo do PC').first).to_be_visible(timeout=15000); w.wait_for_timeout(800); w.screenshot(path=f'{OUT}/s4-iphone-hoje.png')

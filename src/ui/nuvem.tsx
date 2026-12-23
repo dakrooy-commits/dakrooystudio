@@ -144,7 +144,7 @@ export function WelcomeSync() {
   )
   return (
     <View style={{ gap: 8 }}>
-      <Txt bold>Já usa o Estúdio do canal no PC?</Txt>
+      <Txt bold>Já usa o OrchidStudio no PC?</Txt>
       <Txt v="meta" sub>Entre com a mesma conta pessoal do Google que ligou a sincronização no PC para trazer suas postagens, ideias e roteiros.</Txt>
       <Btn kind="pink" label="Entrar com o Google" onPress={() => webLogin('drive')} style={{ alignSelf: 'flex-start' }} />
       <Err t={g.error} />

@@ -9,7 +9,7 @@ import { clash, conflicts, type MergeChoice, type MergeField } from '../model'
 import { openPost } from '../nav'
 import { mergePosts, useData } from '../store'
 import { resolvePending } from '../sync'
-import { useColors } from '../theme'
+import { PINK, useColors } from '../theme'
 import type { Data, Post } from '../types'
 import { Btn, Cover, Field, Pick, Row, Txt } from './base'
 import { Sheet, toast } from './overlay'
@@ -130,7 +130,7 @@ export function PendingCard() {
   const c = useColors()
   if (!n) return null
   return (
-    <Pressable role="button" onPress={() => useDup.setState({ pending: true })} style={({ hovered }: any) => ({ padding: 12, borderRadius: 16, borderWidth: 2, borderColor: '#FB3C79', backgroundColor: hovered ? c.soft : 'transparent', gap: 2 })}>
+    <Pressable role="button" onPress={() => useDup.setState({ pending: true })} style={({ hovered }: any) => ({ padding: 12, borderRadius: 16, borderWidth: 2, borderColor: PINK, backgroundColor: hovered ? c.soft : 'transparent', gap: 2 })}>
       <Txt bold>{n === 1 ? '1 vídeo do YouTube precisa de você' : `${n} vídeos do YouTube precisam de você`}</Txt>
       <Txt v="meta" sub>Não deu para saber com certeza de qual ficha {n === 1 ? 'ele é' : 'eles são'}. Toque para escolher.</Txt>
     </Pressable>

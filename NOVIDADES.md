@@ -1,3 +1,8 @@
+# Versão 3.4.1: OrchidStudio e cores
+
+- O programa agora se chama OrchidStudio: na janela, nos atalhos do Windows e no app do iPhone. Seus dados, a sincronização e o botão de atualizar continuam os mesmos.
+- Cor de destaque em Ajustes → Aparência: Rosa (a de sempre), Orquídea, Azul, Turquesa, Verde ou Laranja. O app todo muda junto, no tema claro e no escuro, sempre com texto legível. A cor escolhida vale também no iPhone.
+
 # Versão 3.4.0: Missões, campanhas, conquistas e chefões
 
 **Missões (tela Hoje)**

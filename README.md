@@ -1,4 +1,6 @@
-# Estúdio do canal
+# OrchidStudio
+
+(Antes chamado Estúdio do canal: a pasta, o ID do app e o nome interno do programa no Windows continuam com o nome antigo, para os dados, os atalhos fixados e as atualizações seguirem funcionando.)
 
 Organizador de ideias, postagens e lançamentos para um canal do YouTube. Um só código em Expo e React Native: roda no Windows como programa (Electron), no iPhone como app instalado pelo Safari e no celular pelo Expo Go.
 
@@ -144,6 +146,10 @@ XP, níveis e títulos tirados do trabalho real (`src/lib/jornada.ts`). Cada rec
 - **Campanhas** (`src/lib/campanha.ts`): vídeo longo + Shorts ligados. Concluída quando o longo está publicado e os Shorts planejados saíram, ou quando você encerra à mão. Rende a recompensa `campanha:<longo>` uma vez, e só para vídeos publicados depois do início da jornada.
 - **Conquistas** (`src/lib/conquistas.ts`) e **chefões** (`src/lib/chefes.ts`): avaliados junto com o XP depois de toda mudança, a partir dos fatos do canal (`src/lib/fatos.ts`). Desbloqueio é permanente. Na primeira avaliação, o que já valia fica marcado como histórico (sem festa). Na sincronização, vale o desbloqueio de verdade sobre o reconhecimento do outro aparelho.
 
+## Cores
+
+Ajustes → Aparência → Cor de destaque troca o rosa por Orquídea, Azul, Turquesa, Verde ou Laranja (`ACCENTS` e `applyAccent` em `src/theme.ts`). Os tons claros e a cor de texto são calculados para manter contraste de 4,5:1 nos dois temas; o Rosa mantém os tons originais. Sincroniza como os outros ajustes.
+
 ## Vídeos do YouTube e fichas repetidas
 
 O vínculo entre ficha e vídeo é pelo ID do vídeo; depois de ligado, mudar o título no YouTube não cria outra ficha. Para ligar um vídeo novo a uma ficha ainda sem vínculo, o app compara título (igual ou parecido), formato e data. Com um candidato claro, liga sozinho; com dúvida, mostra **"vídeo do YouTube precisa de você"** em Hoje para você escolher a ficha ou criar uma nova. **Mesclar** (na ficha, ou em Ajustes → Procurar fichas duplicadas) junta duas fichas e pode ser desfeito.
@@ -193,6 +199,7 @@ O programa procura versões novas ao abrir e a cada 6 horas. Quando encontra, mo
 - `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e Reduzir animações
 - `tests/missoes.py` e `tests/conquistas.test.ts`: missões das fichas, campanha com resultados e +500 XP uma vez, conquistas e chefões (histórico sem festa, nunca voltam atrás), objetivo personalizado e sincronização
 - `tests/jornada.py` e `tests/jornada.test.ts`: XP sem duplicar, desmarcar corrige, histórico sem XP, PC e iPhone juntos, subir de nível uma vez, modo produtividade
+- `tests/cores.py`: nome OrchidStudio, cor de destaque que muda o app todo, fica salva e vale depois de abrir de novo
 - `tests/suco.py`: sons (contados no Web Audio), botão afundando, faíscas, voo até o menu e os ajustes que desligam
 - `tests/rotina.py`: preparar publicação, adiar, fixar, menu do cartão, recentes, `?nova=`, texto longo como roteiro e sons
 - `tests/analise.test.ts` (no `npm test`): fora da curva, temas, sugestões, experimentos, adiar e preparar publicação

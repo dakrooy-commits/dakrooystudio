@@ -15,10 +15,9 @@ import { LADDERS } from '../lib/chefes'
 import { nameOf } from '../lib/chefes'
 import type { BossMetric } from '../types'
 import type { Data, Post } from '../types'
-import { web } from '../theme'
+import { PINK, web } from '../theme'
 
-const PINK = '#FB3C79'
-const COLORS = [PINK, '#FFB800', '#7C5CFF', '#21C08B', '#FF8A3D', '#4FB3FF']
+const COLORS = () => [PINK, '#FFB800', '#7C5CFF', '#21C08B', '#FF8A3D', '#4FB3FF']
 let lastInput = 0
 let lastPoint = { x: 0, y: 0 }
 let undoing = 0
@@ -38,7 +37,7 @@ function fx() {
 }
 
 /** Faíscas saindo de um ponto. */
-export function burst(x = lastPoint.x, y = lastPoint.y, n = 14, power = 1, colors = COLORS) {
+export function burst(x = lastPoint.x, y = lastPoint.y, n = 14, power = 1, colors = COLORS()) {
   if (!web || reduced()) return
   const l = fx()
   for (let i = 0; i < n; i++) {
@@ -65,7 +64,7 @@ export function rain(n = 70) {
   for (let i = 0; i < n; i++) {
     const s = document.createElement('span')
     const w = 6 + Math.random() * 6
-    s.style.cssText = `position:absolute;left:${Math.random() * 100}%;top:-20px;width:${w}px;height:${w * 0.5}px;border-radius:2px;background:${COLORS[i % COLORS.length]}`
+    s.style.cssText = `position:absolute;left:${Math.random() * 100}%;top:-20px;width:${w}px;height:${w * 0.5}px;border-radius:2px;background:${COLORS()[i % 6]}`
     l.appendChild(s)
     const sway = (Math.random() * 2 - 1) * 120
     s.animate([
@@ -91,7 +90,7 @@ export function flyTo(nav: string) {
   const from = lastPoint.x || lastPoint.y ? lastPoint : { x: innerWidth / 2, y: innerHeight / 2 }
   const tx = nav === 'jornada' ? r.left + r.width / 2 : r.left + 28, ty = r.top + r.height / 2
   const s = document.createElement('span')
-  s.style.cssText = `position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:${PINK};box-shadow:0 0 0 4px rgba(251,60,121,.25)`
+  s.style.cssText = `position:absolute;left:0;top:0;width:14px;height:14px;border-radius:50%;background:${PINK};box-shadow:0 0 0 4px ${PINK}40`
   fx().appendChild(s)
   const mx = (from.x + tx) / 2, my = Math.min(from.y, ty) - 90
   const a = s.animate([
@@ -139,7 +138,7 @@ function journey(prev: Data, next: Data) {
     const beaten = Object.entries(nj.defeated).filter(([k, u]) => !u.hist && !pj.defeated?.[k])
     beaten.forEach(([k], i) => setTimeout(() => {
       const m = k.split(':')[0]
-      showBossDefeat(nameOf(next, k), m === 'custom' ? '#FB3C79' : LADDERS[m as BossMetric]?.color ?? '#FB3C79')
+      showBossDefeat(nameOf(next, k), m === 'custom' ? PINK : LADDERS[m as BossMetric]?.color ?? PINK)
     }, 900 + i * 3800 + (lvUp ? 3400 : 0)))
     // Campanha concluída agora: abre a tela de resultados.
     for (const e of Object.values(nj.events)) {

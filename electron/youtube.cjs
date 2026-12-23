@@ -67,7 +67,7 @@ async function connect(clientId, clientSecret, which = 'yt') {
       if (u.pathname !== '/') { res.writeHead(404).end(); return }
       const good = u.searchParams.get('state') === state && u.searchParams.get('code')
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
-      res.end(`<!doctype html><meta charset="utf-8"><title>Estúdio do canal</title><body style="font-family:system-ui;background:#FB3C79;color:#1C181F;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h1>${good ? 'YouTube conectado' : 'Não deu para conectar'}</h1><p>${good ? 'Pode fechar esta aba e voltar ao Estúdio do canal.' : 'Volte ao Estúdio do canal e tente de novo.'}</p></div>`)
+      res.end(`<!doctype html><meta charset="utf-8"><title>OrchidStudio</title><body style="font-family:system-ui;background:#FB3C79;color:#1C181F;display:grid;place-items:center;height:100vh;margin:0"><div style="text-align:center"><h1>${good ? 'YouTube conectado' : 'Não deu para conectar'}</h1><p>${good ? 'Pode fechar esta aba e voltar ao OrchidStudio.' : 'Volte ao OrchidStudio e tente de novo.'}</p></div>`)
       clearTimeout(timer)
       good ? ok(u.searchParams.get('code')) : no(new Error(u.searchParams.get('error') || 'estado'))
     })

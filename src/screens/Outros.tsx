@@ -13,7 +13,7 @@ import { openPost, root, useNav, type RootName } from '../nav'
 import { search } from '../select'
 import { connect, disconnect, sync } from '../sync'
 import { addPost, capture, makeBackup, readBackup, restoreBackup, setSettings, setUi, today, useData, type Backup } from '../store'
-import { PINK, useColors, useWide, web } from '../theme'
+import { ACCENTS, contrast, PINK, useColors, useWide, web } from '../theme'
 import type { Format, Post, Settings } from '../types'
 import { Avatar, Btn, Field, IconBtn, Line, Link, Page, Pick, Row, Section, Switch, Tag, Txt } from '../ui/base'
 import { Icon, type IconName } from '../ui/Icon'
@@ -136,7 +136,7 @@ export const openYoutube = () => (useGoogle.getState().kind === 'web' ? webLogin
 const STEPS: [string, string][] = [
   ['Crie um projeto', 'Abra o Google Cloud com a conta do canal e crie um projeto. O nome pode ser qualquer um.'],
   ['Ative as duas APIs', 'Em APIs e serviços, Biblioteca, procure e ative a YouTube Data API v3 e a YouTube Analytics API.'],
-  ['Configure o login', 'Em Google Auth Platform, toque em Começar. Use o nome Estúdio do canal, o seu e-mail e o público Externo.'],
+  ['Configure o login', 'Em Google Auth Platform, toque em Começar. Use o nome OrchidStudio, o seu e-mail e o público Externo.'],
   ['Publique o app', 'Em Público-alvo, toque em Publicar app. Em modo de teste, o Google desconecta a cada 7 dias.'],
   ['Crie o cliente', 'Em Clientes, crie um cliente do tipo App para computador. Copie o ID e a chave secreta e cole abaixo.'],
 ]
@@ -166,7 +166,7 @@ function YoutubeSetup() {
       <View style={{ gap: 12 }}>
         {STEPS.map(([t, b], i) => (
           <Row key={t} style={{ gap: 12, alignItems: 'flex-start' }}>
-            <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: '#FB3C79', alignItems: 'center', justifyContent: 'center' }}><Txt v="meta" bold>{i + 1}</Txt></View>
+            <View style={{ width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: PINK, alignItems: 'center', justifyContent: 'center' }}><Txt v="meta" bold>{i + 1}</Txt></View>
             <View style={{ flex: 1 }}><Txt bold>{t}</Txt><Txt v="meta" sub>{b}</Txt></View>
           </Row>
         ))}
@@ -195,7 +195,7 @@ export function UpdateSheet() {
         : <><Btn kind="pink" icon="download" label="Baixar a versão nova" onPress={browser} /><Btn label="Depois" onPress={close} /></>}>
       <Txt sub>Você está na versão {info.current}.</Txt>
       {info.notes ? <View style={{ gap: 4 }}><Txt v="meta" bold>O que mudou</Txt><Txt>{info.notes}</Txt></View> : null}
-      {busy && <View role="progressbar" aria-valuenow={installing} aria-valuemax={100} aria-label="Download da atualização" style={{ height: 6, borderRadius: 3, backgroundColor: '#E3DDE6', overflow: 'hidden' }}><View style={{ width: `${installing}%`, height: 6, backgroundColor: '#FB3C79' }} /></View>}
+      {busy && <View role="progressbar" aria-valuenow={installing} aria-valuemax={100} aria-label="Download da atualização" style={{ height: 6, borderRadius: 3, backgroundColor: '#E3DDE6', overflow: 'hidden' }}><View style={{ width: `${installing}%`, height: 6, backgroundColor: PINK }} /></View>}
       {installed ? <Txt>A versão nova vai abrir em instantes e esta janela fecha sozinha.</Txt>
         : info.canInstall ? <Txt v="meta" sub>O programa baixa a versão nova, instala e abre de novo sozinho. Suas postagens, ajustes e conexões continuam.</Txt>
           : <View style={{ gap: 4 }}>
@@ -244,6 +244,31 @@ const Goals = ({ s }: { s: Settings }) => (
 const Days = ({ s }: { s: Settings }) => (
   <View style={{ gap: 4 }}><Txt v="meta" bold>Dias de postar</Txt><Row wrap style={{ gap: 6 }}>{[1, 2, 3, 4, 5, 6, 0].map((x) => <Btn key={x} small kind={s.days.includes(x) ? 'solid' : 'line'} label={WDL[x].split('-')[0]} onPress={() => setSettings({ days: s.days.includes(x) ? s.days.filter((y) => y !== x) : [...s.days, x] })} />)}</Row></View>
 )
+/** Cor de destaque: seis opções prontas no lugar do rosa. */
+function AccentPicker({ s }: { s: Settings }) {
+  const c = useColors()
+  const cur = s.accent ?? 'rosa'
+  return (
+    <View style={{ gap: 8 }}>
+      <Txt v="meta" bold>Cor de destaque</Txt>
+      <Row wrap role="radiogroup" aria-label="Cor de destaque" style={{ gap: 14 }}>
+        {ACCENTS.map(([id, name, hex]) => {
+          const on = cur === id
+          return (
+            <Pressable key={id} role="radio" aria-checked={on} aria-label={name} onPress={() => setSettings({ accent: id })} style={{ alignItems: 'center', gap: 4, minWidth: 64 }}>
+              <View style={{ width: 44, height: 44, borderRadius: 22, padding: 3, borderWidth: 2, borderColor: on ? c.ink : 'transparent' }}>
+                <View style={{ flex: 1, borderRadius: 18, backgroundColor: hex, alignItems: 'center', justifyContent: 'center' }}>
+                  {on && <Icon name="check" size={18} color={contrast(hex, '#1C181F') >= contrast(hex, '#FFFFFF') ? '#1C181F' : '#FFFFFF'} />}
+                </View>
+              </View>
+              <Txt v="meta" bold={on}>{name}</Txt>
+            </Pressable>
+          )
+        })}
+      </Row>
+    </View>
+  )
+}
 const Theme = ({ s }: { s: Settings }) => <Pick label="Tema" value={s.theme} options={[['claro', 'Claro'], ['escuro', 'Escuro'], ['sistema', 'Sistema']]} onChange={(theme) => setSettings({ theme })} />
 
 export function Ajustes() {
@@ -253,7 +278,7 @@ export function Ajustes() {
   const [bk, setBk] = useState<Backup | null>(null)
   const zones = [...new Set([s.timezone, deviceTz(), ...ZONES])]
   const save = async () => { try { if (await exportText(`estudio-do-canal-${today()}.json`, await makeBackup(), 'application/json')) toast('Backup exportado') } catch { toast('Não deu para exportar o backup') } }
-  const open = async () => { try { const t = await pickText(); if (t) setBk(readBackup(t)) } catch { toast('Esse arquivo não é um backup do Estúdio do canal') } }
+  const open = async () => { try { const t = await pickText(); if (t) setBk(readBackup(t)) } catch { toast('Esse arquivo não é um backup do OrchidStudio') } }
   return (
     <Page k="ajustes" max={720}>
       <Txt v="h1" role="heading">Ajustes</Txt>
@@ -281,7 +306,7 @@ export function Ajustes() {
         <Pick label="Fuso" value={s.timezone} options={zones.map((z) => [z, zoneName(z)] as [string, string])} onChange={(timezone) => setSettings({ timezone })} />
       </Section>
       <Line />
-      <Section title="Aparência"><Theme s={s} /></Section>
+      <Section title="Aparência"><Theme s={s} /><AccentPicker s={s} /></Section>
       <Line />
       <Section title="Jornada do criador">
         <Switch label="Modo jogo (perfil, XP e níveis à mostra)" on={s.game !== false} onChange={(game) => setSettings({ game })} />

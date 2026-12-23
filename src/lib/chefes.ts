@@ -30,7 +30,7 @@ export function nextOf(d: Data, m: BossMetric, f: Facts): Boss | undefined {
 }
 export function customBosses(d: Data, f: Facts): Boss[] {
   return Object.values(d.journey.custom).filter((c) => !c.off && !d.journey.defeated[`custom:${c.id}`])
-    .map((c) => ({ key: `custom:${c.id}`, name: c.name, metric: c.metric, target: c.target, start: 0, value: metric(f, c.metric), color: '#FB3C79', custom: true }))
+    .map((c) => ({ key: `custom:${c.id}`, name: c.name, metric: c.metric, target: c.target, start: 0, value: metric(f, c.metric), color: '', custom: true }))
 }
 
 export interface Bosses { main?: Boss; others: Boss[]; defeated: { key: string; name: string; at: string; hist?: boolean }[] }

@@ -166,6 +166,8 @@ export interface Settings {
   goalShort: number
   goalLongo: number
   theme: 'claro' | 'escuro' | 'sistema'
+  /** Cor de destaque (rosa quando não definida). */
+  accent?: import('./theme').AccentId
   reduceMotion: boolean
   timezone: string
   onboarded: boolean

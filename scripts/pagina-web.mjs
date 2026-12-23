@@ -20,7 +20,7 @@ execSync(`npx expo export --platform web --output-dir ${OUT}`, {
 for (const n of [180, 192, 512]) fs.copyFileSync(path.join('assets', 'web', `icon-${n}.png`), path.join(OUT, `icon-${n}.png`))
 
 const manifest = {
-  name: 'Estúdio do canal', short_name: 'Estúdio', lang: 'pt-BR', start_url: BASE + '/', scope: BASE + '/', display: 'standalone',
+  name: 'OrchidStudio', short_name: 'OrchidStudio', lang: 'pt-BR', start_url: BASE + '/', scope: BASE + '/', display: 'standalone',
   background_color: '#FB3C79', theme_color: '#FB3C79',
   icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: 'icon-512.png', sizes: '512x512', type: 'image/png' }],
 }
@@ -51,7 +51,7 @@ html = html
     `<link rel="apple-touch-icon" href="${BASE}/icon-180.png"/>`,
     '<meta name="apple-mobile-web-app-capable" content="yes"/>',
     '<meta name="mobile-web-app-capable" content="yes"/>',
-    '<meta name="apple-mobile-web-app-title" content="Estúdio"/>',
+    '<meta name="apple-mobile-web-app-title" content="OrchidStudio"/>',
     '<meta name="apple-mobile-web-app-status-bar-style" content="default"/>',
     '<meta name="theme-color" content="#FB3C79"/>',
     `<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('${BASE}/sw.js',{scope:'${BASE}/'}).catch(()=>{}))</script>`,

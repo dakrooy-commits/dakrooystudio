@@ -39,10 +39,10 @@ html.reduz [data-confetti] { display: none }
 @keyframes e-in { from { opacity: 0; transform: translateY(8px) } }
 @keyframes e-up { from { opacity: 0; transform: translateY(12px) scale(.985) } }
 @keyframes e-fade { from { opacity: 0 } }
-@keyframes e-pulse { 0% { transform: scale(1) } 40% { transform: scale(1.025); box-shadow: 0 0 0 3px #FB3C79 } 100% { transform: scale(1) } }
+@keyframes e-pulse { 0% { transform: scale(1) } 40% { transform: scale(1.025); box-shadow: 0 0 0 3px var(--accent, #FB3C79) } 100% { transform: scale(1) } }
 @keyframes e-pop { 0% { transform: scale(.6) } 60% { transform: scale(1.25) } 100% { transform: scale(1) } }
 @keyframes e-spin { to { transform: rotate(-360deg) } }
-[data-over="true"] { outline: 2px dashed #FB3C79; outline-offset: -2px }
+[data-over="true"] { outline: 2px dashed var(--accent, #FB3C79); outline-offset: -2px }
 .e-origem { opacity: .35 }
 .e-fantasma { position: fixed; top: -2000px; left: 0; transform: rotate(2deg); box-shadow: 0 14px 30px rgba(28,24,31,.22); border-radius: 16px; pointer-events: none }
 
@@ -54,7 +54,7 @@ html.reduz [data-confetti] { display: none }
   html:not(.reduz) [data-card]:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(28,24,31,.12) }
   html:not(.reduz) [data-just][aria-pressed="true"] > div { animation: e-boing 420ms cubic-bezier(.3,1.7,.5,1) }
   html:not(.reduz) [data-just][aria-checked="true"] [data-box] { animation: e-boing 440ms cubic-bezier(.3,1.8,.5,1) }
-  html:not(.reduz) [data-just][aria-checked="true"] [data-box]::after { content: ""; position: absolute; inset: -3px; border-radius: 10px; border: 2px solid #FB3C79; animation: e-ring 480ms ease-out forwards; pointer-events: none }
+  html:not(.reduz) [data-just][aria-checked="true"] [data-box]::after { content: ""; position: absolute; inset: -3px; border-radius: 10px; border: 2px solid var(--accent, #FB3C79); animation: e-ring 480ms ease-out forwards; pointer-events: none }
   html:not(.reduz) [data-just][aria-checked="true"] [data-box] svg * { stroke-dasharray: 24; stroke-dashoffset: 24; animation: e-draw 300ms 60ms cubic-bezier(.6,0,.3,1) forwards }
   html:not(.reduz) [data-thumb] { transition: transform 360ms cubic-bezier(.34,1.7,.5,1), width 180ms ease-out }
   html:not(.reduz) [role="switch"][data-press] [data-thumb] { width: 28px !important }

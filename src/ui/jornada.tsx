@@ -164,7 +164,7 @@ export const JourneySheet = memo(function JourneySheet() {
       <BadgeGrid />
       {(() => { const b = bosses(d).main; return b ? (
         <Pressable role="button" aria-label="Abrir os chefões" onPress={() => { close(); useBossUi.setState({ open: true }) }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1.5, borderColor: c.line }}>
-          <Monster color={b.color} size={56} seed={b.target % 97} />
+          <Monster color={b.color || PINK} size={56} seed={b.target % 97} />
           <View style={{ flex: 1 }}><Txt v="meta" bold sub>Chefão principal</Txt><Txt bold>{b.name}</Txt></View>
           <Icon name="chevron-right" size={20} color={c.sub} />
         </Pressable>
@@ -202,7 +202,7 @@ export function showLevelUp(level: number) {
   const title = titleOf(level)
   useLevelUp.setState({ up: { level, title, newTitle: titleOf(level - 1) !== title, id: Date.now() } })
   play('levelup')
-  if (web && !reduced()) setTimeout(() => burst(innerWidth / 2, innerHeight / 2, 34, 2.2, ['#FB3C79', '#2B282F', '#FFB3CB', '#FFFFFF']), 220)
+  if (web && !reduced()) setTimeout(() => burst(innerWidth / 2, innerHeight / 2, 34, 2.2, [PINK, '#2B282F', '#FFFFFF']), 220)
   setTimeout(() => useLevelUp.setState((s) => (s.up?.level === level ? { up: undefined } : s)), 3200)
 }
 /** Chefão derrotado: mancha na cor dele, o monstro com olhos em X e o troféu. */
@@ -210,7 +210,7 @@ export function showBossDefeat(name: string, color: string) {
   const id = Date.now()
   useLevelUp.setState({ up: { level: 0, title: name, newTitle: false, id, boss: { name, color } } })
   play('chefao')
-  if (web && !reduced()) setTimeout(() => { burst(innerWidth / 2, innerHeight / 2, 40, 2.6, [color, '#2B282F', '#FB3C79', '#FFFFFF']) }, 380)
+  if (web && !reduced()) setTimeout(() => { burst(innerWidth / 2, innerHeight / 2, 40, 2.6, [color, '#2B282F', PINK, '#FFFFFF']) }, 380)
   setTimeout(() => useLevelUp.setState((s) => (s.up?.id === id ? { up: undefined } : s)), 3600)
 }
 /** Mancha de tinta que explode no centro com o novo nível. Não bloqueia: dá para seguir clicando. */

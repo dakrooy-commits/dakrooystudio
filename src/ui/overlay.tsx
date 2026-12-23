@@ -2,7 +2,7 @@ import { memo, useEffect, useId, useRef, type ReactNode } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { create } from 'zustand'
-import { useColors, useWide, web } from '../theme'
+import { accentTones, useColors, useWide, web } from '../theme'
 import { Btn, IconBtn, Row, Txt } from './base'
 import { play } from '../lib/som'
 import { markUndo } from './juice'
@@ -121,7 +121,7 @@ export function Overlays() {
             <Txt v="meta" color={c.onSolid} style={{ flexShrink: 1, paddingVertical: 8 }}>{t.text}</Txt>
             {t.action && (
               <Pressable role="button" onPress={() => { useToast.setState({ t: undefined }); if (/^desfazer/i.test(t.action ?? '')) markUndo(); t.run?.() }} style={{ minHeight: 44, paddingHorizontal: 12, justifyContent: 'center' }}>
-                <Txt v="meta" bold color={c.dark ? '#B51950' : '#FF95B7'}>{t.action}</Txt>
+                <Txt v="meta" bold color={c.dark ? accentTones().lightLink : accentTones().darkLink}>{t.action}</Txt>
               </Pressable>
             )}
           </Row>

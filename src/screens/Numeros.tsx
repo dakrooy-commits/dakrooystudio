@@ -62,7 +62,7 @@ export function Numeros() {
   const [fmt, setFmt] = useState<'short' | 'longo' | ''>('')
   const [per, setPer] = useState<'28' | '90' | ''>('')
   const y = d.youtube
-  if (!ytAvailable) return <Page k="numeros"><Txt v="h1" role="heading">Números</Txt><Empty title="Os números do YouTube ficam no programa do PC" body="Conecte o seu canal no Estúdio do canal para Windows, em Ajustes." /></Page>
+  if (!ytAvailable) return <Page k="numeros"><Txt v="h1" role="heading">Números</Txt><Empty title="Os números do YouTube ficam no programa do PC" body="Conecte o seu canal no OrchidStudio para Windows, em Ajustes." /></Page>
   if (!connected) return (
     <Page k="numeros"><Txt v="h1" role="heading">Números</Txt>
       <Empty title="Conecte o seu canal" body="O app passa a marcar sozinho o que foi publicado e mostra visualizações, retenção e inscritos de cada vídeo." cta="Conectar o YouTube" onPress={() => openYoutube()} />

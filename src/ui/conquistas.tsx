@@ -154,7 +154,7 @@ export function BossCard() {
   if (!b) return null
   return (
     <Pressable role="button" aria-label={`Chefão: ${b.name}`} onPress={() => useBossUi.setState({ open: true })} style={({ hovered }: any) => ({ flex: 1, minWidth: 260, padding: 16, gap: 10, borderRadius: 20, borderWidth: 1.5, borderColor: hovered ? c.solid : c.dark ? '#ffffff1a' : c.line, backgroundColor: c.raised, flexDirection: 'row', alignItems: 'center' })}>
-      <View dataSet={{ monster: '1' }}><Monster color={b.color} size={84} seed={b.target % 97} /></View>
+      <View dataSet={{ monster: '1' }}><Monster color={b.color || PINK} size={84} seed={b.target % 97} /></View>
       <View style={{ flex: 1, gap: 6 }}>
         <Txt v="meta" bold sub>Chefão {b.custom ? 'personalizado' : `· ${LADDERS[b.metric].label}`}</Txt>
         <Txt v="h3" numberOfLines={2}>{b.name}</Txt>
@@ -184,7 +184,7 @@ export function BossSheet() {
     <Sheet title="Chefões" onClose={close} width={620}>
       {B.main && (
         <Row style={{ gap: 16, alignItems: 'center' }}>
-          <Monster color={B.main.color} size={110} seed={B.main.target % 97} />
+          <Monster color={B.main.color || PINK} size={110} seed={B.main.target % 97} />
           <View style={{ flex: 1, gap: 6 }}>
             <Txt v="meta" bold sub>Chefão principal</Txt>
             <Txt v="h2">{B.main.name}</Txt>
@@ -197,7 +197,7 @@ export function BossSheet() {
           <Txt v="h3">Outros chefões</Txt>
           {B.others.map((b) => (
             <Row key={b.key} style={{ gap: 12, paddingVertical: 6, borderBottomWidth: 1, borderColor: c.line }}>
-              <Monster color={b.color} size={48} seed={b.target % 97} />
+              <Monster color={b.color || PINK} size={48} seed={b.target % 97} />
               <View style={{ flex: 1 }}>
                 <Txt bold numberOfLines={1}>{b.name}</Txt>
                 <Txt v="meta" sub>{b.value === undefined ? 'Precisa do YouTube conectado' : `${nfmt(b.value)} / ${nfmt(b.target)} ${unitOf(b.metric, b.target)}`}</Txt>
