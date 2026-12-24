@@ -49,6 +49,14 @@ export function JourneyCard() {
   const h = historyOf(d)
   const intro = !d.journey.introAt
   const W = '#FFFFFF', SUB = '#D9D2DD'
+  // Depois de começar, nível e XP ficam no painel de missões (canto) e na barra lateral.
+  // Aqui sobra só o aviso das conquistas reconhecidas do histórico, se ainda não foi visto.
+  if (!intro) {
+    const j = d.journey
+    const hist = Object.values(j.badges).some((u) => u.hist) || Object.values(j.defeated).some((u) => u.hist)
+    if (!j.badgesAt || j.badgesSeen || !hist) return null
+    return <InkBlock seed={7} pad={wide ? 18 : 14} maxLen={30} style={{ marginTop: 8 }}><RecognizedNote onSee={() => useJourneyUi.setState({ open: true })} /></InkBlock>
+  }
   return (
     <InkBlock seed={7} pad={wide ? 22 : 16} maxLen={44} style={{ marginTop: 8 }}>
       <Pressable role="button" aria-label="Abrir a jornada do criador" onPress={() => useJourneyUi.setState({ open: true })}>

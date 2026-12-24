@@ -258,3 +258,24 @@ export function useDrag(data: string | null, onDrop?: (data: string) => void) {
   }, [data, !!onDrop])
   return { ref, over }
 }
+
+/** Título de seção com a explicação escondida: "?" abre uma linha curta (menos texto na tela). */
+export function InfoHead({ t, info, right }: { t: string; info?: string; right?: ReactNode }) {
+  const c = useColors()
+  const [open, setOpen] = useState(false)
+  return (
+    <View style={{ gap: 4 }}>
+      <Row style={{ gap: 8, justifyContent: 'space-between' }}>
+        <Row style={{ gap: 6, flexShrink: 1 }}>
+          <Txt v="h3" role="heading" numberOfLines={1}>{t}</Txt>
+          {info ? <Pressable role="button" aria-label={`Como funciona: ${t}`} aria-expanded={open} onPress={() => setOpen(!open)} hitSlop={10}
+            style={({ hovered }: any) => ({ width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: open || hovered ? c.ink : c.field, alignItems: 'center', justifyContent: 'center' })}>
+            <Txt v="meta" bold style={{ fontSize: 12, lineHeight: 14 }} color={open ? c.ink : c.sub}>?</Txt>
+          </Pressable> : null}
+        </Row>
+        {right}
+      </Row>
+      {open && info ? <Txt v="meta" sub dataSet={{ anim: 'pop' }}>{info}</Txt> : null}
+    </View>
+  )
+}

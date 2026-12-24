@@ -23,7 +23,7 @@ import { InkBlock, inkOf, LiquidBar } from './tinta'
 
 const PHASES: [Campaign['phase'], string][] = [['producao', 'Produção'], ['distribuicao', 'Distribuição'], ['resultados', 'Resultados']]
 
-function XpPill({ xp, done }: { xp: number; done?: boolean }) {
+export function XpPill({ xp, done }: { xp: number; done?: boolean }) {
   const c = useColors()
   return (
     <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 10, backgroundColor: done ? c.sel : inkOf(c.dark) }}>
@@ -32,14 +32,14 @@ function XpPill({ xp, done }: { xp: number; done?: boolean }) {
   )
 }
 
-function run(m: Mission, setFill: (v: boolean) => void) {
+export function run(m: Mission, setFill: (v: boolean) => void) {
   if (m.act === 'abrir' && m.postId) openPost(m.postId)
   else if (m.act === 'ideia') useNav.setState({ capture: true })
   else if (m.act === 'estoque') setFill(true)
   else if (m.act === 'aprendizado') useJourneyUi.setState({ open: true })
 }
 
-function MissionRow({ m, onRun }: { m: Mission; onRun: () => void }) {
+export function MissionRow({ m, onRun }: { m: Mission; onRun: () => void }) {
   const c = useColors()
   const t = today()
   const w = m.progress ? `${m.progress[0]}/${m.progress[1]}` : undefined
@@ -61,7 +61,7 @@ function MissionRow({ m, onRun }: { m: Mission; onRun: () => void }) {
   )
 }
 
-function doneText(d: Data, e: JEvent) {
+export function doneText(d: Data, e: JEvent) {
   const p = e.ref ? d.posts.find((x) => x.id === e.ref) : undefined
   return `${e.kind === 'passo' ? stepLabel(e.step ?? '') : LABEL[e.kind]}${p ? ` · ${p.title}` : ''}`
 }

@@ -26,7 +26,7 @@ with sync_playwright() as p:
         g.wait_for_timeout(500); d0 = dados(); assert d0['journey']['events']['passo:L:roteiro']['hist'] and xp() == 0, d0['journey']
         ok('primeira vez: apresenta a jornada e reconhece o que já existia, sem XP')
         btn('Começar a jornada').click(); g.wait_for_timeout(500)
-        expect(g.get_by_text('Sua jornada começa agora.')).to_have_count(0); expect(g.get_by_text(re.compile(r'^1 dia de jornada'))).to_be_visible(); ok('começar a jornada')
+        expect(g.get_by_text('Sua jornada começa agora.')).to_have_count(0); expect(g.locator('[data-missoes-botao]')).to_be_visible(); ok('começar a jornada: o cartão sai e as missões ficam no canto')
         g.keyboard.press('Control+3'); btn('Abrir As skins mais caras').first.click()
         g.get_by_role('checkbox', name=re.compile('Edição')).click(); g.wait_for_timeout(300)
         assert '+150 XP' in floats(), floats(); shot('j2-xp'); g.wait_for_timeout(700); assert xp() == 150, xp()

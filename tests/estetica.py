@@ -63,8 +63,8 @@ with sync_playwright() as p:
         g.get_by_role('link', name='Postagens', exact=True).click(); g.wait_for_timeout(500); btn('Abrir Vídeo do setup').first.click()
         g.get_by_role('checkbox', name=re.compile('Grava')).click(); g.wait_for_timeout(40)
         n = g.evaluate("[...document.querySelectorAll('body > div[aria-hidden] span')].filter(s => s.style.opacity === '0.22' || s.style.borderRadius === '14px').length")
-        assert n >= 1, n; g.wait_for_timeout(1900)
-        assert g.evaluate("document.querySelectorAll('body > div[aria-hidden] span').length") == 0
+        assert n >= 1, n; g.wait_for_timeout(2800)
+        left = g.evaluate("[...document.querySelectorAll('body > div[aria-hidden] span')].map(s => s.style.cssText.slice(0, 90))"); assert not left, left
         ok('passo concluído: a linha se dobra numa gota que cai e respinga')
         g.keyboard.press('Escape')
         # animações reduzidas

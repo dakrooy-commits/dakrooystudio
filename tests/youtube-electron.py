@@ -29,7 +29,13 @@ with sync_playwright() as p:
         expect(g.get_by_text(re.compile('Canal do Jota')).first).to_be_visible(); g.wait_for_timeout(800); shot('y3-numeros')
         expect(g.get_by_text('12,9 mil')).to_be_visible(); ok('conecta, lê o canal e mostra os números')
         # 3.0: seções novas, dados das primeiras 48 h / 7 dias, experimento
+        expect(g.get_by_role('tab', name='Resumo')).to_have_attribute('aria-selected', 'true'); expect(g.get_by_text('Destaques', exact=True)).to_be_visible()
+        assert g.get_by_text('Fora da curva', exact=True).count() == 0
+        g.get_by_role('tab', name='Vídeos').click(); expect(btn(re.compile('^Abrir Quanto custa'))).to_be_visible(); expect(g.get_by_role('button', name='Shorts', exact=True)).to_be_visible()
+        g.get_by_role('tab', name='Análises').click()
         expect(g.get_by_text('Fora da curva', exact=True)).to_be_visible(); expect(g.get_by_text('Experimentos', exact=True)).to_be_visible()
+        btn('Como funciona: Fora da curva').click(); expect(g.get_by_text(re.compile('^Comparados com vídeos do mesmo formato'))).to_be_visible()
+        ok('Números em abas: Resumo, Vídeos e Análises; explicações só no "?"')
         expect(g.get_by_text(re.compile('Ainda faltam dados|mais visualizações que a mediana|Nenhum vídeo muito acima')).first).to_be_visible()
         st = json.loads(ctl()); assert st.get('earlyCalls', 0) >= 1, st.get('earlyCalls')
         btn('Novo experimento').click(); g.get_by_label('Hipótese').fill('Shorts curtos retêm melhor?'); btn('Criar', exact=True).click()
@@ -45,7 +51,7 @@ with sync_playwright() as p:
         btn(re.compile('^Abrir Quanto custa')).click(); expect(g.get_by_text('No YouTube', exact=True)).to_be_visible(); expect(g.get_by_label('Anotações')).to_have_value('minha legenda'); expect(g.get_by_text('72%', exact=False)).to_be_visible(); shot('y5-ficha'); btn('Pronto', exact=True).click()
         expect(btn(re.compile('^Abrir Skin nova'))).to_be_visible(); assert btn(re.compile('^Abrir Rascunho')).count() == 0
         ok('liga pelo título sem duplicar, mantém a nota, importa agendado e ignora rascunho')
-        link('Hoje', exact=True).click(); g.wait_for_timeout(300); shot('y6-hoje'); expect(g.get_by_text('Últimos 28 dias no YouTube')).to_be_visible()
+        link('Hoje', exact=True).click(); g.wait_for_timeout(300); shot('y6-hoje'); expect(g.get_by_text('YouTube, 28 dias')).to_be_visible()
         g.evaluate('setTimeout(()=>window.close(),300)'); q.wait(20)
         # reabrir: continua conectado; Analytics desligada vira aviso
         ctl(analyticsOn=False)

@@ -8,17 +8,33 @@ import { openPost } from '../nav'
 import { get, setPost, setUi, today, useData } from '../store'
 import { mix, PINK, useColors } from '../theme'
 import type { Post } from '../types'
-import { Btn, Link, Pick, Row, Txt } from './base'
+import { Btn, InfoHead, Link, Pick, Row, Txt } from './base'
 import { DateButton } from './dates'
 import { Bar } from './familia'
 import { play } from '../lib/som'
 import { rain } from './juice'
 import { LearnField } from './jornada'
-import { Icon } from './Icon'
+import { Icon, type IconName } from './Icon'
 import { Sheet, toast } from './overlay'
 import { compact } from './post'
 
 const box = (c: ReturnType<typeof useColors>) => ({ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.line, gap: 6 })
+/** Aviso de uma linha (tela Hoje): ícone, assunto, valor e, se tiver, uma ação. */
+export function NoteRow({ icon, label, value, onPress, action, aria }: { icon: IconName; label: string; value?: string; onPress?: () => void; action?: [string, () => void]; aria?: string }) {
+  const c = useColors()
+  return (
+    <Row style={{ gap: 8 }}>
+      <Pressable role="button" aria-label={aria ?? [label, value].filter(Boolean).join(': ')} onPress={onPress} disabled={!onPress}
+        style={({ hovered }: any) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingHorizontal: 10, marginHorizontal: -10, borderRadius: 12, backgroundColor: hovered && onPress ? c.soft : 'transparent' })}>
+        <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.sel, alignItems: 'center', justifyContent: 'center' }}><Icon name={icon} size={15} color={c.link} /></View>
+        <Txt numberOfLines={1} style={{ flex: 1 }}>{label}</Txt>
+        {value ? <Txt v="meta" sub numberOfLines={1} style={{ flexShrink: 0, maxWidth: '45%' }}>{value}</Txt> : null}
+        {onPress && !action ? <Icon name="chevron-right" size={16} color={c.sub} /> : null}
+      </Pressable>
+      {action && <Btn small kind="pink" label={action[0]} onPress={action[1]} />}
+    </Row>
+  )
+}
 const t18 = (day: string) => toIso(day, '18:00', get().settings.timezone)
 /** Põe a ficha no dia (18h). Ideia vira Fazendo. Devolve desfazer. */
 function place(p: Post, day: string) {
@@ -36,20 +52,16 @@ export function EstoqueCard() {
   const s = stock(d, today())
   const total = s.agendados.length + s.prontosSemData.length + s.producao.length + s.planejados.length
   if (!total && !s.vazios.length) return null
+  const weeks = s.semanas === null ? undefined : s.semanas >= 1 ? `≈ ${Math.floor(s.semanas * 10) / 10} semana${s.semanas >= 2 ? 's' : ''}` : 'menos de 1 semana'
   return (
     <>
-      <Pressable role="button" aria-label="Estoque de Shorts, ver detalhes" onPress={() => setOpen('det')} style={({ hovered }: any) => ({ ...box(c), backgroundColor: hovered ? c.soft : 'transparent' })}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Txt v="meta" sub>Estoque de Shorts</Txt>
-          {s.semanas !== null && <Txt v="meta" bold>{s.semanas >= 1 ? `≈ ${Math.floor(s.semanas * 10) / 10} semana${s.semanas >= 2 ? 's' : ''}` : 'menos de 1 semana'}</Txt>}
-        </Row>
-        <Txt bold>{s.agendados.length} agendado{s.agendados.length === 1 ? '' : 's'} · {s.prontosSemData.length} pronto{s.prontosSemData.length === 1 ? '' : 's'} sem data · {s.producao.length} em produção</Txt>
-        {s.mensagem ? <Txt v="meta" sub>{s.mensagem}</Txt> : null}
-      </Pressable>
-      {s.prontosSemData.length > 0 && s.vazios.length > 0 && <Btn small kind="pink" icon="calendar" label="Preencher dias vazios" onPress={() => setOpen('fill')} style={{ alignSelf: 'flex-start' }} />}
+      <NoteRow icon="package" label="Estoque de Shorts" value={weeks} aria="Estoque de Shorts, ver detalhes" onPress={() => setOpen('det')}
+        action={s.prontosSemData.length > 0 && s.vazios.length > 0 ? ['Preencher dias vazios', () => setOpen('fill')] : undefined} />
       {open === 'det' && (
         <Sheet title="Estoque de Shorts" onClose={() => setOpen(null)} width={600}>
-          <Txt sub>Conta cada Short uma vez. Pronto = marcado como pronto, com todos os passos feitos, ou agendado.</Txt>
+          <Txt bold>{s.agendados.length} agendado{s.agendados.length === 1 ? '' : 's'} · {s.prontosSemData.length} pronto{s.prontosSemData.length === 1 ? '' : 's'} sem data · {s.producao.length} em produção</Txt>
+          {s.mensagem ? <Txt sub>{s.mensagem}</Txt> : null}
+          <Txt v="meta" sub>Conta cada Short uma vez. Pronto = marcado como pronto, com todos os passos feitos, ou agendado.</Txt>
           {([['Agendados', s.agendados], ['Prontos sem data', s.prontosSemData], ['Em produção', s.producao], ['Planejados (ideias)', s.planejados]] as [string, Post[]][]).map(([l, xs]) => (
             <View key={l} style={{ gap: 2 }}>
               <Txt v="meta" bold>{l} ({xs.length})</Txt>
@@ -157,25 +169,22 @@ export function RecapCard() {
   const s = stock(d, t)
   const op = reuse(d, t)[0]
   return (
-    <View style={box(c)}>
-      <Pressable role="button" aria-expanded={open} onPress={() => setOpen(!open)} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 }}>
-        <Txt v="meta" sub style={{ flex: 1 }}>Resumo da semana passada ({shortDay(r.start)} a {shortDay(r.end)})</Txt>
-        <Icon name={open ? 'chevron-down' : 'chevron-right'} size={16} color={c.sub} />
-      </Pressable>
-      <Txt bold>{r.longo} longo{r.longo === 1 ? '' : 's'} e {r.short} Short{r.short === 1 ? '' : 's'} publicados{r.metaBatida === null ? '' : r.metaBatida ? ' · meta batida' : ' · meta não batida'}</Txt>
+    <>
+      <NoteRow icon="calendar-check" label="Resumo da semana passada" value={`${r.longo} longo${r.longo === 1 ? '' : 's'} e ${r.short} Short${r.short === 1 ? '' : 's'}`} onPress={() => setOpen(true)} />
       {open && (
-        <View style={{ gap: 6 }}>
-          {r.melhor && <Link label={`Melhor: ${r.melhor.title} (${compact(r.melhor.stats?.views ?? r.melhor.yt?.views ?? 0)} visualizações)`} onPress={() => openPost(r.melhor!.id)} />}
+        <Sheet title={`Semana de ${shortDay(r.start)} a ${shortDay(r.end)}`} onClose={() => setOpen(false)} width={560}>
+          <Txt bold>{r.longo} longo{r.longo === 1 ? '' : 's'} e {r.short} Short{r.short === 1 ? '' : 's'} publicados{r.metaBatida === null ? '' : r.metaBatida ? ' · meta batida' : ' · meta não batida'}</Txt>
+          {r.melhor && <Link label={`Melhor: ${r.melhor.title} (${compact(r.melhor.stats?.views ?? r.melhor.yt?.views ?? 0)} visualizações)`} onPress={() => { setOpen(false); openPost(r.melhor!.id) }} />}
           {r.inscritos !== null && <Txt v="meta">{r.inscritos >= 0 ? '+' : ''}{r.inscritos.toLocaleString('pt-BR')} inscritos na semana</Txt>}
           <Txt v="meta">Estoque: {s.agendados.length} Shorts agendados e {s.prontosSemData.length} prontos sem data</Txt>
           {r.proximos.length > 0 && <Txt v="meta">Próximos: {r.proximos.map((p) => `${p.title || 'Sem título'} (${shortDay(dayOf(p.date!, d.settings.timezone))})`).join(', ')}</Txt>}
           {(op || s.mensagem) && <Txt v="meta" bold>Para esta semana</Txt>}
           {s.mensagem && <Txt v="meta">{s.mensagem}</Txt>}
-          {op && <Link label={`${op.post.title}: ${op.reason}`} onPress={() => openPost(op.post.id)} />}
+          {op && <Link label={`${op.post.title}: ${op.reason}`} onPress={() => { setOpen(false); openPost(op.post.id) }} />}
           <LearnField />
-        </View>
+        </Sheet>
       )}
-    </View>
+    </>
   )
 }
 
@@ -185,13 +194,7 @@ export function OportunidadeCard() {
   const c = useColors()
   const op = reuse(d, today())[0]
   if (!op) return null
-  return (
-    <Pressable role="button" onPress={() => openPost(op.post.id)} style={({ hovered }: any) => ({ ...box(c), backgroundColor: hovered ? c.soft : 'transparent' })}>
-      <Txt v="meta" sub>Oportunidade</Txt>
-      <Txt bold numberOfLines={2}>{op.post.title}</Txt>
-      <Txt v="meta" sub>Ainda pode render Shorts: {op.reason}. Toque para criar.</Txt>
-    </Pressable>
-  )
+  return <NoteRow icon="repeat" label={op.post.title || 'Sem título'} value="pode render Shorts" aria={`Oportunidade: ${op.post.title} ainda pode render Shorts (${op.reason})`} onPress={() => openPost(op.post.id)} />
 }
 
 /** Números: vídeos longos para reaproveitar. */
@@ -202,8 +205,7 @@ export function ReuseSection() {
   if (!xs.length) return null
   return (
     <View style={{ gap: 8 }}>
-      <Txt v="h3" role="heading">Para reaproveitar</Txt>
-      <Txt v="meta" sub>Vídeos longos que voltaram a crescer ou ainda têm poucos Shorts. O app não escolhe os trechos: isso fica no seu programa de cortes.</Txt>
+      <InfoHead t="Para reaproveitar" info="Vídeos longos que voltaram a crescer ou ainda têm poucos Shorts. O app não escolhe os trechos: isso fica no seu programa de cortes." />
       {xs.map((x) => (
         <Row key={x.post.id} wrap style={{ gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }}>
           <View style={{ flexGrow: 1, flexBasis: 240 }}>

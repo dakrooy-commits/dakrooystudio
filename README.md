@@ -140,6 +140,12 @@ Os Shorts são cortes dos vídeos longos. Na ficha do longo, **Shorts deste víd
 
 XP, níveis e títulos tirados do trabalho real (`src/lib/jornada.ts`). Cada recompensa é um evento com chave fixa (`passo:<ficha>:<passo>`, `publicado:yt:<vídeo>`, `meta:<semana>`...) guardado em `journey.events`. Depois de toda mudança, `reconcile` compara o estado das fichas com o registro: dá o que é novo, religa o que voltou e desliga o que foi desmarcado (a ficha ainda existe). Excluir não tira XP. Na primeira vez, tudo que já existia vira histórico, sem XP; vídeos antigos importados do YouTube depois também não contam. Cada evento guarda o próprio XP e a versão das regras, então mudar os valores não mexe no que já foi ganho. Na sincronização, vale por evento a mudança mais recente, e XP de verdade vence o registro de histórico do outro aparelho. O modo jogo só esconde ou mostra; o registro é o mesmo.
 
+## Telas Hoje e Números
+
+- **Hoje** mostra o cartaz do que fazer agora, a agenda (uma coluna) e a semana com avisos de uma linha (`NoteRow` em `src/ui/constancia.tsx`).
+- **Missões no canto** (`src/ui/dock.tsx`): botão de tinta que abre o painel com mola ao passar o mouse (ou ao tocar). Abas Diárias, Semanais e Objetivos. As animações ficam em `src/ui/motion.ts` (`e-mola`, `e-mrow`).
+- **Números** em três abas (Resumo, Vídeos e Análises). As explicações ficam escondidas no "?" (`InfoHead` em `src/ui/base.tsx`).
+
 ## Missões, campanhas, conquistas e chefões
 
 - **Missões** (`src/lib/missoes.ts`): calculadas na hora a partir das fichas, metas e estoque; não são guardadas. Só as dispensadas e o dia comemorado ficam na jornada.
@@ -211,7 +217,7 @@ Pronto. O programa olha a pasta `release` do projeto no OneDrive a cada 2 minuto
 - `tests/fluidez.py`: Ctrl+K com ações, Ctrl+1 a 6, animações, arrastar e animações reduzidas
 - `tests/estetica.py`: abertura, cor livre, ícone da aba, meia-noite, fundo, compacto, troca de aba com tinta, passo que vira gota e os três níveis de animação
 - `tests/pasta-electron.py`: atualização sozinha pela pasta release (arquivo pela metade, hash errado, instalar ao fechar, só quando eu pedir) e o ícone na cor (`.ico`)
-- `tests/missoes.py` e `tests/conquistas.test.ts`: missões das fichas, campanha com resultados e +500 XP uma vez, conquistas e chefões (histórico sem festa, nunca voltam atrás), objetivo personalizado e sincronização
+- `tests/missoes.py` (também o painel de missões no canto) e `tests/conquistas.test.ts`: missões das fichas, campanha com resultados e +500 XP uma vez, conquistas e chefões (histórico sem festa, nunca voltam atrás), objetivo personalizado e sincronização
 - `tests/jornada.py` e `tests/jornada.test.ts`: XP sem duplicar, desmarcar corrige, histórico sem XP, PC e iPhone juntos, subir de nível uma vez, modo produtividade
 - `tests/cores.py`: nome OrchidStudio, cor de destaque que muda o app todo, fica salva e vale depois de abrir de novo
 - `tests/suco.py`: sons (contados no Web Audio), botão afundando, faíscas, voo até o menu e os ajustes que desligam

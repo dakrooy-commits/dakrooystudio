@@ -1,3 +1,17 @@
+# Versão 3.6.0: Telas mais calmas
+
+**Hoje**
+- As missões saíram do meio da tela: agora ficam num botão de tinta no canto. Passe o mouse (ou toque) e o painel abre com um pulo de mola, com as abas Diárias, Semanais e Objetivos (campanha atual e chefão). Clicar no botão deixa o painel fixo aberto; Esc fecha.
+- O botão mostra quantas missões faltam hoje e um anel com o quanto já foi feito.
+- O cartão da jornada só aparece antes de começar. Depois, nível e XP ficam no painel de missões e na barra lateral.
+- Agenda numa coluna só: fixadas, atrasados, próximos (até 4) e "sem data" com "Mostrar todas".
+- Os cartões da semana viraram avisos de uma linha (estoque, oportunidade, YouTube, resumo da semana, AutoEdit). Os detalhes abrem ao tocar.
+
+**Números**
+- Três abas: Resumo, Vídeos e Análises.
+- Resumo: visualizações dos 28 dias em destaque com o gráfico, três números menores, até 3 destaques e os 3 melhores vídeos dos últimos 90 dias.
+- Bem menos texto: as explicações ficam no "?" ao lado de cada título, e seções vazias não aparecem mais.
+
 # Versão 3.5.0: Personalização, animações e atualização sozinha
 
 **Atualiza sozinho**

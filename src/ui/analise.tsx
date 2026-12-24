@@ -1,20 +1,21 @@
 /** Seções da tela Números: insights, fora da curva, famílias, temas e experimentos. */
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { evalExperiment, families, insights, METRIC, outliers, themes, type Insight, type Metric } from '../lib/analise'
 import { openPost } from '../nav'
 import { addExperiment, addPost, createContinuation, removeExperiment, setExperiment, today, useData } from '../store'
 import { useColors } from '../theme'
 import type { Experiment } from '../types'
-import { Btn, Chip, Field, IconBtn, Pick, Row, Txt } from './base'
+import { Btn, Chip, Field, IconBtn, InfoHead, Link, Pick, Row, Txt } from './base'
 import { Dot } from './familia'
 import { familyColor } from '../lib/familia'
 import { ask, Sheet, toast } from './overlay'
 import { compact } from './post'
+import { Icon } from './Icon'
 
 type F = 'short' | 'longo' | ''
 const box = (c: ReturnType<typeof useColors>) => ({ padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.line, gap: 4 })
-const H = ({ t, sub }: { t: string; sub?: string }) => <View style={{ gap: 2 }}><Txt v="h3" role="heading">{t}</Txt>{sub ? <Txt v="meta" sub>{sub}</Txt> : null}</View>
+const H = ({ t, sub, right }: { t: string; sub?: string; right?: React.ReactNode }) => <InfoHead t={t} info={sub} right={right} />
 
 export function runInsight(a: NonNullable<Insight['action']>) {
   if (a.kind === 'abrir' && a.postId) openPost(a.postId)
@@ -22,26 +23,38 @@ export function runInsight(a: NonNullable<Insight['action']>) {
   else if (a.kind === 'ideia') openPost(addPost({ stage: 'ideia', title: '', tema: a.tema ?? '' }))
 }
 
-export function InsightsSection() {
+export function InsightsSection({ max = 3 }: { max?: number }) {
   const d = useData()
   const c = useColors()
-  const xs = insights(d, today())
+  const xs = insights(d, today()).slice(0, max)
   return (
     <View style={{ gap: 8 }}>
-      <H t="O que fazer com os números" sub="Poucas observações, cada uma com o dado que a justifica. Nada aqui é garantia." />
-      {!xs.length && <Txt sub>Ainda sem observações seguras. Elas aparecem quando houver vídeos suficientes para comparar.</Txt>}
+      <H t="Destaques" sub="Poucas observações, cada uma com o dado que a justifica. Nada aqui é garantia." />
+      {!xs.length && <Txt v="meta" sub>Nada para destacar ainda. Aparece quando houver vídeos suficientes para comparar.</Txt>}
       {xs.map((x) => (
-        <View key={x.id} style={box(c)}>
-          <Txt bold>{x.title}</Txt>
-          <Txt v="meta">{x.why}</Txt>
-          {x.limit ? <Txt v="meta" sub>{x.limit}</Txt> : null}
-          {x.action && <Btn small label={x.action.label} onPress={() => runInsight(x.action!)} style={{ alignSelf: 'flex-start', marginTop: 4 }} />}
+        <View key={x.id} style={{ ...box(c), flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ width: 34, height: 34, borderRadius: 17, backgroundColor: c.sel, alignItems: 'center', justifyContent: 'center' }}><Icon name="sparkles" size={16} color={c.link} /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Txt bold numberOfLines={2}>{x.title}</Txt>
+            <Txt v="meta" sub numberOfLines={2} accessibilityHint={x.limit || undefined}>{x.why}</Txt>
+          </View>
+          {x.action && <Btn small label={x.action.label} onPress={() => runInsight(x.action!)} />}
         </View>
       ))}
     </View>
   )
 }
 
+/** "Ainda faltam dados", com o detalhe escondido atrás de "Por quê?". */
+function Missing({ text }: { text: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <View style={{ gap: 4 }}>
+      <Row style={{ gap: 8 }}><Txt v="meta" sub>Ainda faltam dados para comparar.</Txt><Link label={open ? 'Esconder' : 'Por quê?'} onPress={() => setOpen(!open)} /></Row>
+      {open && <Txt v="meta" sub>{text}</Txt>}
+    </View>
+  )
+}
 export function OutliersSection({ fmt }: { fmt: F }) {
   const d = useData()
   const c = useColors()
@@ -49,7 +62,7 @@ export function OutliersSection({ fmt }: { fmt: F }) {
   return (
     <View style={{ gap: 8 }}>
       <H t="Fora da curva" sub="Comparados com vídeos do mesmo formato na mesma idade (48 horas, 7 dias) ou na retenção." />
-      {o.missing && <Txt v="meta" sub>{o.missing}</Txt>}
+      {o.missing && <Missing text={o.missing} />}
       {!o.items.length && !o.missing && <Txt v="meta" sub>Nenhum vídeo muito acima do seu padrão agora.</Txt>}
       {o.items.map((x) => (
         <Row key={x.post.id} wrap style={{ gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }}>
@@ -72,8 +85,7 @@ export function FamiliesSection() {
       {xs.map((f) => (
         <Pressable key={f.post.id} role="link" onPress={() => openPost(f.post.id)} style={({ hovered }: any) => ({ ...box(c), backgroundColor: hovered ? c.soft : 'transparent' })}>
           <Row style={{ gap: 6 }}><Dot color={familyColor(f.post.id)} /><Txt bold numberOfLines={1} style={{ flex: 1 }}>{f.post.title}</Txt><Txt bold>{compact(f.total)}</Txt></Row>
-          <Txt v="meta">Longo {compact(f.longViews)} · {f.shorts} Short{f.shorts > 1 ? 's' : ''} {compact(f.shortViews)} ({Math.round(f.shortShare * 100)}% das visualizações) · {f.subs >= 0 ? '+' : ''}{f.subs.toLocaleString('pt-BR')} inscritos · {compact(f.likes)} curtidas</Txt>
-          {f.best && <Txt v="meta" sub>Melhor Short: {f.best.title} ({compact(f.best.stats?.views ?? f.best.yt?.views ?? 0)})</Txt>}
+          <Txt v="meta" sub>Longo {compact(f.longViews)} · {f.shorts} Short{f.shorts > 1 ? 's' : ''} {compact(f.shortViews)} · {f.subs >= 0 ? '+' : ''}{f.subs.toLocaleString('pt-BR')} inscritos</Txt>
         </Pressable>
       ))}
     </View>
@@ -84,10 +96,10 @@ export function ThemesSection({ fmt }: { fmt: F }) {
   const d = useData()
   const c = useColors()
   const xs = themes(d, fmt || undefined)
+  if (!xs.length) return null
   return (
     <View style={{ gap: 8 }}>
       <H t="Por tema" sub="Usa o campo Tema das fichas. Temas com pelo menos 2 vídeos publicados." />
-      {!xs.length && <Txt v="meta" sub>Preencha o Tema nas fichas para comparar assuntos.</Txt>}
       {xs.map((t) => (
         <Row key={t.tema} wrap style={{ gap: 12, paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }}>
           <Txt bold style={{ flexGrow: 1, flexBasis: 160 }}>{t.tema} <Txt v="meta" sub>({t.n} vídeos)</Txt></Txt>
@@ -134,8 +146,7 @@ export function ExperimentsSection() {
   const [f, setF] = useState<'short' | 'longo'>('short')
   return (
     <View style={{ gap: 8 }}>
-      <Row style={{ justifyContent: 'space-between', gap: 8 }}><H t="Experimentos" sub="Uma hipótese, os vídeos do teste e o seu padrão. Diferença não é prova de causa." /><Btn small icon="plus" label="Novo experimento" onPress={() => setOpen(true)} /></Row>
-      {!d.experiments.length && <Txt v="meta" sub>Exemplo: “Shorts de até 25 segundos retêm melhor?”, comparando a retenção.</Txt>}
+      <H t="Experimentos" sub="Uma hipótese, os vídeos do teste e o seu padrão. Diferença não é prova de causa. Exemplo: “Shorts de até 25 segundos retêm melhor?”, comparando a retenção." right={<Btn small icon="plus" label="Novo experimento" onPress={() => setOpen(true)} />} />
       {d.experiments.map((e) => <ExperimentCard key={e.id} e={e} />)}
       {open && (
         <Sheet title="Novo experimento" onClose={() => setOpen(false)} footer={<><Btn kind="pink" label="Criar" disabled={!t.trim()} onPress={() => { addExperiment({ title: t.trim(), metric: m, format: f }); setOpen(false); setT('') }} /><Btn label="Cancelar" onPress={() => setOpen(false)} /></>}>

@@ -24,6 +24,7 @@ import { DupesSheet, MergeSheet, PendingSheet } from './ui/duplicadas'
 import { reading } from './ui/roteiro'
 import { flyTo, installJuice } from './ui/juice'
 import { applyIcon } from './ui/icone'
+import { MissionsDock } from './ui/dock'
 import { JourneySheet, LevelAvatar, LevelUpHost, useJourneyUi } from './ui/jornada'
 import { BadgeToastHost, BossSheet } from './ui/conquistas'
 import { CampaignResultsHost } from './ui/missoes'
@@ -241,6 +242,7 @@ export function Shell() {
         </View>
       </View>
       {!wide && <Tabs />}
+      {at === 'hoje' && <MissionsDock bottom={wide ? 26 : 78 + inset.bottom} />}
       <PostSheet />
       <MergeSheet />
       <DupesSheet />

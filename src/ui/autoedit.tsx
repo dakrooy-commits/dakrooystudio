@@ -9,6 +9,7 @@ import { PINK, useColors } from '../theme'
 import type { Post, Sugestao } from '../types'
 import { Bar, Btn, Pick, Row, Tag, Txt } from './base'
 import { Icon } from './Icon'
+import { NoteRow } from './constancia'
 import { toast } from './overlay'
 
 const dur = (s: number) => { const t = Math.round(s); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
@@ -110,12 +111,6 @@ export function AeHoje() {
   const ligado = xs.length === 1 && xs[0].postId && d.posts.some((p) => p.id === xs[0].postId) ? xs[0].postId : null
   const sug = d.posts.filter((p) => p.sugestao).length
   const txt = `AutoEdit: ${xs.length ? plural(xs.length, 'vídeo em edição', 'vídeos em edição') : 'nada em edição'}`
-  return (
-    <Pressable role="link" aria-label={txt} onPress={() => (ligado ? openPost(ligado) : root('postagens'))}
-      style={({ hovered }: any) => ({ marginTop: 8, padding: 12, borderRadius: 16, borderWidth: 1, borderColor: c.line, backgroundColor: hovered ? c.soft : 'transparent', gap: 2 })}>
-      <Row style={{ gap: 8 }}><Icon name="scissors" size={16} color={PINK} /><Txt bold style={{ flex: 1 }}>{txt}</Txt><Txt v="meta" sub>{online ? 'aberto' : 'fechado'}</Txt></Row>
-      {xs.length === 1 && <Txt v="meta" sub numberOfLines={1}>{xs[0].name} · {feitos(xs[0])} de {PASSOS.length} etapas</Txt>}
-      {sug > 0 && <Txt v="meta" sub>{plural(sug, 'sugestão de publicação esperando', 'sugestões de publicação esperando')}</Txt>}
-    </Pressable>
-  )
+  const extra = xs.length === 1 ? `${feitos(xs[0])} de ${PASSOS.length} etapas` : sug > 0 ? plural(sug, 'sugestão', 'sugestões') : online ? 'aberto' : 'fechado'
+  return <NoteRow icon="scissors" label={txt} value={extra} aria={`${txt}${sug > 0 ? `. ${plural(sug, 'sugestão de publicação esperando', 'sugestões de publicação esperando')}` : ''}`} onPress={() => (ligado ? openPost(ligado) : root('postagens'))} />
 }

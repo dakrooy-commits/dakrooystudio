@@ -90,6 +90,31 @@ html:not(.reduz) [data-goo] { animation: e-goo 520ms cubic-bezier(.3,1.5,.5,1) }
 html:not(.reduz) [data-tabblob] { animation: e-goo 520ms cubic-bezier(.3,1.6,.5,1) }
 @keyframes e-revela { 0% { clip-path: circle(0px at var(--ox, 50%) var(--oy, 0px)); opacity: .6 } 30% { opacity: 1 } 100% { clip-path: circle(160vmax at var(--ox, 50%) var(--oy, 0px)) } }
 @keyframes e-goo { 0% { transform: scale(.55, 1.25) } 40% { transform: scale(1.12, .86) } 70% { transform: scale(.97, 1.04) } 100% { transform: none } }
+/* 3.6: missões no canto (painel com mola) */
+[data-missoes-painel] * { scrollbar-width: thin; scrollbar-color: rgba(128,120,135,.35) transparent }
+[data-missoes-painel] *::-webkit-scrollbar { width: 6px } [data-missoes-painel] *::-webkit-scrollbar-thumb { background: rgba(128,120,135,.35); border-radius: 3px }
+html:not(.reduz) [data-missoes-painel="aberto"] { transform-origin: 100% 100%; animation: e-mola 560ms cubic-bezier(.34,1.56,.64,1) both }
+html:not(.reduz) [data-missoes-painel="saindo"] { transform-origin: 100% 100%; animation: e-mola-sai 170ms cubic-bezier(.5,0,.75,0) both }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow] { animation: e-mrow 460ms cubic-bezier(.3,1.45,.5,1) both }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="0"] { animation-delay: 110ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="1"] { animation-delay: 155ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="2"] { animation-delay: 200ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="3"] { animation-delay: 245ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="4"] { animation-delay: 290ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="5"] { animation-delay: 335ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="6"] { animation-delay: 380ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="7"] { animation-delay: 425ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="8"] { animation-delay: 470ms }
+html:not(.reduz) [data-missoes-painel="aberto"] [data-mrow="9"] { animation-delay: 515ms }
+html:not(.reduz) [data-missoes-botao] { animation: e-respira 3.6s ease-in-out infinite }
+html:not(.reduz) [data-missoes-botao]:hover, html:not(.reduz) [data-missoes-botao][aria-expanded="true"] { animation: none }
+html:not(.reduz) [data-missoes-blob] { transition: transform 380ms cubic-bezier(.34,1.8,.5,1) }
+html:not(.reduz) [data-missoes-blob="on"] { transform: scale(1.12) rotate(-14deg) }
+html:not(.reduz) [data-missoes-badge] { animation: e-pop 420ms cubic-bezier(.3,1.8,.5,1) both }
+@keyframes e-mola { 0% { transform: translate(26px, 34px) scale(.2); opacity: 0; border-radius: 80px } 45% { opacity: 1 } 58% { transform: scale(1.045); border-radius: 26px } 78% { transform: scale(.985) } 100% { transform: none } }
+@keyframes e-mola-sai { to { transform: translate(18px, 26px) scale(.55); opacity: 0 } }
+@keyframes e-mrow { from { opacity: 0; transform: translateX(22px) scale(.96) } }
+@keyframes e-respira { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
 @keyframes e-flow { from { background-position: 120% 0 } to { background-position: -120% 0 } }
 @keyframes e-splat { 0% { opacity: 0; transform: scale(.2) rotate(-25deg) } 55% { opacity: 1; transform: scale(1.12) rotate(4deg) } 100% { transform: scale(1) rotate(0) } }
 @keyframes e-out { to { opacity: 0; transform: scale(.85) } }
