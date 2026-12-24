@@ -1,5 +1,5 @@
 // Guarda o app para abrir sem internet. Página: rede primeiro; arquivos com hash: cópia guardada primeiro.
-const C = 'estudio-3.6.0-my0xni99'
+const C = 'estudio-3.7.0-my0yxf4a'
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== C).map((k) => caches.delete(k)))).then(() => self.clients.claim())))
 self.addEventListener('fetch', (e) => {
