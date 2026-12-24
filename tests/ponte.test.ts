@@ -11,7 +11,7 @@ const require = createRequire(import.meta.url)
 const ponte = require('../electron/ponte.cjs')
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ponte-estudio-'))
 const vid = (o: Partial<AeVideo>): AeVideo => ({ id: 'v', name: 'v', postId: null, progress: 0, durationFinal: null, updatedAt: '2026-12-20T00:00:00Z', publicacao: null,
-  steps: { entender: 'pendente', decupar: 'pendente', montagem: 'pendente', legendas: 'pendente', publicacao: 'pendente' }, ...o })
+  steps: { entender: 'pendente', decupar: 'pendente', montagem: 'pendente', blocos: 'pendente', legendas: 'pendente', publicacao: 'pendente' }, ...o })
 
 test('pasta da ponte: DAKROOY_PONTE ou appData/dakrooy/ponte', () => {
   const was = process.env.DAKROOY_PONTE
@@ -50,7 +50,7 @@ test('autoedit.json: lê, confere os tipos e guarda a última cópia boa', () =>
   const a = ponte.lerAutoedit(r)
   assert.ok(a.instalado && a.online)
   assert.equal(a.videos.length, 1)
-  assert.deepEqual(a.videos[0].steps, { entender: 'feito', decupar: 'pendente', montagem: 'erro', legendas: 'pendente', publicacao: 'pendente' })
+  assert.deepEqual(a.videos[0].steps, { entender: 'feito', decupar: 'pendente', montagem: 'erro', blocos: 'pendente', legendas: 'pendente', publicacao: 'pendente' })
   assert.equal(a.videos[0].progress, 1)
   fs.writeFileSync(f, '{quebr'); fs.utimesSync(f, new Date(), new Date(Date.now() + 5000))
   assert.equal(ponte.lerAutoedit(r).videos.length, 1)
@@ -103,8 +103,8 @@ test('aplicar publicação nas anotações', () => {
 })
 
 test('progresso do vídeo', () => {
-  const a = vid({ id: 'a', postId: 'p', updatedAt: '2026-12-01', steps: { entender: 'feito', decupar: 'feito', montagem: 'erro', legendas: 'pendente', publicacao: 'pendente' }, progress: 0.4 })
-  const b = vid({ id: 'b', postId: 'p', updatedAt: '2026-12-02', steps: { entender: 'feito', decupar: 'pendente', montagem: 'pendente', legendas: 'pendente', publicacao: 'pendente' }, progress: 0.2 })
+  const a = vid({ id: 'a', postId: 'p', updatedAt: '2026-12-01', steps: { entender: 'feito', decupar: 'feito', montagem: 'erro', blocos: 'pendente', legendas: 'pendente', publicacao: 'pendente' }, progress: 0.4 })
+  const b = vid({ id: 'b', postId: 'p', updatedAt: '2026-12-02', steps: { entender: 'feito', decupar: 'pendente', montagem: 'pendente', blocos: 'pendente', legendas: 'pendente', publicacao: 'pendente' }, progress: 0.2 })
   assert.equal(videoDoPost([a, b], 'p')!.id, 'b')
   assert.equal(feitos(a), 2)
   assert.equal(resumo(a), 'Deu erro em Montagem')

@@ -3,9 +3,9 @@ import { create } from 'zustand'
 import type { Post, Sugestao } from '../types'
 import { desktop } from './kv'
 
-export const PASSOS = ['entender', 'decupar', 'montagem', 'legendas', 'publicacao'] as const
+export const PASSOS = ['entender', 'decupar', 'montagem', 'blocos', 'legendas', 'publicacao'] as const
 export type Passo = (typeof PASSOS)[number]
-export const PASSO: Record<Passo, string> = { entender: 'Entender', decupar: 'Decupar', montagem: 'Montagem', legendas: 'Legendas', publicacao: 'Publicação' }
+export const PASSO: Record<Passo, string> = { entender: 'Entender', decupar: 'Decupar', montagem: 'Montagem', blocos: 'Inserts', legendas: 'Legendas', publicacao: 'Publicação' }
 export interface AeVideo {
   id: string
   name: string

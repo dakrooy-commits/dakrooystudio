@@ -6,7 +6,7 @@ const { spawn } = require('node:child_process')
 
 const ONLINE_MS = 15000
 const RECENTES = 20
-const PASSOS = ['entender', 'decupar', 'montagem', 'legendas', 'publicacao']
+const PASSOS = ['entender', 'decupar', 'montagem', 'blocos', 'legendas', 'publicacao']
 
 const ponteDir = (appData) => process.env.DAKROOY_PONTE || path.join(appData || '', 'dakrooy', 'ponte')
 
