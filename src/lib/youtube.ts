@@ -229,9 +229,12 @@ export function merge(d: Data, p: Pulled, mk: (x: Partial<Post>) => Post) {
   const hist: Record<string, [string, number][]> = { ...d.youtube.hist }
   for (const v of p.videos) {
     const xs = (hist[v.id] ?? []).filter(([x]) => x !== day && x >= addDays(day, -40))
-    hist[v.id] = [...xs, [day, p.stats[v.id]?.views ?? v.views]]
+    hist[v.id] = [...xs, [day, Math.max(p.stats[v.id]?.views ?? 0, v.views)]]
   }
-  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning, pending, hist, early: { ...d.youtube.early, ...p.early } }
+  // Total do canal no dia (o primeiro registro do dia fica: é o mais perto do fim do último dia fechado).
+  const snap = (d.youtube.snap ?? []).filter(([x]) => x >= addDays(day, -40))
+  if (!snap.some(([x]) => x === day)) snap.push([day, p.channel.subs, p.channel.views])
+  d.youtube = { channel: p.channel, daily: p.daily.length ? p.daily : d.youtube.daily, syncedAt: t, warning: p.warning, pending, hist, snap, early: { ...d.youtube.early, ...p.early } }
   return { created, published, pending: pending.length }
 }
 /** O que o criador edita, sem os números do YouTube. */

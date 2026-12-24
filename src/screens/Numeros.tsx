@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { reduced } from '../ui/juice'
 import { Image, Pressable, View } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
-import { shortDay, when } from '../lib/date'
+import { addDays, dayOf, shortDay, when } from '../lib/date'
+import { subs28, views28, viewsOf } from '../lib/visualizacoes'
 import { FORMAT } from '../lib/labels'
 import { useYt, ytAvailable } from '../lib/youtube'
 import { openPost, useNav } from '../nav'
@@ -20,21 +21,34 @@ import { compact, nf } from '../ui/post'
 const ago = (iso: string) => { const m = Math.round((Date.now() - +new Date(iso)) / 6e4); return m < 1 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : `há ${Math.round(m / 1440)} dias` }
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : undefined }
 
-function Chart({ days, h = 140 }: { days: { day: string; views: number }[]; h?: number }) {
+/**
+ * Visualizações por dia. Linha cheia = dias fechados pelo YouTube. Se tem visualização que ainda não entrou
+ * nos dias fechados, uma linha tracejada leva até "hoje" com a média por dia desse período.
+ */
+function Chart({ days, h = 140, pending = 0, gap = 0 }: { days: { day: string; views: number }[]; h?: number; pending?: number; gap?: number }) {
   const c = useColors()
   const [w, setW] = useState(0)
-  const max = Math.max(...days.map((x) => x.views), 1)
-  const P = days.map((x, i) => [8 + (i / Math.max(1, days.length - 1)) * (w - 16), h - 8 - (x.views / max) * (h - 28)])
+  const tail = pending > 0 && gap > 0 ? pending / gap : 0
+  const n = days.length + (tail ? gap : 0)
+  const max = Math.max(...days.map((x) => x.views), tail, 1)
+  const X = (i: number) => 8 + (i / Math.max(1, n - 1)) * (w - 16)
+  const Y = (v: number) => h - 8 - (v / max) * (h - 28)
+  const P = days.map((x, i) => [X(i), Y(x.views)])
   const best = days.reduce((a, b) => (b.views > a.views ? b : a), days[0])
   const line = 'M' + P.map((p) => p.join(' ')).join(' L')
+  const end = tail ? [X(n - 1), Y(tail)] : P.at(-1)!
   return (
-    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityLabel={`Visualizações por dia nos últimos 28 dias. Maior dia: ${best.views} em ${shortDay(best.day)}`} style={{ gap: 4 }}>
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} accessible accessibilityLabel={`Visualizações por dia. Maior dia fechado: ${best.views} em ${shortDay(best.day)}${tail ? `. Dias ainda não fechados: cerca de ${Math.round(tail)} por dia` : ''}`} style={{ gap: 4 }}>
       {w > 0 && <Svg width={w} height={h}>
         <Path d={`${line} L${P.at(-1)![0]} ${h} L${P[0][0]} ${h} Z`} fill={PINK} opacity={0.1} />
         <Path d={line} stroke={PINK} strokeWidth={3} fill="none" strokeLinejoin="round" strokeLinecap="round" />
-        {P.length > 0 && <Circle cx={P.at(-1)![0]} cy={P.at(-1)![1]} r={5} fill={PINK} />}
+        {tail ? <>
+          <Path d={`M${P.at(-1)![0]} ${P.at(-1)![1]} L${end[0]} ${end[1]} L${end[0]} ${h} L${P.at(-1)![0]} ${h} Z`} fill={PINK} opacity={0.05} />
+          <Path d={`M${P.at(-1)![0]} ${P.at(-1)![1]} L${end[0]} ${end[1]}`} stroke={PINK} strokeWidth={3} strokeDasharray="2 7" strokeLinecap="round" fill="none" />
+        </> : null}
+        <Circle cx={end[0]} cy={end[1]} r={5} fill={PINK} />
       </Svg>}
-      <Row style={{ justifyContent: 'space-between' }}><Txt v="meta" sub>{shortDay(days[0].day)}</Txt><Txt v="meta" sub>{shortDay(days.at(-1)!.day)}</Txt></Row>
+      <Row style={{ justifyContent: 'space-between' }}><Txt v="meta" sub>{shortDay(days[0].day)}</Txt><Txt v="meta" sub>{tail ? 'hoje' : shortDay(days.at(-1)!.day)}</Txt></Row>
     </View>
   )
 }
@@ -85,13 +99,15 @@ export function Numeros() {
   const since = per ? Date.now() - +per * 864e5 : 0
   const all = d.posts.filter((p): p is Post & { yt: NonNullable<Post['yt']> } => !!p.yt && p.stage === 'publicado')
   const vids = all.filter((p) => (!fmt || p.format === fmt) && (!since || (!!p.date && +new Date(p.date) >= since))).sort((a, b) => (b.date ?? '').localeCompare(a.date ?? ''))
-  const viewsOf = (p: (typeof all)[number]) => p.stats?.views ?? p.yt.views
   const med = median(vids.map(viewsOf))
   const top = [...all].filter((p) => !!p.date && +new Date(p.date) >= Date.now() - 90 * 864e5).sort((a, b) => viewsOf(b) - viewsOf(a)).slice(0, 3)
   const card = { padding: 18, borderRadius: 20, borderWidth: 1, borderColor: c.dark ? '#ffffff1a' : c.line, backgroundColor: c.raised }
+  const t = dayOf(new Date().toISOString(), d.settings.timezone)
+  const w28 = views28(d, t)
+  const s28 = subs28(d, t)
   const small: [string, number, (x: number) => string, IconName][] = [
     ['Inscritos no canal', y.channel?.subs ?? 0, compact, 'users'],
-    ['Inscritos ganhos em 28 dias', sum('subs'), (x) => (x >= 0 ? '+' : '') + nf(x), 'trending-up'],
+    ['Inscritos ganhos em 28 dias', s28.total, (x) => (x >= 0 ? '+' : '') + nf(x), 'trending-up'],
     ['Horas assistidas em 28 dias', Math.round(sum('minutes') / 60), compact, 'clock'],
   ]
   const Row1 = ({ p, i }: { p: (typeof all)[number]; i: number }) => (
@@ -125,8 +141,9 @@ export function Numeros() {
         <Row wrap style={{ gap: 12, alignItems: 'stretch' }}>
           <View dataSet={{ card: '1' }} style={{ ...card, flexGrow: 2, flexBasis: wide ? 420 : 300, gap: 6 }}>
             <Txt v="meta" sub>Visualizações em 28 dias</Txt>
-            <CountUp n={sum('views')} fmt={compact} big />
-            {days.length > 1 && <Chart days={days} h={wide ? 120 : 96} />}
+            <CountUp n={w28.total} fmt={compact} big />
+            {w28.pending > 0 && <Txt v="meta" sub>{compact(w28.pending)} {w28.pending === 1 ? 'é' : 'são'} dos últimos dias, que o YouTube ainda está fechando</Txt>}
+            {days.length > 1 && <Chart days={days.filter((x) => x.day >= addDays(t, -27))} h={wide ? 120 : 96} pending={w28.pending} gap={w28.gap} />}
           </View>
           <View style={{ flexGrow: 1, flexBasis: wide ? 220 : 300, gap: 12 }}>
             {small.map(([l, n, f, ic]) => (
@@ -142,7 +159,7 @@ export function Numeros() {
           <InfoHead t="Melhores dos últimos 90 dias" right={<Link label="Ver todos" onPress={() => setTab('videos')} />} />
           {top.map((p, i) => <Row1 key={p.id} p={p} i={i} />)}
         </View>}
-        {days.length > 1 && <Txt v="meta" sub>O YouTube fecha os números de cada dia só depois de 2 ou 3 dias.</Txt>}
+        {days.length > 1 && <Txt v="meta" sub>O YouTube fecha cada dia com 2 ou 3 dias de atraso. Enquanto isso, o app soma o que cada vídeo ganhou (o trecho tracejado). Horas assistidas contam só os dias fechados.</Txt>}
       </View>}
 
       {tab === 'videos' && <View key="videos" dataSet={{ aba: 'videos' }} style={{ gap: 14 }}>

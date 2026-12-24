@@ -1,4 +1,5 @@
 /** Telas das famílias de conteúdo: Shorts do vídeo longo, origem do Short, passos e próxima ação. */
+import { viewsOf } from '../lib/visualizacoes'
 import { useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { dayOf, shortDay, timeOf, toIso, when } from '../lib/date'
@@ -83,7 +84,7 @@ function ChildRow({ k }: { k: Post }) {
     <Row wrap style={{ gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }}>
       <Pressable role="button" aria-label={`Abrir ${k.title}`} onPress={() => openPost(k.id)} style={{ flexGrow: 1, flexBasis: 200, minHeight: 40, justifyContent: 'center' }}>
         <Txt numberOfLines={1}>{k.title || 'Sem título'}</Txt>
-        <Txt v="meta" sub numberOfLines={1}>{[k.date ? (k.stage === 'publicado' ? 'Publicado ' : '') + when(k.date, z) : 'Sem data', k.yt && k.stage === 'publicado' ? `${(k.stats?.views ?? k.yt.views).toLocaleString('pt-BR')} visualizações` : nextLabel(k)].filter(Boolean).join(' · ')}</Txt>
+        <Txt v="meta" sub numberOfLines={1}>{[k.date ? (k.stage === 'publicado' ? 'Publicado ' : '') + when(k.date, z) : 'Sem data', k.yt && k.stage === 'publicado' ? `${viewsOf(k).toLocaleString('pt-BR')} visualizações` : nextLabel(k)].filter(Boolean).join(' · ')}</Txt>
       </Pressable>
       <Btn small label={STAGE[k.stage]} onPress={changeStage} />
       <DateButton label="Data" day={k.date ? dayOf(k.date, z) : undefined} time={k.date ? timeOf(k.date, z) : undefined}

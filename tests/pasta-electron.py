@@ -27,7 +27,7 @@ with sync_playwright() as p:
     btn = lambda n, **k: g.get_by_role('button', name=n, **k); link = lambda n, **k: g.get_by_role('link', name=n, **k)
     try:
         g.get_by_label('Como se chama').fill('Canal'); btn('Começar').click()
-        link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 3.7.0.')).to_be_visible()
+        link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 3.7.1.')).to_be_visible()
         expect(g.get_by_text(REL)).to_be_visible(); expect(g.get_by_text('Ainda não tem versão nessa pasta', exact=False)).to_be_visible()
         btn('Procurar atualização').click(); expect(g.get_by_text('Sem conexão com o GitHub agora.', exact=False)).to_be_visible()
         ok('pasta vazia: mostra a pasta e não avisa nada')
@@ -49,7 +49,7 @@ with sync_playwright() as p:
         assert open(f'{TDIR}/orchidstudio-atualizacao/OrchidStudio-3.8.0.exe', 'rb').read() == BLOB
         ok('copia e confere a versão nova em segundo plano')
         link('Ajustes', exact=True).click()
-        expect(g.get_by_text('Você está na versão 3.7.0. A 3.8.0 está disponível e entra quando você fechar o programa.')).to_be_visible(timeout=10000)
+        expect(g.get_by_text('Você está na versão 3.7.1. A 3.8.0 está disponível e entra quando você fechar o programa.')).to_be_visible(timeout=10000)
         g.get_by_text('Pasta das versões').scroll_into_view_if_needed(); g.screenshot(path=f'{OUT}/p2-ajustes.png')
         btn('Atualizar para 3.8.0').click(); expect(g.get_by_text('A nova chegou pela pasta release do seu PC.', exact=False)).to_be_visible()
         expect(g.get_by_text('Cores, fundo de tinta e atualização sozinha.')).to_be_visible(); g.screenshot(path=f'{OUT}/p3-painel.png')

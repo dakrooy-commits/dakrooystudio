@@ -1,3 +1,10 @@
+# Versão 3.7.1: Números em dia
+
+- "Visualizações em 28 dias" não fica mais parado: o relatório por dia do YouTube só traz os dias já fechados (com 2 ou 3 dias de atraso, às vezes mais). Agora o app soma o que cada vídeo ganhou depois disso, e o total nunca fica abaixo do que os vídeos publicados no período já têm.
+- No gráfico, os dias que o YouTube ainda está fechando aparecem tracejados até "hoje", com uma linha dizendo quanto do total ainda está sendo fechado.
+- As visualizações de cada vídeo usam sempre a contagem mais atual.
+- Inscritos ganhos também completam os dias ainda não fechados (o app passa a guardar o total do canal uma vez por dia; isso começa a valer a partir de hoje).
+
 # Versão 3.7.0: Sons refeitos
 
 - Todos os efeitos sonoros foram refeitos para soar bem no PC e no iPhone, sem nada estridente.

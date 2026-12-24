@@ -2,13 +2,14 @@
  * Números que ajudam a decidir o próximo vídeo: fora da curva, famílias, temas, insights e experimentos.
  * Só estatística simples (medianas e comparações na mesma idade). Quando faltam dados, diz que faltam.
  */
+import { viewsOf } from './visualizacoes'
 import type { Data, Experiment, Post } from '../types'
 import { addDays, dayOf } from './date'
 import { childrenOf } from './familia'
 import { reuse, stock } from './constancia'
 
 export const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) : undefined }
-const views = (p: Post) => p.stats?.views ?? p.yt?.views ?? 0
+const views = viewsOf
 type F = 'short' | 'longo'
 const published = (d: Data, f?: F) => d.posts.filter((p) => p.stage === 'publicado' && p.yt && (!f || p.format === f))
 const fmtName = (f: F, plural = true) => (f === 'short' ? (plural ? 'Shorts' : 'Short') : plural ? 'vídeos longos' : 'vídeo longo')

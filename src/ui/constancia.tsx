@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { distribute, goalMet, goalShare, goalsOf, history, recap, reuse, stock, suggestFor, type Spread } from '../lib/constancia'
 import { childrenOf } from '../lib/familia'
+import { viewsOf } from '../lib/visualizacoes'
 import { dayOf, longDay, shortDay, toIso } from '../lib/date'
 import { openPost } from '../nav'
 import { get, setPost, setUi, today, useData } from '../store'
@@ -174,7 +175,7 @@ export function RecapCard() {
       {open && (
         <Sheet title={`Semana de ${shortDay(r.start)} a ${shortDay(r.end)}`} onClose={() => setOpen(false)} width={560}>
           <Txt bold>{r.longo} longo{r.longo === 1 ? '' : 's'} e {r.short} Short{r.short === 1 ? '' : 's'} publicados{r.metaBatida === null ? '' : r.metaBatida ? ' · meta batida' : ' · meta não batida'}</Txt>
-          {r.melhor && <Link label={`Melhor: ${r.melhor.title} (${compact(r.melhor.stats?.views ?? r.melhor.yt?.views ?? 0)} visualizações)`} onPress={() => { setOpen(false); openPost(r.melhor!.id) }} />}
+          {r.melhor && <Link label={`Melhor: ${r.melhor.title} (${compact(viewsOf(r.melhor))} visualizações)`} onPress={() => { setOpen(false); openPost(r.melhor!.id) }} />}
           {r.inscritos !== null && <Txt v="meta">{r.inscritos >= 0 ? '+' : ''}{r.inscritos.toLocaleString('pt-BR')} inscritos na semana</Txt>}
           <Txt v="meta">Estoque: {s.agendados.length} Shorts agendados e {s.prontosSemData.length} prontos sem data</Txt>
           {r.proximos.length > 0 && <Txt v="meta">Próximos: {r.proximos.map((p) => `${p.title || 'Sem título'} (${shortDay(dayOf(p.date!, d.settings.timezone))})`).join(', ')}</Txt>}
@@ -210,7 +211,7 @@ export function ReuseSection() {
         <Row key={x.post.id} wrap style={{ gap: 8, paddingVertical: 8, borderBottomWidth: 1, borderColor: c.line }}>
           <View style={{ flexGrow: 1, flexBasis: 240 }}>
             <Txt numberOfLines={1}>{x.post.title}</Txt>
-            <Txt v="meta" sub>{compact(x.post.stats?.views ?? x.post.yt?.views ?? 0)} visualizações · {x.reason}</Txt>
+            <Txt v="meta" sub>{compact(viewsOf(x.post))} visualizações · {x.reason}</Txt>
           </View>
           <Btn small icon="plus" label="Criar Short" onPress={() => openPost(x.post.id)} />
         </Row>

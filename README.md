@@ -144,7 +144,7 @@ XP, níveis e títulos tirados do trabalho real (`src/lib/jornada.ts`). Cada rec
 
 - **Hoje** mostra o cartaz do que fazer agora, a agenda (uma coluna) e a semana com avisos de uma linha (`NoteRow` em `src/ui/constancia.tsx`).
 - **Missões no canto** (`src/ui/dock.tsx`): botão de tinta que abre o painel com mola ao passar o mouse (ou ao tocar). Abas Diárias, Semanais e Objetivos. As animações ficam em `src/ui/motion.ts` (`e-mola`, `e-mrow`).
-- **Números** em três abas (Resumo, Vídeos e Análises). As explicações ficam escondidas no "?" (`InfoHead` em `src/ui/base.tsx`).
+- **Números** em três abas (Resumo, Vídeos e Análises). O total de 28 dias soma os dias fechados do Analytics com o que cada vídeo ganhou depois (`src/lib/visualizacoes.ts`); os dias ainda não fechados aparecem tracejados. As explicações ficam escondidas no "?" (`InfoHead` em `src/ui/base.tsx`).
 
 ## Missões, campanhas, conquistas e chefões
 
@@ -207,7 +207,7 @@ Pronto. O programa olha a pasta `release` do projeto no OneDrive a cada 2 minuto
 
 ## Testes
 
-- `npm test`: regras de datas, links, junção com o YouTube, duplicatas, mesclar e sincronização campo a campo e a ponte com o AutoEdit (`tests/ponte.test.ts`)
+- `npm test`: regras de datas, visualizações de 28 dias com o atraso do Analytics (`tests/visualizacoes.test.ts`), links, junção com o YouTube, duplicatas, mesclar e sincronização campo a campo e a ponte com o AutoEdit (`tests/ponte.test.ts`)
 - `tests/fluxo.py`: interface no navegador
 - `tests/youtube-electron.py` (também Números 3.0 e o atalho global) e `tests/atualizacao-electron.py`: programa do Windows contra um Google e um GitHub simulados (`tests/google-mock.cjs`)
 - `tests/sincronizar.py`: programa do PC e app do iPhone sincronizando pelo Drive simulado

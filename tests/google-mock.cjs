@@ -88,8 +88,9 @@ http.createServer((req, res) => {
       state.earlyCalls = (state.earlyCalls || 0) + 1
       return json(res, 200, { rows })
     }
-    if (u.searchParams.get('dimensions') === 'video') return json(res, 200, { rows: videos.filter((v) => v.views).map((v, i) => [v.id, v.views, v.views / 3, 31 - i * 4, 72 - i * 9, 40 - i * 10, 300, 12]) })
-    return json(res, 200, { rows: Array.from({ length: 28 }, (_, i) => [new Date(now - (27 - i) * 864e5).toISOString().slice(0, 10), 900 + Math.round(600 * Math.sin(i / 3)) + i * 40, 12 + (i % 5), 2, 3000]) })
+    // Como o de verdade: o Analytics fica uns dias atrás (por vídeo conta um pouco menos que o vídeo; por dia, só até 3 dias atrás).
+    if (u.searchParams.get('dimensions') === 'video') return json(res, 200, { rows: videos.filter((v) => v.views).map((v, i) => [v.id, Math.round(v.views * 0.9), v.views / 3, 31 - i * 4, 72 - i * 9, 40 - i * 10, 300, 12]) })
+    return json(res, 200, { rows: Array.from({ length: 25 }, (_, i) => [new Date(now - (27 - i) * 864e5).toISOString().slice(0, 10), 900 + Math.round(600 * Math.sin(i / 3)) + i * 40, 12 + (i % 5), 2, 3000]) })
   }
   json(res, 404, { error: { message: 'not found ' + u.pathname } })
 }).listen(port, '127.0.0.1', () => console.log('mock on', port))

@@ -246,7 +246,8 @@ let revealTimer: ReturnType<typeof setTimeout> | undefined
  * Mede a tela atual (a nova ocupa o mesmo lugar) antes de o React trocar.
  */
 function reveal() {
-  if (!web || reduced()) return
+  if (!web) return
+  if (reduced()) { document.documentElement.classList.remove('revela'); return }
   const page = [...document.querySelectorAll<HTMLElement>('[data-page]')].find((x) => x.offsetParent)
   const h = document.documentElement
   if (!page || !fresh()) { h.classList.remove('revela'); return }

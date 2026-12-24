@@ -4,6 +4,7 @@ import { dayOf, longDay, WD, weekDays, when } from '../lib/date'
 import { FORMAT } from '../lib/labels'
 import { plural } from '../lib/text'
 import { useYt } from '../lib/youtube'
+import { subs28, views28 } from '../lib/visualizacoes'
 import { PendingCard } from '../ui/duplicadas'
 import { EstoqueCard, NoteRow, OportunidadeCard, RecapCard, RitmoCard } from '../ui/constancia'
 import { openPost, root, useNav } from '../nav'
@@ -92,7 +93,8 @@ export function Hoje() {
   const loose = open.filter((p) => !p.date)
   const pinned = d.posts.filter((p) => p.pinned)
   const days = d.youtube.daily
-  const subs = days.reduce((s, x) => s + x.subs, 0)
+  const w28 = views28(d, today())
+  const subs = subs28(d, today()).total
   const Label = ({ t, right, alert }: { t: string; right?: React.ReactNode; alert?: boolean }) => (
     <Row style={{ justifyContent: 'space-between', gap: 8, marginTop: 6 }}>
       <Row style={{ gap: 6 }}>{alert && <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: PINK }} />}<Txt v="meta" bold sub role="heading" aria-level={3}>{t}</Txt></Row>{right}
@@ -120,7 +122,7 @@ export function Hoje() {
         <View style={{ gap: 2 }}>
           <EstoqueCard />
           <OportunidadeCard />
-          {yt && days.length > 0 && <NoteRow icon="chart-line" label="YouTube, 28 dias" value={`${compact(days.reduce((s, x) => s + x.views, 0))} visualizações · ${subs >= 0 ? '+' : ''}${nf0(subs)}`} onPress={() => root('numeros')} />}
+          {yt && days.length > 0 && <NoteRow icon="chart-line" label="YouTube, 28 dias" value={`${compact(w28.total)} visualizações · ${subs >= 0 ? '+' : ''}${nf0(subs)}`} onPress={() => root('numeros')} />}
           <RecapCard />
           <AeHoje />
         </View>

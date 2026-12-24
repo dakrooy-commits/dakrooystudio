@@ -91,6 +91,8 @@ export interface YoutubeState {
   early?: Record<string, YtEarly>
   /** Visualizações de cada vídeo por dia (uma anotação por atualização, até 40 dias), para ver quem voltou a crescer. */
   hist?: Record<string, [string, number][]>
+  /** Total do canal uma vez por dia (dia, inscritos, visualizações), até 40 dias: completa os dias que o Analytics ainda não fechou. */
+  snap?: [string, number, number][]
   channel?: Channel
   daily: DayStat[]
   syncedAt?: string

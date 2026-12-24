@@ -2,11 +2,12 @@
  * Constância: estoque de Shorts, distribuição pelos dias de postar, sugestões para dias vazios,
  * ritmo das metas, resumo da semana e vídeos para reaproveitar. Tudo puro (sem tela) e sem inventar números.
  */
+import { viewsOf } from './visualizacoes'
 import type { Data, Format, Post } from '../types'
 import { addDays, dayOf, weekStart, weekday } from './date'
 import { childrenOf, progress } from './familia'
 
-const views = (p: Post) => p.stats?.views ?? p.yt?.views ?? 0
+const views = viewsOf
 /** Pronto: marcado como pronto, todos os passos feitos, ou já agendado. */
 export const isReady = (p: Post) => p.stage === 'agendado' || !!progress(p)?.ready
 const shorts = (d: Data) => d.posts.filter((p) => p.format === 'short')
