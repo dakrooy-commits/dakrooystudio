@@ -1,3 +1,10 @@
+# Versão 3.7.0: Sons refeitos
+
+- Todos os efeitos sonoros foram refeitos para soar bem no PC e no iPhone, sem nada estridente.
+- As notas ficaram uma oitava mais graves, com um timbre macio de marimba no lugar dos bipes. Os cliques viraram toques de madeira.
+- A saída tem filtros que cortam o agudo áspero e o grave que o alto-falante do celular não consegue tocar. No celular o corte é um pouco mais forte.
+- O volume de cada som foi medido para ficar igual ao de antes no PC.
+
 # Versão 3.6.0: Telas mais calmas
 
 **Hoje**

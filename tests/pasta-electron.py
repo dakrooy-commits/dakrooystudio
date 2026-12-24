@@ -5,7 +5,7 @@ OUT = sys.argv[1]; D = '/tmp/t/dados-pasta'; REL = '/tmp/t/release'; TDIR = '/tm
 for x in (D, REL, TDIR): subprocess.run(['rm', '-rf', x]); os.makedirs(x)
 subprocess.run(['rm', '-f', MARK])
 BLOB = os.urandom(2_500_000); SHA = hashlib.sha256(BLOB).hexdigest()
-def versao(v='3.7.0', sha=SHA, tamanho=len(BLOB), escrever_exe=True, exe=BLOB):
+def versao(v='3.8.0', sha=SHA, tamanho=len(BLOB), escrever_exe=True, exe=BLOB):
     if escrever_exe: open(f'{REL}/OrchidStudio-{v}.exe', 'wb').write(exe)
     json.dump({'versao': v, 'arquivo': f'OrchidStudio-{v}.exe', 'sha256': sha, 'tamanho': tamanho, 'novidades': 'Cores, fundo de tinta e atualização sozinha.', 'data': '2026-12-23'}, open(f'{REL}/versao.json', 'w'))
 def start():
@@ -27,35 +27,35 @@ with sync_playwright() as p:
     btn = lambda n, **k: g.get_by_role('button', name=n, **k); link = lambda n, **k: g.get_by_role('link', name=n, **k)
     try:
         g.get_by_label('Como se chama').fill('Canal'); btn('Começar').click()
-        link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 3.6.0.')).to_be_visible()
+        link('Ajustes', exact=True).click(); expect(g.get_by_text('Você está na versão 3.7.0.')).to_be_visible()
         expect(g.get_by_text(REL)).to_be_visible(); expect(g.get_by_text('Ainda não tem versão nessa pasta', exact=False)).to_be_visible()
         btn('Procurar atualização').click(); expect(g.get_by_text('Sem conexão com o GitHub agora.', exact=False)).to_be_visible()
         ok('pasta vazia: mostra a pasta e não avisa nada')
         # OneDrive ainda copiando: o .exe chegou pela metade
         versao(exe=BLOB[:1000])
         btn('Procurar atualização').click(); expect(g.get_by_text('A versão nova ainda está chegando na pasta', exact=False)).to_be_visible()
-        assert btn('Atualizar para 3.7.0').count() == 0
+        assert btn('Atualizar para 3.8.0').count() == 0
         ok('arquivo pela metade não conta como versão nova')
         fechar(q, g)
         # Versão completa na pasta: o programa acha sozinho (sem clicar em nada) e avisa
         versao()
         q, g = abrir(); g.on('pageerror', lambda e: errs.append(str(e)))
-        expect(g.get_by_text('Versão 3.7.0 chegou. Ela entra sozinha quando você fechar o programa.')).to_be_visible(timeout=20000)
+        expect(g.get_by_text('Versão 3.8.0 chegou. Ela entra sozinha quando você fechar o programa.')).to_be_visible(timeout=20000)
         g.screenshot(path=f'{OUT}/p1-aviso.png'); ok('acha sozinho na abertura e avisa')
         # Prepara em segundo plano: copia e confere
         for _ in range(40):
-            if os.path.exists(f'{TDIR}/orchidstudio-atualizacao/OrchidStudio-3.7.0.exe'): break
+            if os.path.exists(f'{TDIR}/orchidstudio-atualizacao/OrchidStudio-3.8.0.exe'): break
             time.sleep(.25)
-        assert open(f'{TDIR}/orchidstudio-atualizacao/OrchidStudio-3.7.0.exe', 'rb').read() == BLOB
+        assert open(f'{TDIR}/orchidstudio-atualizacao/OrchidStudio-3.8.0.exe', 'rb').read() == BLOB
         ok('copia e confere a versão nova em segundo plano')
         link('Ajustes', exact=True).click()
-        expect(g.get_by_text('Você está na versão 3.6.0. A 3.7.0 está disponível e entra quando você fechar o programa.')).to_be_visible(timeout=10000)
+        expect(g.get_by_text('Você está na versão 3.7.0. A 3.8.0 está disponível e entra quando você fechar o programa.')).to_be_visible(timeout=10000)
         g.get_by_text('Pasta das versões').scroll_into_view_if_needed(); g.screenshot(path=f'{OUT}/p2-ajustes.png')
-        btn('Atualizar para 3.7.0').click(); expect(g.get_by_text('A nova chegou pela pasta release do seu PC.', exact=False)).to_be_visible()
+        btn('Atualizar para 3.8.0').click(); expect(g.get_by_text('A nova chegou pela pasta release do seu PC.', exact=False)).to_be_visible()
         expect(g.get_by_text('Cores, fundo de tinta e atualização sozinha.')).to_be_visible(); g.screenshot(path=f'{OUT}/p3-painel.png')
         btn('Depois').click()
         fechar(q, g)
-        m = json.load(open(MARK)); assert m['args'] == ['--atualizar', '--sem-abrir'] and m['file'].endswith('OrchidStudio-3.7.0.exe'), m
+        m = json.load(open(MARK)); assert m['args'] == ['--atualizar', '--sem-abrir'] and m['file'].endswith('OrchidStudio-3.8.0.exe'), m
         ok('ao fechar, a versão nova se instala sozinha (sem reabrir)')
         # "Só quando eu pedir": fechar não instala nada
         os.remove(MARK)
@@ -68,15 +68,15 @@ with sync_playwright() as p:
         versao(sha='0' * 64)
         q, g = abrir(); g.on('pageerror', lambda e: errs.append(str(e)))
         subprocess.run(['rm', '-rf', f'{TDIR}/orchidstudio-atualizacao'])
-        link('Ajustes', exact=True).click(); btn('Atualizar para 3.7.0').click(); btn('Atualizar agora').click()
+        link('Ajustes', exact=True).click(); btn('Atualizar para 3.8.0').click(); btn('Atualizar agora').click()
         expect(g.get_by_text('O arquivo da pasta ainda não terminou de chegar', exact=False)).to_be_visible()
-        assert not os.path.exists(f'{TDIR}/orchidstudio-atualizacao/OrchidStudio-3.7.0.exe')
+        assert not os.path.exists(f'{TDIR}/orchidstudio-atualizacao/OrchidStudio-3.8.0.exe')
         ok('arquivo diferente do anotado no versao.json é recusado')
         g.keyboard.press('Escape'); fechar(q, g)
         # Hash certo: Atualizar agora prepara e "abre" a versão nova
         versao()
         q, g = abrir(); g.on('pageerror', lambda e: errs.append(str(e)))
-        link('Ajustes', exact=True).click(); btn('Atualizar para 3.7.0').click(); btn('Atualizar agora').click()
+        link('Ajustes', exact=True).click(); btn('Atualizar para 3.8.0').click(); btn('Atualizar agora').click()
         expect(g.get_by_text('A versão nova vai abrir em instantes', exact=False)).to_be_visible()
         ok('Atualizar agora instala da pasta')
         g.keyboard.press('Escape')

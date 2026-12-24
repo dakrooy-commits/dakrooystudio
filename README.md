@@ -198,7 +198,7 @@ Pronto. O programa olha a pasta `release` do projeto no OneDrive a cada 2 minuto
 - `src/ui/icone.ts` e `electron/icone.cjs`: ícone na cor escolhida
 - `scripts/abertura.mjs` e `src/ui/abertura.ts`: tela de abertura com a orquídea
 - `src/lib/colar.ts`: colagem inteligente
-- `src/lib/som.ts` e `src/ui/juice.ts`: efeitos sonoros, faíscas, voo até o menu e o que reage a cada ação; as animações em CSS ficam em `src/ui/motion.ts`
+- `src/lib/som.ts` (sons sintetizados: notas de marimba entre 330 e 990 Hz, filtros de saída e ganho medido por som) e `src/ui/juice.ts`: efeitos sonoros, faíscas, voo até o menu e o que reage a cada ação; as animações em CSS ficam em `src/ui/motion.ts`
 - `src/lib/familia.ts` e `src/ui/familia.tsx`: famílias (longo + Shorts), passos e próxima ação
 - `src/cloud.ts` e `src/cloudMerge.ts`: sincronização pelo Drive e as regras de junção
 - `scripts/pagina-web.mjs`: versão para iPhone (manifesto, ícones e funcionamento sem internet)
